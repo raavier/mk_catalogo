@@ -21,7 +21,7 @@ function publicar(){const g=(...a)=>execFileSync('git',['-C',aqui,...a],{stdio:'
 const cmd=process.argv[2]||'listar';
 try{
  if(cmd==='adicionar'){if(!L.token){await pedirToken();guardar();console.log('Token aceito e guardado.')}const login=(await pergunta('Login (letras, números, - ou _): ')).toLowerCase();if(!/^[a-z0-9_-]{2,30}$/.test(login))throw new Error('Login inválido');
-  let senha;for(;;){senha=await pergunta('Senha com 14+ caracteres (Enter para eu gerar uma): ',true);if(!senha||senha.length>=14)break;console.log(`Essa tem ${senha.length} caracteres; preciso de pelo menos 14. Tente de novo, ou só aperte Enter para eu gerar uma.`)}
+  let senha=await pergunta('Senha (Enter vazio para eu gerar uma): ',true);if(senha&&senha.length<14)console.log('Aviso: senha curta é mais fácil de descobrir, porque o arquivo cifrado é público. Não reutilize uma senha de outro serviço.');
   if(!senha){const a='abcdefghjkmnpqrstuvwxyz23456789';senha=Array.from({length:4},()=>Array.from({length:5},()=>a[randomInt(a.length)]).join('')).join('-');console.log('Senha gerada (anote agora): '+senha)}
   const b=pbkdf2Sync(senha,L.sal+':'+login,ITER,64,'sha512');L.pessoas[login]={chave:b.subarray(0,32).toString('hex'),id:b.subarray(32).toString('hex')};guardar();console.log('Acesso criado para '+login);if(!process.env.MK_ACESSO)publicar()}
  else if(cmd==='remover'){const l=(process.argv[3]||'').toLowerCase();if(!L.pessoas[l])throw new Error('Login não encontrado');delete L.pessoas[l];guardar();if(!process.env.MK_ACESSO)publicar();console.log('Removido. Quem já entrou ainda tem a chave no aparelho: apague o token antigo no GitHub e rode "node acesso.mjs token".')}
