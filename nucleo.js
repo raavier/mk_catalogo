@@ -31,32 +31,42 @@ async function gh(rota,{metodo='GET',corpo,cru}={}){
 }
 const lerJson=async p=>(await gh('/contents/'+p,{cru:true})).json();
 
-/* Edições: cada pessoa grava só em edicoes/<login>.json = {chave:{v,ts}}. Vale a mais recente entre todas. */
-const docs=new Map();let meu={},sha=null,ouvinte=()=>{},tF,enviando=null;
+/* Edições: cada pessoa grava só em edicoes/<login>.json = {chave:{v,ts}}. Nada de uma pessoa apaga o arquivo da outra. */
+const docs=new Map(),pessoas=new Map();let meu={},sha=null,ouvinte=()=>{},tF,enviando=null;
 const kP=()=>'mk_pend_'+S.login;
 let pend={};
 const salvarPend=()=>localStorage.setItem(kP(),JSON.stringify(pend));
-function juntar(o,por){for(const[k,d]of Object.entries(o)){const a=docs.get(k);if(!a||d.ts>=a.ts)docs.set(k,{...d,por})}}
 const meuArq=()=>'edicoes/'+S.login+'.json';
-async function carregarEdicoes(){
- let l=[];try{l=await gh('/contents/edicoes')}catch(e){if(e.cod!==404)throw e}
- docs.clear();sha=null;meu={};
- await Promise.all(l.filter(f=>f.name.endsWith('.json')).map(async f=>{const o=await(await gh('/git/blobs/'+f.sha,{cru:true})).json(),por=f.name.slice(0,-5);if(por===S.login){sha=f.sha;meu=o}juntar(o,por)}));
- pend=JSON.parse(localStorage.getItem(kP())||'{}');juntar(pend,S.login);if(Object.keys(pend).length)agendar(500);
-}
-const ler=k=>docs.get(k)?.v;
-function gravar(k,v){const d={v:JSON.parse(JSON.stringify(v)),ts:Math.max(Date.now(),(docs.get(k)?.ts||0)+1)};pend[k]=d;docs.set(k,{...d,por:S.login});salvarPend();ouvinte('salvando');agendar(1800)}
+const maisNovo=(a,b)=>{const o={...a};for(const[k,d]of Object.entries(b))if(!o[k]||d.ts>=o[k].ts)o[k]=d;return o};
+const minhas=()=>({...meu,...pend});
+function recalcular(){docs.clear();for(const[por,o]of[...[...pessoas].map(([p,x])=>[p,x.o]),[S.login,minhas()]])for(const[k,d]of Object.entries(o)){const a=docs.get(k);if(!a||d.ts>=a.ts)docs.set(k,{...d,por})}}
+const listar=()=>gh('/contents/edicoes').catch(e=>{if(e.cod===404)return[];throw e});
+const blob=async h=>(await gh('/git/blobs/'+h,{cru:true})).json();
+// Busca só os arquivos que mudaram. Devolve true se chegou algo novo.
+async function buscarEdicoes(){
+ const l=(await listar()).filter(f=>f.name.endsWith('.json'));let novo=false;
+ await Promise.all(l.map(async f=>{const por=f.name.slice(0,-5);
+  if(por===S.login){if(f.sha===sha||enviando)return;const o=await blob(f.sha);if(enviando)return;sha=f.sha;meu=maisNovo(meu,o);novo=true}
+  else{const a=pessoas.get(por);if(a?.sha===f.sha)return;pessoas.set(por,{sha:f.sha,o:maisNovo(a?.o||{},await blob(f.sha))});novo=true}}));
+ if(novo)recalcular();return novo}
+async function carregarEdicoes(){pessoas.clear();if(!enviando){sha=null;meu={}}
+ pend=JSON.parse(localStorage.getItem(kP())||'{}');await buscarEdicoes();recalcular();if(Object.keys(pend).length)agendar(500)}
+const ler=k=>docs.get(k)?.v,lerMeu=k=>(pend[k]||meu[k])?.v;
+const todos=k=>[[S.login,minhas()],...[...pessoas].map(([p,x])=>[p,x.o])].filter(([,o])=>o[k]).map(([por,o])=>({por,...o[k]}));
+const agoraApos=ts=>Math.max(Date.now(),(ts||0)+1);
+function gravar(k,v){const d={v:JSON.parse(JSON.stringify(v)),ts:agoraApos(docs.get(k)?.ts)};pend[k]=d;docs.set(k,{...d,por:S.login});salvarPend();ouvinte('salvando');agendar(1800)}
 function agendar(ms){clearTimeout(tF);tF=setTimeout(enviar,ms)}
 async function enviar(){
  clearTimeout(tF);if(enviando)return enviando;if(!Object.keys(pend).length)return;
  enviando=(async()=>{
   for(let n=0;n<5;n++){
-   const lote={...pend},novo={...meu};for(const[k,d]of Object.entries(lote))if(!novo[k]||d.ts>=novo[k].ts)novo[k]=d;
+   const lote={...pend},novo=maisNovo(meu,lote);
    try{const r=await gh('/contents/'+meuArq(),{metodo:'PUT',corpo:{message:'Edições de '+S.login,content:b64(te.encode(JSON.stringify(novo))),...(sha?{sha}:{})}});
     sha=r.content.sha;meu=novo;for(const k in lote)if(pend[k]?.ts===lote[k].ts)delete pend[k];salvarPend();
     if(Object.keys(pend).length)continue;ouvinte('salvo');return}
    catch(e){if(e.cod!==409&&e.cod!==422)throw e; // outro aparelho gravou: relê e junta
-    const l=await gh('/contents/edicoes').catch(x=>{if(x.cod===404)return[];throw x}),f=l.find(x=>x.name===S.login+'.json');sha=f?.sha||null;meu=f?await(await gh('/git/blobs/'+f.sha,{cru:true})).json():{};juntar(meu,S.login)}
+    if(n)await new Promise(r=>setTimeout(r,600*n));
+    const f=(await listar()).find(x=>x.name===S.login+'.json');sha=f?.sha||null;if(f)meu=maisNovo(meu,await blob(f.sha));recalcular()}
   }
   throw falha('Muitas gravações ao mesmo tempo');
  })().catch(e=>{ouvinte('pendente',e.message);if(e.cod!==401)agendar(8000)}).finally(()=>{enviando=null;});

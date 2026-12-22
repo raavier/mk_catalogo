@@ -61,3 +61,4 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 14px}d
 .cab{display:flex;gap:12px;align-items:center}.cab img{width:64px;border-radius:6px}
 #vLogin{max-width:360px;margin:12vh auto;padding:16px}#vLogin button{width:100%;margin-top:18px}#carga{padding:30vh 20px;text-align:center}
 textarea{field-sizing:content;min-height:64px}
+.resp{padding:9px 12px;background:var(--p);border-radius:8px;margin-top:7px;overflow-wrap:anywhere}

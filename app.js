@@ -16,7 +16,7 @@ function montar(){
  for(let n=0;n<itens.length;n++){const p=itens[n],f=ler('filhos:'+p.id);if(!f)continue;p.dividida=!!f.dividida;
   const[X,Y,W,H]=p.f||[0,0,1,1],raiz=p.raiz||p.id,b=p.f?itens.find(x=>x.id===raiz):p;
   itens.splice(n+1,0,...f.lista.map(c=>{const g=[X+c.f[0]*W,Y+c.f[1]*H,c.f[2]*W,c.f[3]*H];return{...p,id:p.id+'-'+c.n,pai:p.id,raiz,f:g,dividida:false,recorte:!f.dividida,x:Math.round(b.x+g[0]*b.w),y:Math.round(b.y+g[1]*b.h),w:Math.round(g[2]*b.w),h:Math.round(g[3]*b.h),posicao:c.n,coluna:c.coluna||1,linha:c.linha||1,colunas:f.colunas||1,linhas:f.linhas||1,nome:'',nome_pt:'',notas:'',status:'pendente',tags:f.dividida?p.tags.map(t=>[...t]):[]}}))}
- for(const i of itens){const e=ler('item:'+i.id);if(e)Object.assign(i,JSON.parse(JSON.stringify(e)))}
+ for(const i of itens)mesclar(i);
  D.itens=itens.filter(i=>!i.dividida).sort((a,b)=>(a.tipo===NAO)-(b.tipo===NAO));M=new Map(D.itens.map(i=>[i.id,i]));
  D.vocab=JSON.parse(JSON.stringify(B.vocab));
  for(const[k,d]of docs)if(k.startsWith('vocab:')&&d.v)porVocab(d.v)}
@@ -26,8 +26,32 @@ const titulo=i=>i.nome||i.nome_pt||i.caminho.split('/').pop().split('-')[0]+(i.c
 /* ---------- gravação automática ---------- */
 const TX={salvando:'Salvando…',salvo:'Salvo',pendente:'Guardado no aparelho; envio pendente'};let est='salvo',avisado=false;
 ouvinte=(s,m)=>{est=s;document.querySelectorAll('.est').forEach(e=>e.textContent=TX[s]);if(s==='pendente'&&!avisado){avisado=true;aviso(m+'. Suas edições estão guardadas neste aparelho e serão enviadas depois.',1)}if(s==='salvo')avisado=false};
-const salvarItem=i=>gravar('item:'+i.id,Object.fromEntries(CAMPOS.map(c=>[c,i[c]])));
+/* Cada pessoa guarda só o que mudou em cada peça: {campos:{c:[valor,ts]},tags:{tag:[ligada,ts]}}. Assim as edições de todos se somam. */
+const copia=x=>JSON.parse(JSON.stringify(x)),SIMPLES=CAMPOS.filter(c=>c!=='tags');
+const foto=i=>{i._visto={c:Object.fromEntries(SIMPLES.map(c=>[c,i[c]])),t:new Set(i.tags.map(t=>JSON.stringify(t)))}};
+function mesclar(i){const orig=i.tags.map(t=>JSON.stringify(t)),C={},T=new Map(orig.map(t=>[t,[true,0]])),quem=new Map();
+ const c=(k,v,ts)=>{if(!C[k]||ts>=C[k][1])C[k]=[v,ts]},t=(k,on,ts)=>{const a=T.get(k);if(!a||ts>=a[1])T.set(k,[on,ts])};
+ for(const d of todos('item:'+i.id)){quem.set(d.por,d.ts);for(const k of SIMPLES)if(k in d.v)c(k,d.v[k],d.ts); // formato antigo: a peça inteira
+  const l=new Set(d.v.tags.map(x=>JSON.stringify(x)));for(const k of new Set([...orig,...l]))t(k,l.has(k),d.ts)}
+ for(const d of todos('it:'+i.id)){quem.set(d.por,Math.max(d.ts,quem.get(d.por)||0));for(const[k,[v,ts]]of Object.entries(d.v.campos))c(k,v,ts);for(const[k,[on,ts]]of Object.entries(d.v.tags))t(k,on,ts)}
+ for(const k in C)i[k]=C[k][0];i.tags=[...T].filter(([,x])=>x[0]).map(([k])=>JSON.parse(k));i._orig=new Set(orig);i._quem=[...quem].sort((a,b)=>b[1]-a[1]);foto(i)}
+function salvarItem(i){const k='it:'+i.id,m=copia(lerMeu(k)||{campos:{},tags:{}}),v=i._visto,agora=new Set(i.tags.map(t=>JSON.stringify(t))),outros=[...todos(k).filter(d=>d.por!==S.login),...todos('item:'+i.id)];
+ const tsDe=(g,x)=>Math.max(0,...outros.map(d=>d.v[g]?.[x]?.[1]||d.ts||0),m[g][x]?.[1]||0);let mudou=false;
+ for(const c of SIMPLES)if(i[c]!==v.c[c]){m.campos[c]=[i[c],agoraApos(tsDe('campos',c))];mudou=true}
+ for(const t of agora)if(!v.t.has(t)){m.tags[t]=[true,agoraApos(tsDe('tags',t))];mudou=true}
+ for(const t of v.t)if(!agora.has(t)){mudou=true;if(!i._orig.has(t)&&!outros.length)delete m.tags[t];else m.tags[t]=[false,agoraApos(tsDe('tags',t))]}
+ if(!mudou)return;gravar(k,m);foto(i);i._quem=[[S.login,Date.now()],...i._quem.filter(q=>q[0]!==S.login)]}
 function mudou(){salvarItem(atual)}
+const nomeP=p=>p[0].toUpperCase()+p.slice(1),dataP=ts=>new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+
+/* ---------- atualização automática ---------- */
+let chegou=false,buscando=false;
+const ocupado=()=>{const a=document.activeElement;return $('#dlg').open||!$('#zoom').hidden||(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&a.id!=='busca')};
+function aplicar(){if(!chegou||ocupado()||!B)return;chegou=false;const y=scrollY,ab=[...document.querySelectorAll('#vItem details[open],#vSec details[open]')].map(d=>d.firstChild.textContent);
+ montar();rota();document.querySelectorAll('#vItem details,#vSec details').forEach(d=>{if(ab.includes(d.firstChild.textContent))d.open=true});scrollTo(0,y)}
+async function sincronizar(){if(!B||!S||document.hidden||buscando)return;buscando=true;try{if(await buscarEdicoes())chegou=true}catch{}finally{buscando=false}aplicar()}
+setInterval(sincronizar,45000);setInterval(aplicar,2000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar()});
 
 /* ---------- lista e filtros ---------- */
 const chave=t=>t[1]+(t[3]?' · '+t[3]:''), valor=t=>t[2]||'sim';
@@ -111,6 +135,7 @@ function ficha(){const i=atual,n=fila.indexOf(i.id),v=$('#vItem');
   el('div',{class:'corpo'},
    el('div',{class:'lin peq',style:'margin-top:8px'},el('span',{class:'cresce'},`${abertas} · ${pos}${i.status!=='pendente'?' · '+(i.status==='feito'?'concluída':'ignorada'):''}`),el('span',{class:'est'},TX[est])),
    el('div',{class:'peq',style:'overflow-wrap:anywhere'},i.caminho),
+   i._quem.length?el('div',{class:'peq'},'Editado por '+i._quem.map(([p,ts])=>`${nomeP(p)} (${dataP(ts)})`).join(', ')):null,
    el('label',{class:'c'},'Tipo de peça'),sel,...txt('nome','Nome (como está na peça)'),...txt('nome_pt','Nome em português'),caixaSug,
    el('div',{class:'lin',style:'margin-top:12px;flex-wrap:wrap'},['frente','verso'].map(l=>el('button',{class:'chip cresce'+(i.lado===l?' on':''),onclick(){i.lado=l;mudou();ficha()}},l[0].toUpperCase()+l.slice(1))),
     ultimo&&ultimo!==i.id&&M.has(ultimo)?el('button',{class:'chip',style:'width:100%',onclick(){const u=M.get(ultimo);i.tipo=u.tipo;for(const t of u.tags)if(!i.tags.some(x=>igual(x,...t)))i.tags.push([...t]);mudou();ficha();aviso('Copiei as características de “'+titulo(u)+'”')}},'Copiar da anterior'):null),
@@ -167,56 +192,82 @@ addEventListener('keydown',e=>{if(e.key==='Escape')$('#zoom').hidden=true});
 
 /* ---------- lógica ---------- */
 const ST={pendente:'a revisar',certa:'certa',errada:'com erro'};
-const revisao=c=>{const r=ler('rev:'+c.key);return{status:r&&r.hash===c.hash?r.status:'pendente',mudou:!!r&&r.hash!==c.hash,comentario:r?.comentario||''}};
+const revisoes=c=>todos('rev:'+c.key).filter(d=>d.v&&(d.v.status!=='pendente'||d.v.comentario)).map(d=>({por:d.por,ts:d.ts,...d.v,vale:d.v.hash===c.hash})).sort((a,b)=>a.por.localeCompare(b.por));
+const revisao=c=>{const r=lerMeu('rev:'+c.key);return{status:r&&r.hash===c.hash?r.status:'pendente',mudou:!!r&&r.hash!==c.hash,comentario:r?.comentario||''}};
+const divergeRev=c=>new Set(revisoes(c).filter(r=>r.vale&&r.status!=='pendente').map(r=>r.status)).size>1;
+const filtros=(ops,at,f)=>el('div',{class:'abas'},ops.map(([k,t,n])=>el('button',{class:'chip'+(at===k?' on':''),'aria-pressed':at===k,onclick:()=>f(k)},`${t} (${n})`)));
+let fLog='todas',fDuv='todas';
 const estado=()=>el('span',{class:'peq est'},TX[est]);
 function telaLogica(k){const v=$('#vSec'),c=LG.cartas.find(x=>x.key===k);
- if(!c){const n=LG.cartas.filter(c=>revisao(c).status!=='pendente').length;
-  return por(v,el('h1',{},'Lógica das cartas'),el('p',{class:'peq'},`${n} de ${LG.cartas.length} revisadas. A leitura em português é gerada só da estrutura: se ela disser algo diferente da carta, há erro.`),
-   ...LG.cartas.map(c=>{const r=revisao(c),d=duvidasDe(c.key).length;return el('button',{class:'linha',onclick(){location.hash='#/logica/'+c.key}},M.get(String(c.item))?imagem(M.get(String(c.item)),'p'):el('span'),el('span',{},el('b',{},c.name),el('span',{class:'peq'},d?d+(d>1?' dúvidas':' dúvida'):'sem dúvidas')),el('span',{class:'peq '+r.status},ST[r.status]))}))}
+ if(!c){const falta=x=>revisao(x).status==='pendente',L=LG.cartas,vis=L.filter(x=>fLog==='falta'?falta(x):fLog==='div'?divergeRev(x):true);
+  return por(v,el('h1',{},'Lógica das cartas'),el('p',{class:'peq'},'A leitura em português é gerada só da estrutura: se ela disser algo diferente da carta, há erro. Cada pessoa dá a sua resposta.'),
+   filtros([['todas','Todas',L.length],['falta','Faltam para mim',L.filter(falta).length],['div','Divergências',L.filter(divergeRev).length]],fLog,k=>{fLog=k;telaLogica()}),
+   vis.length?null:el('p',{class:'peq'},'Nenhuma carta aqui.'),
+   vis.map(c=>{const rs=revisoes(c).filter(r=>r.vale&&r.status!=='pendente'),d=duvidasDe(c.key).length;return el('button',{class:'linha',onclick(){location.hash='#/logica/'+c.key}},M.get(String(c.item))?imagem(M.get(String(c.item)),'p'):el('span'),el('span',{},el('b',{},c.name),
+     el('span',{class:'peq'},rs.length?rs.map((r,n)=>[n?' · ':'',nomeP(r.por)+': ',el('span',{class:r.status},ST[r.status])]):'ninguém revisou',d?` · ${d} dúvida${d>1?'s':''}`:'')),divergeRev(c)?el('span',{class:'peq errada'},'divergem'):falta(c)?el('span',{class:'peq'},'falta você'):el('span'))}))}
  const i=LG.cartas.indexOf(c),r=revisao(c),x=c.estrutura,p=B.pecas.find(y=>y.id===String(c.item));
  const prox=()=>{const q=[...LG.cartas.slice(i+1),...LG.cartas.slice(0,i)].find(y=>revisao(y).status==='pendente');location.hash='#/logica'+(q?'/'+q.key:'')};
  const guardar=s=>gravar('rev:'+c.key,{hash:c.hash,status:s,comentario:com.value.trim()});
  const com=el('textarea',{id:'com',rows:3,value:r.comentario,placeholder:'Ex.: o +1 não vale para bloqueio','aria-label':'Comentário',onchange(){guardar(revisao(c).status)}});
  por(v,el('a',{href:'#/logica'},'‹ Lista'),el('div',{class:'dois'},el('div',{},imagem(p,'m',{alt:c.name})),el('div',{},el('h1',{},c.name),
-   el('div',{class:'peq '+r.status},`${i+1} de ${LG.cartas.length} · ${ST[r.status]}${r.mudou?' · a estrutura mudou desde a sua revisão':''}`),
+   el('div',{class:'peq '+r.status},`${i+1} de ${LG.cartas.length} · sua resposta: ${ST[r.status]}${r.mudou?' · a estrutura mudou desde a sua revisão':''}`),
+   revisoes(c).length?el('section',{},el('h2',{},'Respostas'+(divergeRev(c)?' (divergem)':'')),revisoes(c).map(r=>el('div',{class:'resp'},el('b',{},nomeP(r.por)+': '),el('span',{class:r.status},ST[r.status]),el('span',{class:'peq'},` · ${dataP(r.ts)}${r.vale?'':' · sobre uma versão anterior'}`),r.comentario?el('div',{},r.comentario):null))):null,
    el('dl',{},c.ficha.map(([a,b])=>[el('dt',{},a),el('dd',{},String(b))])),
-   c.modos.map((m,n)=>el('section',{},el('h2',{},m.titulo),el('h3',{},'Texto da carta'),el('blockquote',{lang:'en'},m.texto),el('h3',{},'Tradução'),el('blockquote',{},traducao(c,n)),el('h3',{},'O que o programa entendeu'),el('ul',{},m.frases.map(f=>el('li',{},f))))),
+   c.modos.map((m,n)=>el('section',{},el('h2',{},m.titulo),el('h3',{},'Texto da carta'),el('blockquote',{lang:'en'},m.texto),el('h3',{},'Tradução'+autorTrad(c,n)),el('blockquote',{},traducao(c,n)),el('h3',{},'O que o programa entendeu'),el('ul',{},m.frases.map(f=>el('li',{},f))))),
    duvidasDe(c.key).length?el('section',{},el('h2',{},'Dúvidas desta carta'),duvidasDe(c.key).map(cartaoDuvida)):null,
    x.rules.length?el('section',{},el('h2',{},'Regras do manual que valem aqui'),el('ul',{},x.rules.map(r=>el('li',{},r.rule,el('div',{class:'peq'},r.source))))):null,
    el('section',{},el('h2',{},'Filtros que sairiam daqui'),el('div',{class:'peq'},c.etiquetas.map(([p,v,m])=>p+(v?' '+v:'')+(m?` (${m==='basic'?'básico':'forte'})`:'')).join(' · ')||'nenhum')),
    el('details',{},el('summary',{},'Ver a estrutura gravada'),el('pre',{},JSON.stringify(x.always?{modes:x.modes,always:x.always}:x.modes,null,1))),
    el('button',{style:'width:100%',onclick:()=>novaDuvida(c.key)},'+ Registrar uma dúvida sobre esta carta'),
-   el('section',{},el('h2',{},'Algo errado ou faltando?'),com,estado()))),
+   el('section',{},el('h2',{},'Seu comentário'),com,estado()))),
   el('div',{class:'rodape'},el('button',{onclick(){if(!com.value.trim()){com.focus();return aviso('Escreva o que está errado',1)}guardar('errada');prox()}},'Tem erro'),el('button',{class:'pri cresce',onclick(){guardar('certa');prox()}},'Está certa')))}
 
 /* ---------- dúvidas ---------- */
 const traducao=(c,n)=>ler(`trad:${c.key}:${n}`)??c.modos[n].texto_pt;
-function duvidas(){const l=LG.duvidas.map(d=>{const e=ler('duvida:'+d.id)||{};return{id:d.id,pergunta:d.pergunta,opcoes:d.opcoes,adotada:d.opcoes[d.adotada],sugerida:d.opcoes[d.adotada],motivo:d.motivo,notas:'',decidida:false,cartas:LG.cartas.filter(c=>c.estrutura.doubts.includes(d.id)).map(c=>c.key),...e}});
- for(const[k,d]of docs)if(k.startsWith('duvida:u-')&&d.v)l.push({id:k.slice(7),opcoes:[],minha:true,...d.v});return l}
+const autorTrad=(c,n)=>{const d=docs.get(`trad:${c.key}:${n}`);return d?` (editada por ${nomeP(d.por)})`:''};
+// Pergunta, motivo e decisão são comuns; a resposta e as notas são de cada pessoa.
+function duvidas(){const l=LG.duvidas.map(d=>({id:d.id,pergunta:d.pergunta,opcoes:d.opcoes,sugerida:d.opcoes[d.adotada],motivo:d.motivo,cartas:LG.cartas.filter(c=>c.estrutura.doubts.includes(d.id)).map(c=>c.key),...(ler('duvida:'+d.id)||{})}));
+ for(const[k,d]of docs)if(k.startsWith('duvida:u-')&&d.v)l.push({id:k.slice(7),opcoes:[],sugerida:'',...d.v});
+ for(const d of l){const m=new Map(todos('duvida:'+d.id).filter(x=>x.v?.adotada).map(x=>[x.por,{por:x.por,ts:x.ts,adotada:x.v.adotada,notas:x.v.notas||''}]));
+  for(const x of todos('resp:'+d.id))m.set(x.por,{por:x.por,ts:x.ts,...x.v});
+  d.resp=[...m.values()].filter(x=>x.adotada||x.notas).sort((a,b)=>a.por.localeCompare(b.por));d.minhaResp=m.get(S.login)||{adotada:'',notas:''};
+  const u=[...new Set(d.resp.map(x=>x.adotada).filter(Boolean))];d.diverge=!d.decisao&&u.length>1;d.vale=d.decisao?.texto||(u.length===1?u[0]:d.sugerida)}
+ return l}
 const duvidasDe=k=>duvidas().filter(d=>d.cartas.includes(k));
 const nomeCarta=k=>LG.cartas.find(c=>c.key===k)?.name||k;
-const cartaoDuvida=d=>el('button',{class:'linha',onclick(){location.hash='#/duvidas/'+d.id}},el('span',{class:'cresce'},el('b',{},d.pergunta),el('span',{class:'peq'},(d.adotada?'Adotado: '+d.adotada:'Sem resposta ainda')+' · '+d.cartas.map(nomeCarta).join(', '))),el('span',{class:'peq '+(d.decidida?'certa':'')},d.decidida?'decidida':'em aberto'));
-const guardarDuvida=d=>gravar('duvida:'+d.id,{pergunta:d.pergunta,adotada:d.adotada,motivo:d.motivo,notas:d.notas,decidida:d.decidida,...(d.minha?{cartas:d.cartas}:{})});
-function novaDuvida(k){pedir('Nova dúvida',[['pergunta','Qual é a dúvida?'],['adotada','Como você acha que deve ser? (opcional)',{opcional:1}]],r=>{const d={id:'u-'+Date.now().toString(36),minha:true,...r,motivo:'',notas:'',decidida:false,cartas:[k]};guardarDuvida(d);location.hash='#/duvidas/'+d.id})}
+const cartaoDuvida=d=>el('button',{class:'linha',onclick(){location.hash='#/duvidas/'+d.id}},el('span',{class:'cresce'},el('b',{},d.pergunta),
+  el('span',{class:'peq',style:'display:block'},d.resp.some(r=>r.adotada)?d.resp.filter(r=>r.adotada).map(r=>nomeP(r.por)+': '+r.adotada).join(' · '):'ninguém respondeu'),
+  el('span',{class:'peq',style:'display:block'},(d.vale?'Valendo: '+d.vale:'Sem leitura definida')+' · '+d.cartas.map(nomeCarta).join(', '))),el('span',{class:'peq '+(d.decisao?'certa':d.diverge?'errada':'')},d.decisao?'decidida':d.diverge?'divergem':d.minhaResp.adotada?'em aberto':'falta você'));
+const mudarDuvida=(id,m)=>{const k='duvida:'+id,{adotada,notas,decidida,...a}=ler(k)||{};gravar(k,{...a,...m})};
+const responder=(id,m)=>{const{adotada='',notas=''}=duvidas().find(d=>d.id===id).minhaResp;gravar('resp:'+id,{adotada,notas,...m})};
+function novaDuvida(k){pedir('Nova dúvida',[['pergunta','Qual é a dúvida?'],['adotada','Como você acha que deve ser? (opcional)',{opcional:1}]],r=>{const id='u-'+Date.now().toString(36)+'-'+S.login;gravar('duvida:'+id,{pergunta:r.pergunta,motivo:'',autor:S.login,cartas:[k]});if(r.adotada)responder(id,{adotada:r.adotada});location.hash='#/duvidas/'+id})}
 function telaDuvidas(id){const v=$('#vSec'),ds=duvidas(),d=ds.find(x=>x.id===id);
- if(!d)return por(v,el('h1',{},'Dúvidas de regra'),el('p',{class:'peq'},'Sigo com a leitura adotada em cada uma. Você pode mudar quando quiser; para criar outra, abra a carta em Lógica.'),
-  ...[...ds].sort((a,b)=>a.decidida-b.decidida).map(cartaoDuvida));
- const area=(k,r,n=3)=>[el('label',{class:'c',for:'u_'+k},r),el('textarea',{id:'u_'+k,rows:n,value:d[k]||'',oninput(){d[k]=this.value;guardarDuvida(d)}})];
- const adot=el('div');const pinta=()=>adot.replaceChildren(...d.opcoes.map(o=>el('button',{class:'op'+(d.adotada===o?' on':''),'aria-pressed':d.adotada===o,onclick(){d.adotada=o;$('#u_adotada').value=o;guardarDuvida(d);pinta()}},o+(o===d.sugerida?' (sugestão inicial)':''))));
- por(v,el('a',{href:'#/duvidas'},'‹ Dúvidas'),el('h1',{},'Dúvida'),estado(),...area('pergunta','Pergunta'),el('label',{class:'c'},'Leitura adotada'),adot,...area('adotada','Texto da leitura (edite ou escreva outra)',2),...area('motivo','Por quê'),...area('notas','Suas notas'),
-  el('button',{class:d.decidida?'':'pri',style:'width:100%;margin-top:14px',onclick(){d.decidida=!d.decidida;guardarDuvida(d);telaDuvidas(id)}},d.decidida?'Reabrir dúvida':'Marcar como decidida'),
-  d.minha?el('button',{style:'width:100%;margin-top:8px',onclick(){if(confirm('Excluir esta dúvida?')){gravar('duvida:'+d.id,null);location.hash='#/duvidas'}}},'Excluir dúvida'):null,
+ if(!d){const falta=x=>!x.decisao&&!x.minhaResp.adotada,vis=ds.filter(x=>fDuv==='falta'?falta(x):fDuv==='div'?x.diverge:true);
+  return por(v,el('h1',{},'Dúvidas de regra'),el('p',{class:'peq'},'Cada pessoa responde a sua. Vale a decisão final; sem ela, a resposta em comum; se ninguém respondeu ou houver divergência, a sugestão inicial.'),
+   filtros([['todas','Todas',ds.length],['falta','Faltam para mim',ds.filter(falta).length],['div','Divergências',ds.filter(x=>x.diverge).length]],fDuv,k=>{fDuv=k;telaDuvidas()}),
+   vis.length?null:el('p',{class:'peq'},'Nenhuma dúvida aqui.'),[...vis].sort((a,b)=>!!a.decisao-!!b.decisao).map(cartaoDuvida))}
+ const eu={...d.minhaResp},ops=d.opcoes,quadro=el('div'),adot=el('div'),fim=el('div');
+ const area=(k,r,val,f,n=3)=>[el('label',{class:'c',for:'u_'+k},r),el('textarea',{id:'u_'+k,rows:n,value:val||'',oninput(){f(this.value)}})];
+ const pinta=()=>{const x=duvidas().find(y=>y.id===id);
+  por(adot,ops.map(o=>el('button',{class:'op'+(eu.adotada===o?' on':''),'aria-pressed':eu.adotada===o,onclick(){eu.adotada=o;$('#u_adotada').value=o;responder(id,{adotada:o});pinta()}},o+(o===d.sugerida?' (sugestão inicial)':''))));
+  por(quadro,x.decisao?el('p',{class:'certa'},`Decidida por ${nomeP(x.decisao.por)}: ${x.decisao.texto}`):null,x.diverge?el('p',{class:'errada'},'As respostas divergem.'):null,
+   x.resp.length?x.resp.map(r=>el('div',{class:'resp'},el('b',{},nomeP(r.por)+': '),r.adotada||'sem resposta',el('span',{class:'peq'},' · '+dataP(r.ts)),r.notas?el('div',{class:'peq'},r.notas):null)):el('p',{class:'peq'},'Ninguém respondeu ainda.'));
+  por(fim,x.decisao?el('button',{style:'width:100%;margin-top:14px',onclick(){mudarDuvida(id,{decisao:null});pinta()}},'Reabrir dúvida'):el('button',{class:'pri',style:'width:100%;margin-top:14px',disabled:!eu.adotada.trim(),onclick(){if(x.diverge&&!confirm('As respostas divergem. Fechar com a sua?'))return;mudarDuvida(id,{decisao:{texto:eu.adotada.trim(),por:S.login}});pinta()}},eu.adotada.trim()?'Fechar com a minha resposta':'Responda para poder fechar'))};
+ por(v,el('a',{href:'#/duvidas'},'‹ Dúvidas'),el('h1',{},'Dúvida'),estado(),area('pergunta','Pergunta (comum a todos)',d.pergunta,t=>mudarDuvida(id,{pergunta:t})),area('motivo','Contexto (comum a todos)',d.motivo,t=>mudarDuvida(id,{motivo:t})),
+  el('section',{},el('h2',{},'Respostas de todos'),quadro),
+  el('section',{},el('h2',{},'Sua resposta'),adot,area('adotada',ops.length?'Ou escreva outra':'Como deve ser',eu.adotada,t=>{eu.adotada=t;responder(id,{adotada:t.trim()});pinta()},2),area('notas','Suas notas',eu.notas,t=>{eu.notas=t;responder(id,{notas:t});pinta()}),fim),
+  d.autor===S.login?el('button',{style:'width:100%;margin-top:8px',onclick(){if(confirm('Excluir esta dúvida e as respostas de todos?')){gravar('duvida:'+d.id,null);location.hash='#/duvidas'}}},'Excluir dúvida'):null,
   ...d.cartas.map(k=>LG.cartas.find(c=>c.key===k)).filter(Boolean).map(c=>el('section',{},el('div',{class:'cab'},imagem(B.pecas.find(y=>y.id===String(c.item)),'p'),el('div',{},el('h2',{},c.name),el('a',{href:'#/logica/'+c.key},'Ver lógica'))),
-   c.modos.map((m,n)=>[el('h3',{},m.titulo),el('blockquote',{lang:'en'},m.texto),el('label',{class:'c',for:`t_${c.key}_${n}`},'Tradução (você pode editar)'),el('textarea',{id:`t_${c.key}_${n}`,rows:4,value:traducao(c,n),oninput(){gravar(`trad:${c.key}:${n}`,this.value)}})]))));pinta()}
+   c.modos.map((m,n)=>[el('h3',{},m.titulo),el('blockquote',{lang:'en'},m.texto),el('label',{class:'c',for:`t_${c.key}_${n}`},'Tradução (comum a todos)'+autorTrad(c,n)),el('textarea',{id:`t_${c.key}_${n}`,rows:4,value:traducao(c,n),oninput(){gravar(`trad:${c.key}:${n}`,this.value)}})]))));pinta()}
 
 /* ---------- exportar, entrar ---------- */
 function baixar(f){const it=D.itens.filter(i=>i.status!=='ignorado');let t;
- if(f==='json')t=JSON.stringify({pecas:it,duvidas:duvidas(),revisoes:Object.fromEntries(LG.cartas.map(c=>[c.key,revisao(c)]))},null,1);
+ if(f==='json')t=JSON.stringify({pecas:it.map(({_visto,_orig,_quem,...i})=>({...i,editado_por:_quem.map(q=>q[0])})),duvidas:duvidas(),revisoes:Object.fromEntries(LG.cartas.map(c=>[c.key,revisoes(c)]))},null,1);
  else{const q=s=>/[;"\n\r]/.test(s=String(s??''))?'"'+s.replace(/"/g,'""')+'"':s,cs=['id','caminho','x','y','w','h','linha','coluna','nome','nome_pt','tipo','lado','status','notas'];
   t='\ufeff'+[[...cs,'grupo','palavra_chave','valor','modo'],...it.flatMap(i=>(i.tags.length?i.tags:[['','','','']]).map(g=>[...cs.map(c=>i[c]),...g]))].map(l=>l.map(q).join(';')).join('\r\n')}
  const u=URL.createObjectURL(new Blob([t])),a=el('a',{href:u,download:'catalogo.'+f});a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 $('#menu').onclick=()=>{const d=$('#dlg'),b=(t,f)=>el('button',{style:'width:100%;margin-top:8px;text-align:left',onclick(){d.close();f()}},t);
- por(d,el('h2',{},'Conectado como '+S.login),estado(),b('Atualizar dados',async()=>{await enviar();iniciar()}),b('Baixar em CSV',()=>baixar('csv')),b('Baixar em JSON',()=>baixar('json')),b('Sair',async()=>{await enviar();if(Object.keys(pend).length&&!confirm('Há edições ainda não enviadas. Elas ficam guardadas neste aparelho até você entrar de novo. Sair?'))return;sair()}),el('div',{class:'lin'},el('button',{class:'cresce',onclick:()=>d.close()},'Fechar')));d.showModal()};
+ por(d,el('h2',{},'Conectado como '+S.login),estado(),b('Atualizar dados',async()=>{await enviar();iniciar()}),el('div',{class:'peq',style:'margin-top:8px'},'Já editaram: '+[...new Set([S.login,...pessoas.keys()])].map(nomeP).join(', ')),b('Baixar em CSV',()=>baixar('csv')),b('Baixar em JSON',()=>baixar('json')),b('Sair',async()=>{await enviar();if(Object.keys(pend).length&&!confirm('Há edições ainda não enviadas. Elas ficam guardadas neste aparelho até você entrar de novo. Sair?'))return;sair()}),el('div',{class:'lin'},el('button',{class:'cresce',onclick:()=>d.close()},'Fechar')));d.showModal()};
 async function iniciar(){if(!S){$('#vLogin').hidden=false;$('#l_login').focus();return}
  $('#vLogin').hidden=true;$('#carga').hidden=false;$('#carga').textContent='Carregando…';
  try{await carregar();$('#carga').hidden=true;$('nav').hidden=false;rota()}
