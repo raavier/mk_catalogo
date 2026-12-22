@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#1b1d22"><title>Catálogo</title>
+<link rel="icon" href="icone.svg"><link rel="stylesheet" href="estilo.css"></head><body>
+<main id="vLogin" hidden><form><h1>Catálogo</h1><p class="peq">Acesso restrito.</p>
+<label class="c" for="l_login">Login</label><input id="l_login" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+<label class="c" for="l_senha">Senha</label><input id="l_senha" type="password" autocomplete="current-password" required>
+<button id="l_ok" class="pri">Entrar</button><p id="l_erro" class="errada" role="alert"></p></form></main>
+<div id="carga" hidden></div>
+<nav hidden><a href="#/" data-s="cat">Catálogo</a><a href="#/logica" data-s="logica">Lógica</a><a href="#/duvidas" data-s="duvidas">Dúvidas</a><button id="menu" aria-label="Menu">⋯</button></nav>
+<main id="vLista" hidden>
+ <div class="topo">
+  <div class="lin"><input id="busca" class="cresce" type="search" placeholder="Buscar nome, texto, arquivo" aria-label="Buscar"><button id="btF">Filtros</button></div>
+  <div class="abas" id="abas"></div>
+  <div class="barra"><i id="prog"></i></div><div class="lin peq" style="margin-top:5px"><span id="cont" class="cresce"></span><span class="est"></span></div>
+ </div>
+ <div id="fac" hidden></div>
+ <div style="padding:12px 0 0"><button id="comecar" class="pri"></button></div>
+ <div id="grade"></div><button id="mais" hidden>Mostrar mais</button>
+</main>
+<main id="vItem" hidden></main><main id="vSec" hidden></main>
+<div id="zoom" hidden><img alt=""></div><div id="aviso" role="status" hidden></div><dialog id="dlg"></dialog>
+<script src="nucleo.js"></script><script src="app.js"></script></body></html>

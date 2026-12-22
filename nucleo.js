@@ -1,0 +1,79 @@
+// Login, leitura/gravação no repositório privado e imagens. Nenhum conteúdo do jogo fica neste repositório.
+'use strict';
+const API='https://api.github.com/repos/';
+const te=new TextEncoder(),td=new TextDecoder();
+const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const deb64=s=>Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0));
+const hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
+const normLogin=s=>s.trim().toLowerCase();
+const falha=(m,cod)=>Object.assign(new Error(m),{cod});
+let S=JSON.parse(localStorage.getItem('mk_sessao')||'null');
+
+async function entrar(login,senha){
+ login=normLogin(login);
+ let a;try{const r=await fetch('acesso.json',{cache:'no-store'});if(!r.ok)throw 0;a=await r.json()}catch{throw falha('Não consegui carregar os acessos. Verifique a conexão.')}
+ const k=await crypto.subtle.importKey('raw',te.encode(senha),'PBKDF2',false,['deriveBits']);
+ const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-512',salt:te.encode(a.sal+':'+login),iterations:a.iteracoes},k,512));
+ const u=a.usuarios[hex(bits.subarray(32))];if(!u)throw falha('Login ou senha incorretos');
+ const c=await crypto.subtle.importKey('raw',bits.subarray(0,32),'AES-GCM',false,['decrypt']);
+ S=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:deb64(u.iv)},c,deb64(u.dados))));
+ localStorage.setItem('mk_sessao',JSON.stringify(S));
+}
+async function sair(){localStorage.removeItem('mk_sessao');await caches.delete('mk_img');location.hash='';location.reload()}
+
+async function gh(rota,{metodo='GET',corpo,cru}={}){
+ let r;try{r=await fetch(API+S.repo+rota,{method:metodo,cache:'no-store',headers:{Authorization:'Bearer '+S.token,Accept:cru?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:corpo&&JSON.stringify(corpo)})}
+ catch{throw falha('Sem conexão',0)}
+ if(r.ok)return cru?r:r.json();
+ if(r.status===401)throw falha('O acesso expirou. Quem administra o app precisa renovar a chave.',401);
+ if(r.status===403||r.status===429)throw falha('O GitHub recusou agora (limite de uso ou permissão). Tente daqui a pouco.',r.status);
+ throw falha('Erro do GitHub ('+r.status+')',r.status);
+}
+const lerJson=async p=>(await gh('/contents/'+p,{cru:true})).json();
+
+/* Edições: cada pessoa grava só em edicoes/<login>.json = {chave:{v,ts}}. Vale a mais recente entre todas. */
+const docs=new Map();let meu={},sha=null,ouvinte=()=>{},tF,enviando=null;
+const kP=()=>'mk_pend_'+S.login;
+let pend={};
+const salvarPend=()=>localStorage.setItem(kP(),JSON.stringify(pend));
+function juntar(o,por){for(const[k,d]of Object.entries(o)){const a=docs.get(k);if(!a||d.ts>=a.ts)docs.set(k,{...d,por})}}
+const meuArq=()=>'edicoes/'+S.login+'.json';
+async function carregarEdicoes(){
+ let l=[];try{l=await gh('/contents/edicoes')}catch(e){if(e.cod!==404)throw e}
+ docs.clear();sha=null;meu={};
+ await Promise.all(l.filter(f=>f.name.endsWith('.json')).map(async f=>{const o=await(await gh('/git/blobs/'+f.sha,{cru:true})).json(),por=f.name.slice(0,-5);if(por===S.login){sha=f.sha;meu=o}juntar(o,por)}));
+ pend=JSON.parse(localStorage.getItem(kP())||'{}');juntar(pend,S.login);if(Object.keys(pend).length)agendar(500);
+}
+const ler=k=>docs.get(k)?.v;
+function gravar(k,v){const d={v:JSON.parse(JSON.stringify(v)),ts:Math.max(Date.now(),(docs.get(k)?.ts||0)+1)};pend[k]=d;docs.set(k,{...d,por:S.login});salvarPend();ouvinte('salvando');agendar(1800)}
+function agendar(ms){clearTimeout(tF);tF=setTimeout(enviar,ms)}
+async function enviar(){
+ clearTimeout(tF);if(enviando)return enviando;if(!Object.keys(pend).length)return;
+ enviando=(async()=>{
+  for(let n=0;n<5;n++){
+   const lote={...pend},novo={...meu};for(const[k,d]of Object.entries(lote))if(!novo[k]||d.ts>=novo[k].ts)novo[k]=d;
+   try{const r=await gh('/contents/'+meuArq(),{metodo:'PUT',corpo:{message:'Edições de '+S.login,content:b64(te.encode(JSON.stringify(novo))),...(sha?{sha}:{})}});
+    sha=r.content.sha;meu=novo;for(const k in lote)if(pend[k]?.ts===lote[k].ts)delete pend[k];salvarPend();
+    if(Object.keys(pend).length)continue;ouvinte('salvo');return}
+   catch(e){if(e.cod!==409&&e.cod!==422)throw e; // outro aparelho gravou: relê e junta
+    const l=await gh('/contents/edicoes').catch(x=>{if(x.cod===404)return[];throw x}),f=l.find(x=>x.name===S.login+'.json');sha=f?.sha||null;meu=f?await(await gh('/git/blobs/'+f.sha,{cru:true})).json():{};juntar(meu,S.login)}
+  }
+  throw falha('Muitas gravações ao mesmo tempo');
+ })().catch(e=>{ouvinte('pendente',e.message);if(e.cod!==401)agendar(8000)}).finally(()=>{enviando=null;});
+ return enviando;
+}
+addEventListener('online',()=>S&&enviar());
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&S)enviar()});
+
+/* Imagens: baixadas uma vez e guardadas no aparelho. */
+const urls=new Map(),espera=[];let ativos=0;
+function vez(){if(ativos<8)return ativos++,Promise.resolve();return new Promise(r=>espera.push(r)).then(()=>{ativos++})}
+async function blobDe(nome){const c=await caches.open('mk_img'),chave=location.origin+'/_mk/'+nome;let r=await c.match(chave);if(r)return r.blob();
+ await vez();try{r=await gh('/contents/img/'+nome,{cru:true});const b=new Blob([await r.arrayBuffer()],{type:'image/webp'});await c.put(chave,new Response(b)).catch(()=>{});return b}finally{ativos--;espera.shift()?.()}}
+function urlImagem(i,t){const k=i.id+t;if(!urls.has(k)){const p=(async()=>{
+  if(!i.f)return URL.createObjectURL(await blobDe(`${i.id}_${t}.webp`));
+  const bm=await createImageBitmap(await blobDe(`${i.raiz}_m.webp`)),[x,y,w,h]=i.f,cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*bm.width));cv.height=Math.max(1,Math.round(h*bm.height));
+  cv.getContext('2d').drawImage(bm,x*bm.width,y*bm.height,w*bm.width,h*bm.height,0,0,cv.width,cv.height);return URL.createObjectURL(await new Promise(r=>cv.toBlob(r,'image/png')))})();
+  p.catch(()=>urls.delete(k));urls.set(k,p)}return urls.get(k)}
+const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){obs.unobserve(e.target);e.target._ir()}}),{rootMargin:'300px'});
+function imagem(i,t,p={}){const e=document.createElement('img');e.alt=p.alt||'';if(p.onclick)e.onclick=p.onclick;e._ir=()=>urlImagem(i,t).then(u=>e.src=u,()=>{e.alt='Imagem não carregou'});t==='p'?obs.observe(e):e._ir();return e}
