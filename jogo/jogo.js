@@ -1,8 +1,8 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { Partida } from './motor/partida.js?v=11';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=11';
-import { COR, COR_M } from './motor/efeitos.js?v=11';
-import * as O from './online.js?v=11';
+import { Partida } from './motor/partida.js?v=12';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=12';
+import { COR, COR_M } from './motor/efeitos.js?v=12';
+import * as O from './online.js?v=12';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 9, motorDe = async v => !v || v === REGRAS ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -16,7 +16,14 @@ const LOCAL = { village: 'Village', monastery: 'Monast.', keep: 'Keep', mage_tow
 const FICHA = { green: '#4f9a4f', red: '#b5402f', gray: '#83868f', violet: '#8356b0', brown: '#8a6238', white: '#e6e6e6' };
 let dados, pecas, cartas, P;
 const peca = key => pecas.get(cartas.get(key)?.item);
-function foto(key, t = 'p', alt) { const e = el('img', { alt: alt ?? cartas.get(key)?.name ?? '' }), p = peca(key); if (p) urlImagem(p, t).then(u => { e.src = u; }, () => {}); return e; }
+// Ficha de cada Skill dentro da folha do herói: [folha, x, y], em fração da imagem.
+const ICONE = { dark_paths: [35, 0.037, 0.034], burning_power: [35, 0.037, 0.194], hot_swordsmanship: [35, 0.037, 0.353], dark_negotiation: [35, 0.037, 0.512], dark_fire_magic: [35, 0.037, 0.674], power_of_pain: [35, 0.037, 0.831], invocation: [36, 0.053, 0.034], polarization: [36, 0.053, 0.268], motivation_arythea: [36, 0.053, 0.559], ritual_of_pain: [36, 0.053, 0.781], healing_ritual: [37, 0.05, 0.781], double_time: [56, 0.036, 0.033], night_sharpshooting: [56, 0.036, 0.187], cold_swordsmanship: [56, 0.036, 0.344], shield_mastery: [56, 0.036, 0.503], resistance_break: [56, 0.036, 0.662], i_feel_no_pain: [56, 0.036, 0.823], i_dont_give_a_damn: [57, 0.05, 0.039], who_needs_magic: [57, 0.05, 0.248], motivation_tovak: [57, 0.05, 0.446], mana_overload: [57, 0.05, 0.674], mana_exploit: [58, 0.05, 0.59], forward_march: [42, 0.04, 0.026], day_sharpshooting: [42, 0.04, 0.182], inspiration: [42, 0.04, 0.342], bright_negotiation: [42, 0.04, 0.5], leaves_in_the_wind: [42, 0.04, 0.66], whisper_in_the_treetops: [42, 0.04, 0.82], leadership: [43, 0.047, 0.03], bonds_of_loyalty: [43, 0.047, 0.214], motivation_norowas: [43, 0.047, 0.488], calming_the_weather: [43, 0.047, 0.707], prayer_of_weather: [44, 0.046, 0.712], freezing_power: [52, 0.042, 0.038], potion_making: [52, 0.042, 0.196], white_crystal_craft: [52, 0.042, 0.356], green_crystal_craft: [52, 0.042, 0.515], red_crystal_craft: [52, 0.042, 0.674], glittering_fortune: [52, 0.042, 0.834], flight: [53, 0.047, 0.036], universal_power: [53, 0.047, 0.245], motivation_goldyx: [53, 0.047, 0.455], source_opening: [53, 0.047, 0.669], source_freeze: [54, 0.046, 0.669] };
+const skillDe = key => ICONE[key] && { id: `skill_${key}`, raiz: ICONE[key][0], f: [ICONE[key][1], ICONE[key][2], .304, .143] };
+// Verso das fichas de inimigo, pela cor, e do token de ruína.
+const VERSO = { gray: 618, violet: 619, green: 628, white: 617, red: 595, brown: 627, ruina: 672 }, verso = c => pecas.get(VERSO[c]);
+/** Imagem de uma chave: carta, ficha, Skill recortada ou `verso:<cor>`. */
+const figura = key => key.startsWith('verso:') ? verso(key.slice(6)) : skillDe(key) ?? peca(key);
+function foto(key, t = 'p', alt) { const e = el('img', { alt: alt ?? cartas.get(key)?.name ?? '' }), p = figura(key); if (skillDe(key)) e.className = 'skill'; if (p) urlImagem(p, t).then(u => { e.src = u; }, () => {}); return e; }
 
 // ---------- partida aberta ----------
 let ON = null; // { id, d, eu, base, novas }: a partida aberta, a posição de quem usa este aparelho e as respostas já enviadas
@@ -120,7 +127,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = localStorage.mk_jogo_mapa = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** O 3D só é baixado quando alguém o escolhe. Se o aparelho não conseguir, volta para as fotos. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=11').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(peca(k), 'm'), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.'); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=12').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.'); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** O que cada espaço mostra e o que o toque nele faz: vale igual para os três mapas. */
@@ -153,15 +160,15 @@ function pintaMapa(centra) {
     defs.append(sv('clipPath', { id: 'tile' }, ...['0,0', ...vizinhos('0,0')].map(p => sv('polygon', { points: hexa(...px(p), R + .3) }))));
     for (const [ab, key] of Object.entries(J.tiles)) { const [x, y] = px(centro(...xy(ab))), im = sv('image', { x: -TILE_L / 2, y: -TILE_A / 2, width: TILE_L, height: TILE_A, preserveAspectRatio: 'none', 'clip-path': 'url(#tile)', transform: `translate(${x} ${y})` }); raiz.append(im); if (prontas.has(key)) im.setAttribute('href', prontas.get(key)); else fotoTile(key).then(u => im.setAttribute('href', u), () => {}); }
   }
-  const img = (g, key, a) => { const p = peca(key); if (p) urlImagem(p, 'p').then(u => g.append(sv('image', { href: u, ...a })), () => {}); };
+  const img = (g, key, a) => { const p = figura(key); if (p) urlImagem(p, 'p').then(u => g.append(sv('image', { href: u, ...a })), () => {}); };
   for (const p of lido.espacos) {
     const e = J.mapa[p], [x, y] = px(p), g = sv('g', { class: 'info' }), r = sv('g', { class: 'reto', 'data-x': x, 'data-y': y, 'pointer-events': 'none' });
     if (e) {
       g.append(sv('polygon', comFotos ? { class: 'vazio', points: hexa(x, y) } : { class: 'h', points: hexa(x, y), fill: TERRENO[e.terreno] }));
       const nome = !comFotos && e.local && LOCAL[e.local]; if (nome) { r.append(sv('rect', { x: x - 21, y: y + 8, width: 42, height: 12, rx: 3, fill: e.cores ? { red: '#ef9a90', blue: '#a5cdf8', white: '#fff', green: '#a4dba8' }[e.cores[0]] : '#fffc' })); const t = sv('text', { x, y: y + 17 }); t.textContent = nome; r.append(t); }
       if (e.escudo) r.append(sv('circle', { cx: x + 15, cy: y - 12, r: 6, fill: corH(e.fichas?.length ? P.lider(e) : e.dono ?? 0), stroke: '#000' }));
-      if (e.ruina?.visivel && !e.escudo) img(r, e.ruina.key, { x: x - 15, y: y - 17, width: 30, height: 24 });
-      e.inimigos.forEach((f, i) => { const X = x - 13 + (i - (e.inimigos.length - 1) / 2) * 9, Y = y - 20; r.append(sv('circle', { cx: X + 13, cy: Y + 13, r: 13, fill: FICHA[f.cor], stroke: '#000' })); if (f.visivel) img(r, f.key, { x: X, y: Y, width: 26, height: 26, 'clip-path': 'url(#bola)' }); });
+      if (e.ruina && !e.escudo) img(r, e.ruina.visivel ? e.ruina.key : 'verso:ruina', { x: x - 15, y: y - 17, width: 30, height: 24 });
+      e.inimigos.forEach((f, i) => { const X = x - 13 + (i - (e.inimigos.length - 1) / 2) * 9, Y = y - 20; r.append(sv('circle', { cx: X + 13, cy: Y + 13, r: 13, fill: FICHA[f.cor], stroke: '#000' })); img(r, f.visivel ? f.key : `verso:${f.cor}`, { x: X, y: Y, width: 26, height: 26, 'clip-path': 'url(#bola)' }); });
       const t = sv('title'); t.textContent = P.nomeEspaco(p) + e.inimigos.map(f => `; ${f.visivel ? cartas.get(f.key).name : 'inimigo oculto'}`).join(''); g.append(t);
     } else g.append(sv('polygon', { class: 'novo', points: hexa(x, y, R - 1) }));
     const { lv, lt, direto, marca } = lido.de(p);
@@ -201,7 +208,7 @@ const pagina = id => { const e = el('img', { alt: 'Página do manual' }); urlIma
 const texto = (key, fora = () => false) => { const c = cartas.get(key); return [...(c.modos ?? []).filter(m => m.frases?.length && !fora(m)).flatMap(m => [el('h3', {}, m.titulo), el('ul', {}, m.frases.filter(f => !/^\d+ jogadores? \((?!solo)/.test(f)).map(f => el('li', {}, f)))]), ...(c.tabelas ?? []).map(t => [el('h3', {}, t.title), el('table', {}, el('tr', {}, t.columns.map(x => el('th', {}, x))), t.rows.map(r => el('tr', {}, r.map(x => el('td', {}, x)))))])]; };
 function mostra(largo, ...f) { const d = $('#dlg'); d.classList.toggle('largo', !!largo); troca(d, ...f, el('button', { class: 'fecha', onclick: () => d.close() }, 'Fechar')); if (!d.open) d.showModal(); d.scrollTop = 0; }
 function fichaInimigo(f, naLuta) {
-  if (!f.visivel) return [el('h2', {}, 'Inimigo oculto'), el('p', {}, `Ficha ${{ green: 'verde (Orc)', red: 'vermelha (Draconum)', gray: 'cinza (Keep)', violet: 'violeta (Mage tower)', brown: 'marrom (monstro)', white: 'branca (City)' }[f.cor]}. Você só sabe quem é quando ela for revelada.`)];
+  if (!f.visivel) return [el('h2', {}, 'Inimigo oculto'), ampliavel(foto(`verso:${f.cor}`, 'm'), 'ficha'), el('p', {}, `Ficha ${{ green: 'verde (Orc)', red: 'vermelha (Draconum)', gray: 'cinza (Keep)', violet: 'violeta (Mage tower)', brown: 'marrom (monstro)', white: 'branca (City)' }[f.cor]}. Você só sabe quem é quando ela for revelada.`)];
   const e = cartas.get(f.key).estrutura, hs = [...Object.keys(e.abilities ?? {}), ...(e.resistances ?? []).map(r => `${r}_resistance`), ...new Set(e.attacks.map(a => a.summon ? 'summon' : a.element === 'physical' ? null : `${a.element}_attack`).filter(Boolean))];
   return [el('h2', {}, e.name), naLuta ? el('p', {}, `Neste combate: Armor ${naLuta.armor}${P.camadas(naLuta) ? ', fortificado' : ''}.`) : null, ampliavel(foto(f.key, 'm'), 'ficha'), ...texto(f.key), hs.length ? el('h2', {}, 'O que cada símbolo faz') : null, ...hs.filter(h => cartas.has(`habilidade:${h}`)).map(h => [el('h3', {}, cartas.get(`habilidade:${h}`).name), el('ul', {}, cartas.get(`habilidade:${h}`).modos.flatMap(m => m.frases).map(x => el('li', {}, x)))])].flat();
 }
@@ -211,7 +218,7 @@ function abreEspaco(p, ops) {
   for (const f of h.inimigos) l.push(...fichaInimigo(f));
   if (h.local) { const key = `local:${h.local}`; l.push(el('h2', {}, cartas.get(key).name + (h.escudo ? P.varios && h.local !== 'city' ? ` (de ${P.J.herois[h.dono].nome})` : ' (conquistado)' : '')), h.fichas?.length ? el('p', {}, `Shields: ${P.J.herois.map((x, i) => [x.nome, h.fichas.filter(y => y === i).length]).filter(x => x[1]).map(x => x.join(' ')).join(', ')}.${h.escudo ? ` Líder: ${P.J.herois[P.lider(h)].nome}.` : ''}`) : null, h.cores && h.local === 'crystal_mine' ? el('p', {}, `Cristal ${h.cores.map(c => COR_M[c]).join(' ou ')}.`) : null, peca(key) ? ampliavel(foto(key, 'm')) : null);
     if (h.local === 'city') { const c = `city:${h.cores[0]}`; if (P.J.cityFechada) l.push(el('p', {}, 'Neste cenário ninguém entra na city.')); else l.push(el('p', {}, `${cartas.get(c).name}, level ${h.level}.`), ampliavel(foto(c, 'm')), ...texto(c)); }
-    if (h.ruina) l.push(...h.ruina.visivel ? [ampliavel(foto(h.ruina.key, 'm')), ...texto(h.ruina.key)] : [el('p', {}, 'O token ainda está virado para baixo.')]);
+    if (h.ruina) l.push(...h.ruina.visivel ? [ampliavel(foto(h.ruina.key, 'm')), ...texto(h.ruina.key)] : [ampliavel(foto('verso:ruina', 'm')), el('p', {}, 'O token ainda está virado para baixo.')]);
     l.push(...texto(key)); }
   const t = `terreno:${h.terreno}`, c = minhaVez() ? P.custo(p) : null; l.push(el('h2', {}, `Terreno: ${cartas.get(t).name}`), ...texto(t).filter(x => x.tagName !== 'H3'), c !== null ? el('p', { class: 'peq' }, `Agora, entrar aqui custa ${c}.`) : null); mostra(false, ...l);
 }
@@ -226,9 +233,18 @@ function abreQuadro() {
 function abreCenario() { const c = cartas.get(`cenario:${P.config.cenario}`); mostra(true, el('h2', {}, c.name), el('p', {}, `Sua partida: ${P.J.rounds} Rounds, você está no ${P.J.round}. Tiles ainda no baralho: ${P.J.baralhoTiles.length}.`), ...texto(c.key), ...(P.varios ? P.J.coop ? texto('regra:cooperativo') : [] : texto('regra:solo')), P.varios ? el('p', {}, 'Nesta versão não há combate entre jogadores: você pode passar pelo espaço de outro herói, mas não parar nele.') : null, el('h3', {}, 'Manual'), ...(c.paginas ?? []).map(pagina)); }
 
 // ---------- painéis ----------
+const USO = { per_turn: 'Uma vez por turno', per_round: 'Uma vez por Round', interactive: 'Uma vez por Round, com efeito para todos', permanent: 'Sempre vale' };
+/** O texto completo da carta em português, parte por parte. */
+function emPortugues(key) { const l = (cartas.get(key)?.modos ?? []).filter(m => m.texto_pt); return l.flatMap(m => [l.length > 1 ? el('h3', {}, m.titulo) : null, el('p', { class: 'pt' }, m.texto_pt)]).filter(Boolean); }
+/** Escolha de Skill ao subir de Level: um cartão para cada uma, separando as suas das da oferta comum. */
+function escolheSkill(opcoes) {
+  const cartao = (o, i) => el('article', { class: 'sk' }, foto(o.skill, 'm'), el('div', {}, el('h4', {}, cartas.get(o.skill).name), el('small', {}, [USO[P.def(o.skill).usage], o.v[1] ? `Skill de ${P.def(o.skill).hero}` : ''].filter(Boolean).join(' · '))), ...emPortugues(o.skill), el('button', { class: 'pri', onclick: () => responde(i) }, 'Escolher esta'));
+  const l = opcoes.map((o, i) => [o, i]), suas = l.filter(([o]) => !o.v[1]), comuns = l.filter(([o]) => o.v[1]);
+  return [suas.length ? el('h3', {}, 'Suas Skills novas') : null, suas.length ? el('p', { class: 'peq' }, `Fique com uma${suas.length > 1 ? '; a outra vai para a oferta comum' : ''}. Depois você escolhe qualquer Advanced Action da oferta.`) : null, ...suas.map(x => cartao(...x)), comuns.length ? el('h3', {}, 'Da oferta comum') : null, comuns.length ? el('p', { class: 'peq' }, 'Se pegar uma daqui, você leva a Advanced Action mais baixa da oferta, sem escolher, e as suas novas vão para a oferta comum.') : null, ...comuns.map(x => cartao(...x))].filter(Boolean);
+}
 function abreCarta(key, ops) {
   const d = $('#dlg'); d.classList.remove('largo'); troca(d, key === 'wound' ? el('h2', {}, 'Wound') : foto(key, 'm'), ...ops.map(([o, i]) => el('button', { class: o.tipo === 'lado' ? '' : 'pri', onclick: () => responde(i) }, o.texto.replace(/^.* de lado: /, 'De lado: '), o.detalhe ? el('small', { style: o.tipo === 'lado' ? '' : 'color:inherit' }, o.detalhe) : null)),
-    ops.length ? null : el('p', { class: 'peq' }, 'Não dá para jogar esta carta agora.'), el('button', { onclick: () => d.close() }, 'Fechar')); d.showModal();
+    ops.length || P.def(key).type === 'skill' ? null : el('p', { class: 'peq' }, 'Não dá para jogar esta carta agora.'), ...(P.def(key).type === 'skill' ? [el('h2', {}, cartas.get(key).name), el('p', { class: 'peq' }, USO[P.def(key).usage] ?? '')] : []), ...(ops.length && emPortugues(key).length ? [el('details', {}, el('summary', {}, 'Texto completo em português'), ...emPortugues(key))] : emPortugues(key)), el('button', { onclick: () => d.close() }, 'Fechar')); d.showModal();
 }
 /** Barra de quanto já foi acumulado contra o que é preciso. */
 function barra(nome, r) {
@@ -254,7 +270,7 @@ function pinta(centra) {
   const ops = $('#ops'); if (!pd) fim(); else if (ON.d.estado === 'encerrada') { $('#pergunta').textContent = `Partida encerrada por ${nomeDe(ON.d.encerradaPor ?? ON.d.por)}.`; troca(ops, el('button', { class: 'pri', onclick: sai }, 'Voltar às partidas')); }
   else if (!minha) { $('#pergunta').textContent = `Vez de ${dono(pd.quem)} (${J.herois[pd.quem].nome}).`; troca(ops, el('p', { class: 'peq' }, 'Pode fechar: a partida continua daqui quando for a sua vez. Com esta tela aberta, as jogadas aparecem sozinhas.'), el('button', { onclick: () => busca().catch(e => situa(e.message)) }, 'Atualizar agora'), el('button', { onclick: sai }, 'Voltar às partidas')); } else {
     $('#pergunta').textContent = pd.texto; const nasCartas = o => ['carta', 'lado'].includes(o.tipo);
-    troca(ops, ...pd.opcoes.map((o, i) => nasCartas(o) ? null : o.carta && o.carta !== 'wound' && peca(o.carta) ? el('button', { class: 'cart', onclick: () => abreEscolha(o, i) }, foto(o.carta), o.texto) : el('button', { class: ['acao', 'alvo'].includes(o.tipo) ? 'pri' : '', title: o.detalhe ?? '', onclick: () => o.skill && !o.tipo ? abreEscolha({ ...o, carta: o.skill }, i) : responde(i) }, o.texto)).filter(Boolean));
+    if (pd.opcoes.length && pd.opcoes.every(o => o.skill && Array.isArray(o.v))) troca(ops, ...escolheSkill(pd.opcoes)); else troca(ops, ...pd.opcoes.map((o, i) => nasCartas(o) ? null : o.carta && o.carta !== 'wound' && peca(o.carta) ? el('button', { class: 'cart', onclick: () => abreEscolha(o, i) }, foto(o.carta), o.texto) : el('button', { class: ['acao', 'alvo'].includes(o.tipo) ? 'pri' : '', title: o.detalhe ?? '', onclick: () => responde(i) }, o.texto)).filter(Boolean));
   }
   troca($('#mao'), ...H.mao.map(x => { const o = (minha ? pd.opcoes : []).map((o, i) => [o, i]).filter(([o]) => ['carta', 'lado'].includes(o.tipo) && o.carta === x.key); return el('button', { class: o.length ? '' : 'nao', 'aria-label': P.nome(x), onclick: () => abreCarta(x.key, o) }, x.key === 'wound' ? el('span', { class: 'w' }, 'Wound') : foto(x.key)); }));
   const tira = (t, l) => [el('h3', {}, t), l.length ? el('div', { class: 'tira' }, l) : el('p', { class: 'peq' }, 'Nada.')];
@@ -274,7 +290,7 @@ function abreVolta() {
   mostra(false, el('h2', {}, 'Voltar jogadas'), l.length ? el('p', { class: 'peq' }, 'Toque em uma jogada para desfazer ela e tudo o que veio depois.') : el('p', {}, 'Nada para desfazer agora.'),
     ...l.map((p, i) => [p, ini + i]).reverse().map(([p, n], i) => el('button', { class: 'passo' }, nome(p), el('small', {}, i ? `Desfaz ${i + 1} escolhas` : 'Desfaz só a última'))).map((b, i) => { b.onclick = () => volta(P.respostas.length - 1 - i); return b; }), porque ? el('p', { class: 'peq' }, porque) : null);
 }
-function abreEscolha(o, i) { const d = $('#dlg'); d.classList.remove('largo'); troca(d, foto(o.carta, 'm'), el('button', { class: 'pri', onclick: () => responde(i) }, o.texto, o.detalhe ? el('small', { style: 'color:inherit' }, o.detalhe) : null), el('button', { onclick: () => d.close() }, 'Voltar')); d.showModal(); }
+function abreEscolha(o, i) { const d = $('#dlg'), pt = emPortugues(o.carta); d.classList.remove('largo'); troca(d, foto(o.carta, 'm'), el('button', { class: 'pri', onclick: () => responde(i) }, o.texto, o.detalhe && !pt.length ? el('small', { style: 'color:inherit' }, o.detalhe) : null), ...pt, el('button', { onclick: () => d.close() }, 'Voltar')); if (!d.open) d.showModal(); }
 function fim() {
   const F = P.fim, tab = l => el('table', { class: 'pts' }, l.map(([a, b]) => el('tr', {}, el('td', {}, a), el('td', {}, String(b)))));
   $('#pergunta').textContent = F.placar ? `Fim da partida. ${F.vencedores.length > 1 ? 'Vitória dividida' : 'Venceu'}: ${F.vencedores.map(dono).join(' e ')}` : F.vitoria ? `Objetivo cumprido! ${F.total} pontos` : `Fim da partida: ${F.total} pontos`;

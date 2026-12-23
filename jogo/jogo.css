@@ -36,3 +36,5 @@ table.pts{width:100%;border-collapse:collapse}.pts td{padding:6px 4px;border-bot
 .ini{width:134px;padding:6px;border-radius:8px;border:2px solid transparent}.ini.pronto{border-color:#4fae58;background:#4fae5822}.juntos{flex:none;width:112px;padding:6px;font-size:12px;align-self:center}
 #mapa .alvo polygon.m.perigo{stroke:#ff5a4a;stroke-width:4}
 #mapa .c3d{display:block;width:100%;height:100%}#mapa .carga3d{padding:20vh 20px 0;text-align:center}#cam [hidden]{display:none}
+#ops .sk{width:100%;display:grid;grid-template-columns:128px 1fr;gap:6px 12px;align-items:center;padding:10px;background:var(--p);border:1px solid var(--l);border-radius:10px}#ops .sk img{width:100%;border-radius:6px;display:block}#ops .sk h4{margin:0;font-size:16px}#ops .sk small{color:var(--s)}#ops .sk .pt,#ops .sk button{grid-column:1/-1;margin:2px 0}#ops .sk .pt{line-height:1.45}#ops .sk button{text-align:center}
+#dlg .pt{margin:4px 0 8px;line-height:1.45}#dlg details{margin:10px 0}#dlg>img.skill{max-width:300px;margin:auto;display:block;border-radius:8px}.tira img.skill{aspect-ratio:1.52;border-radius:5px}

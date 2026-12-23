@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=11';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=11';
+import * as T from './vendor/three.js?v=12';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=12';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 const VER = 'm3d1_', cor = c => new T.Color(c);
@@ -62,8 +62,8 @@ export function cria(alvo, { fotoTile, fotoFicha, terreno, ficha }) {
   const mini = (geo, mat, escala, x, z, giro = 0) => { const m = new T.Mesh(geo, mat); m.scale.setScalar(escala); m.position.set(x, ALTO, z); m.rotation.y = giro; m.receiveShadow = true; return sombra(m); };
   const emPe = []; // fichas que ficam sempre de frente para a câmera
   function inimigo(f, p, x, z) {
-    const g = new T.Group(), d = new T.Group(), r = .5, aro = new T.Mesh(uma('disco', () => new T.CylinderGeometry(r, r, .09, 40)), liso(ficha[f.cor])), face = new T.Mesh(uma('face', () => new T.CircleGeometry(r * .93, 40)), f.visivel ? comFoto(`rosto:${f.key}`, ficha[f.cor], () => fotoFicha(f.key), { brilha: true }) : liso(`#${cor(ficha[f.cor]).multiplyScalar(.6).getHexString()}`)), pe = new T.Mesh(uma('pe', () => new T.CylinderGeometry(.24, .3, .09, 24)), liso('#17191e'));
-    aro.rotation.x = Math.PI / 2; aro.position.y = face.position.y = r; face.position.z = .05; pe.position.y = .045; d.add(aro, face); d.position.y = .07; g.userData.deita = d; g.userData.r = r; g.add(d, pe); if (!f.visivel) { const e = etiqueta('?', '#0000'), s = new T.Sprite(e.m); s.scale.set(.5 * e.r, .5, 1); s.position.set(0, r, .12); s.renderOrder = 9; d.add(s); }
+    const g = new T.Group(), d = new T.Group(), r = .5, aro = new T.Mesh(uma('disco', () => new T.CylinderGeometry(r, r, .09, 40)), liso(ficha[f.cor])), face = new T.Mesh(uma('face', () => new T.CircleGeometry(r * .93, 40)), comFoto(`rosto:${f.visivel ? f.key : f.cor}`, ficha[f.cor], () => fotoFicha(f.visivel ? f.key : `verso:${f.cor}`), { brilha: true })), pe = new T.Mesh(uma('pe', () => new T.CylinderGeometry(.24, .3, .09, 24)), liso('#17191e'));
+    aro.rotation.x = Math.PI / 2; aro.position.y = face.position.y = r; face.position.z = .05; pe.position.y = .045; d.add(aro, face); d.position.y = .07; g.userData.deita = d; g.userData.r = r; g.add(d, pe);
     g.position.set(x, ALTO, z); emPe.push(g); vivos.add(sombra(g, p));
   }
   function bandeira(c, x, z) { const m = new T.Mesh(uma('mastro', () => new T.CylinderGeometry(.025, .025, .85, 8)), liso('#d8cfbd')), b = new T.Mesh(uma('pano', () => new T.PlaneGeometry(.42, .27)), liso(c, { side: T.DoubleSide })), g = new T.Group(); m.position.y = .42; b.position.set(.22, .7, 0); g.add(m, b); g.position.set(x, ALTO, z); emPe.push(g); vivos.add(sombra(g)); }
@@ -75,7 +75,7 @@ export function cria(alvo, { fotoTile, fotoFicha, terreno, ficha }) {
     for (const [p, h] of Object.entries(J.mapa)) {
       const [x, z] = pos(p);
       if (h.local === 'city') { const c = h.cores[0], g = modelo('city'), mat = comFoto(`city:${c}`, { white: '#eee', blue: '#7aa7dd', red: '#cc6655', green: '#6fae74' }[c], urlDe(`city_${c}`)); if (g) { const m = mini(g, mat, .74, x, z); m.userData.p = p; vivos.add(m); } }
-      if (h.ruina?.visivel && !h.escudo) { const m = new T.Mesh(uma('ruina', () => new T.PlaneGeometry(.95, .74)), comFoto(`ficha:${h.ruina.key}`, '#e8bd35', () => fotoFicha(h.ruina.key), { transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(x, ALTO + .015, z); vivos.add(m); }
+      if (h.ruina && !h.escudo) { const r = h.ruina.visivel ? h.ruina.key : 'verso:ruina'; const m = new T.Mesh(uma('ruina', () => new T.PlaneGeometry(.95, .74)), comFoto(`ficha:${r}`, '#e8bd35', () => fotoFicha(r), { transparent: true })); m.rotation.x = -Math.PI / 2; m.position.set(x, ALTO + .015, z); vivos.add(m); }
       if (h.escudo) bandeira(E.corDono(h), x + .5, z - .45);
       const n = h.inimigos.length, alto = h.local === 'city' ? .62 : 0; h.inimigos.forEach((f, i) => inimigo(f, p, x + (n > 1 ? (i - (n - 1) / 2) * Math.min(.5, 1.3 / n) : 0), z + (alto || (E.herois.some(o => o.p === p) ? -.35 : 0)) + i * .07));
     }
