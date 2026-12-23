@@ -1,8 +1,8 @@
 // Tela do jogo. As regras estão em motor/; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { Partida } from './motor/partida.js?v=6';
-import { xy } from './motor/mapa.js?v=6';
-import { COR, COR_M } from './motor/efeitos.js?v=6';
-/* global S, entrar, lerJson, urlImagem */
+import { Partida } from './motor/partida.js?v=7';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=7';
+import { COR, COR_M } from './motor/efeitos.js?v=7';
+/* global blobDe, S, entrar, lerJson, urlImagem */
 const $ = s => document.querySelector(s), SALVO = 'mk_jogo_v1';
 const el = (t, a = {}, ...f) => { const e = document.createElement(t); for (const [k, v] of Object.entries(a)) k.startsWith('on') ? e[k] = v : v === true ? e.setAttribute(k, '') : v !== false && v != null && e.setAttribute(k, v); e.append(...f.flat().filter(x => x != null)); return e; };
 const troca = (e, ...f) => e.replaceChildren(...f.flat().filter(x => x != null));
@@ -23,14 +23,29 @@ function erro(e) { console.error(e); const d = $('#dlg'); troca(d, el('h2', {}, 
 const R = 30, px = p => { const [q, r] = xy(p); return [R * Math.sqrt(3) * (q + r / 2), R * 1.5 * r]; };
 const hexa = (x, y, r = R) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - 30); return `${(x + r * Math.cos(a)).toFixed(1)},${(y + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
 const sv = (t, a = {}, ...f) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) k.startsWith('on') ? e[k] = a[k] : e.setAttribute(k, a[k]); e.append(...f); return e; };
+// Dois jeitos de ver o mapa: desenhado ou com as fotos dos tiles. A escolha fica no aparelho.
+let comFotos = localStorage.mk_jogo_mapa === 'fotos'; const TILE_L = R * 3 * Math.sqrt(3), TILE_A = R * 5, prontas = new Map(), pedidas = new Map();
+/** Foto do tile, reduzida para não pesar na memória do celular. */
+function fotoTile(key) {
+  if (!pedidas.has(key)) { const f = (async () => {
+    const bm = await createImageBitmap(await blobDe(`${peca(key).id}_m.webp`)), c = document.createElement('canvas'); c.width = 800; c.height = Math.round(800 * bm.height / bm.width); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bm, 0, 0, c.width, c.height); bm.close();
+    const u = URL.createObjectURL(await new Promise(r => c.toBlob(r, 'image/webp', .9))); prontas.set(key, u); return u; })(); f.catch(() => pedidas.delete(key)); pedidas.set(key, f); }
+  return pedidas.get(key);
+}
+$('#troca').onclick = () => { comFotos = !comFotos; localStorage.mk_jogo_mapa = comFotos ? 'fotos' : 'desenho'; pintaMapa(true); };
 function pintaMapa(centra) {
   const J = P.J, ops = new Map(); (P.pedido?.opcoes ?? []).forEach((o, i) => { if (o.espaco) (ops.get(o.espaco) ?? ops.set(o.espaco, []).get(o.espaco)).push([o, i]); });
   const ps = [...new Set([...Object.keys(J.mapa), ...ops.keys()])], c = ps.map(px), x0 = Math.min(...c.map(a => a[0])) - R * 3, y0 = Math.min(...c.map(a => a[1])) - R * 3, w = Math.max(...c.map(a => a[0])) - x0 + R * 3, h = Math.max(...c.map(a => a[1])) - y0 + R * 3;
-  const s = sv('svg', { width: w, height: h, viewBox: `${x0} ${y0} ${w} ${h}` }), defs = sv('defs'), cima = []; defs.append(sv('clipPath', { id: 'bola', clipPathUnits: 'objectBoundingBox' }, sv('circle', { cx: .5, cy: .5, r: .5 }))); s.append(defs);
+  const Z = comFotos ? 1.6 : 1, s = sv('svg', { width: w * Z, height: h * Z, viewBox: `${x0} ${y0} ${w} ${h}` }), defs = sv('defs'), cima = []; defs.append(sv('clipPath', { id: 'bola', clipPathUnits: 'objectBoundingBox' }, sv('circle', { cx: .5, cy: .5, r: .5 }))); s.append(defs); $('#mapa').classList.toggle('fotos', comFotos); $('#troca').textContent = comFotos ? 'Ver desenho' : 'Ver fotos';
+  if (comFotos) {
+    for (const p of Object.keys(J.mapa)) s.append(sv('polygon', { class: 'h', points: hexa(...px(p)), fill: TERRENO[J.mapa[p].terreno] })); // aparece enquanto a foto não chega
+    defs.append(sv('clipPath', { id: 'tile' }, ...['0,0', ...vizinhos('0,0')].map(p => sv('polygon', { points: hexa(...px(p), R + .3) }))));
+    for (const [ab, key] of Object.entries(J.tiles)) { const [x, y] = px(centro(...xy(ab))), im = sv('image', { x: -TILE_L / 2, y: -TILE_A / 2, width: TILE_L, height: TILE_A, preserveAspectRatio: 'none', 'clip-path': 'url(#tile)', transform: `translate(${x} ${y})` }); s.append(im); if (prontas.has(key)) im.setAttribute('href', prontas.get(key)); else fotoTile(key).then(u => im.setAttribute('href', u), () => {}); }
+  }
   for (const p of ps) {
     const e = J.mapa[p], [x, y] = px(p), g = sv('g'); if (e) {
-      g.append(sv('polygon', { class: 'h', points: hexa(x, y), fill: TERRENO[e.terreno] }));
-      const nome = e.local && LOCAL[e.local]; if (nome) { g.append(sv('rect', { x: x - 21, y: y + 8, width: 42, height: 12, rx: 3, fill: e.cores ? { red: '#ef9a90', blue: '#a5cdf8', white: '#fff', green: '#a4dba8' }[e.cores[0]] : '#fffc' })); const t = sv('text', { x, y: y + 17 }); t.textContent = nome; g.append(t); }
+      g.append(sv('polygon', comFotos ? { class: 'vazio', points: hexa(x, y) } : { class: 'h', points: hexa(x, y), fill: TERRENO[e.terreno] }));
+      const nome = !comFotos && e.local && LOCAL[e.local]; if (nome) { g.append(sv('rect', { x: x - 21, y: y + 8, width: 42, height: 12, rx: 3, fill: e.cores ? { red: '#ef9a90', blue: '#a5cdf8', white: '#fff', green: '#a4dba8' }[e.cores[0]] : '#fffc' })); const t = sv('text', { x, y: y + 17 }); t.textContent = nome; g.append(t); }
       if (e.escudo) g.append(sv('circle', { cx: x + 17, cy: y - 12, r: 6, fill: '#e0a83a', stroke: '#000' }));
       if (e.ruina?.visivel && !e.escudo) urlImagem(peca(e.ruina.key), 'p').then(u => g.append(sv('image', { href: u, x: x - 15, y: y - 17, width: 30, height: 24 })), () => {});
       e.inimigos.forEach((f, i) => { const X = x - 13 + (i - (e.inimigos.length - 1) / 2) * 9, Y = y - 20; g.append(sv('circle', { cx: X + 13, cy: Y + 13, r: 13, fill: FICHA[f.cor], stroke: '#000' })); if (f.visivel) urlImagem(peca(f.key), 'p').then(u => g.append(sv('image', { href: u, x: X, y: Y, width: 26, height: 26, 'clip-path': 'url(#bola)' })), () => {}); });
@@ -40,7 +55,7 @@ function pintaMapa(centra) {
     s.append(g);
   }
   const [hx, hy] = px(P.H.pos); s.append(sv('circle', { cx: hx, cy: hy - 3, r: 9, fill: '#e0a83a', stroke: '#000', 'stroke-width': 2.5 }), ...cima); const ini = sv('text', { x: hx, y: hy + .5 }); ini.textContent = P.H.nome[0]; s.append(ini);
-  const m = $('#mapa'), [sx, sy] = [m.scrollLeft, m.scrollTop]; troca(m, s); if (centra) m.scrollTo(hx - x0 - m.clientWidth / 2, hy - y0 - m.clientHeight / 2); else m.scrollTo(sx, sy);
+  const m = $('#mapa'), [sx, sy] = [m.scrollLeft, m.scrollTop]; troca(m, s); if (centra) m.scrollTo((hx - x0) * Z - m.clientWidth / 2, (hy - y0) * Z - m.clientHeight / 2); else m.scrollTo(sx, sy);
 }
 
 // ---------- painéis ----------

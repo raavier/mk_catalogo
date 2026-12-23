@@ -1,7 +1,7 @@
 // Uma partida solo. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=6';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=6';
-import { BASICAS, COR, COR_M, ELEM, FEITOS, TIPO } from './efeitos.js?v=6';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=7';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=7';
+import { BASICAS, COR, COR_M, ELEM, FEITOS, TIPO } from './efeitos.js?v=7';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1 };

@@ -1,5 +1,5 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=6';
+import { distancia, vizinhos } from './mapa.js?v=7';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 export const COR = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR_M = { ...COR, red: 'vermelho', white: 'branco', gold: 'dourado', black: 'preto' };

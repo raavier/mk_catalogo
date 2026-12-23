@@ -1,6 +1,6 @@
 // Um robô joga partidas inteiras ao acaso; a cada passo o estado precisa continuar coerente.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida, FORA } from '../motor/partida.js'; import { FEITOS } from '../motor/efeitos.js?v=6'; import { dados } from './dados.js';
+import { Partida, FORA } from '../motor/partida.js'; import { FEITOS } from '../motor/efeitos.js?v=7'; import { dados } from './dados.js';
 const N = +(process.env.PARTIDAS ?? 15);
 function confere(p) {
   const H = p.H, J = p.J;
