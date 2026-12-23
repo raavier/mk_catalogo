@@ -25,6 +25,12 @@ Partida solo no navegador, com o mesmo login. `jogo/motor/` lê a lógica das ca
 - `jogo/vendor/three.js` é o Three.js 0.188.0 (MIT) só com as partes usadas; é baixado apenas quando alguém escolhe o 3D. Para usar outra classe, gere de novo com `esbuild --bundle --minify --format=esm`.
 - Os modelos ficam no repositório privado, em `img/m3d1_*.bin` e `.webp`. O aparelho os guarda para sempre: ao trocar um modelo, mude o prefixo `m3d1_` nos dois lados.
 
+### Animações do 3D
+
+O motor não sabe de animação. A tela guarda em `antes` um retrato do mapa na última pintura e, em `rastro`, os espaços por onde cada herói passou (por isso toda resposta passa por `joga()`, não por `P.responder()`). `pinta()`, em `mapa3d.js`, compara o antes com o depois e monta um filme nesta ordem: herói anda, tile novo vira, fichas reveladas viram, derrotadas caem, bandeira sobe. A partida nunca espera o filme: jogar no meio dele pula para o fim, e o herói continua de onde aparece. Quem pede menos movimento no aparelho não vê animação.
+
+Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas você já viu. Ao abrir, o jogo é refeito até ali e o resto é jogado por cima, para mostrar o que os outros fizeram.
+
 ## Imagens que não são cartas inteiras
 
 `figura(chave)`, em `jogo/jogo.js`, resolve três casos: a carta ou ficha comum, `verso:<cor>` (verso das fichas de inimigo e das ruínas, na tabela `VERSO`) e as Skills, que não têm imagem própria e são recortadas da folha do herói (tabela `ICONE`: folha, x, y). Ao incluir um herói novo, acrescente as Skills dele em `ICONE`; sem isso, aparece a folha inteira.

@@ -1,8 +1,8 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { Partida } from './motor/partida.js?v=12';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=12';
-import { COR, COR_M } from './motor/efeitos.js?v=12';
-import * as O from './online.js?v=12';
+import { Partida } from './motor/partida.js?v=13';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=13';
+import { COR, COR_M } from './motor/efeitos.js?v=13';
+import * as O from './online.js?v=13';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 9, motorDe = async v => !v || v === REGRAS ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -29,7 +29,7 @@ function foto(key, t = 'p', alt) { const e = el('img', { alt: alt ?? cartas.get(
 let ON = null; // { id, d, eu, base, novas }: a partida aberta, a posição de quem usa este aparelho e as respostas já enviadas
 const EU = () => P.J.herois[ON.eu], nvDe = h => P.como(h, () => P.nv), minhaVez = () => !!P.pedido && P.pedido.quem === ON.eu && ON.d.estado === 'jogando';
 const nomeDe = l => l[0].toUpperCase() + l.slice(1), dono = i => nomeDe(ON.d.jogadores[i].login), CORH = { arythea: '#d5483b', tovak: '#4a8fe0', norowas: '#4fae58', goldyx: '#e0a83a' }, corH = i => CORH[P.config.herois[i]];
-const kPend = id => `mk_jogo_on_${id}`, kVisto = id => `mk_jogo_visto_${id}`;
+const kPend = id => `mk_jogo_on_${id}`, kVisto = id => `mk_jogo_visto_${id}`, kVistas = id => `mk_jogo_vistas_${id}`;
 function resumo(d) { d.respostas = [...P.respostas]; d.vez = P.pedido ? d.jogadores[P.pedido.quem].login : null; d.resumo = { round: P.J.round, rounds: P.J.rounds, noite: P.J.noite }; if (P.fim) { d.estado = 'fim'; d.fim = P.fim.placar ? { vencedores: P.fim.vencedores.map(i => d.jogadores[i].login), placar: P.fim.placar.map(x => [d.jogadores[x.heroi].login, x.total]) } : { total: P.fim.total, vitoria: P.fim.vitoria }; } return d; }
 let tEnvia, fila = Promise.resolve(), falhou = false;
 const anota = () => localStorage.setItem(kPend(ON.id), JSON.stringify({ base: ON.base, respostas: P.respostas, mandou: ON.mandou }));
@@ -52,7 +52,7 @@ async function refaz(d) { P = new (await motorDe(d.config.v))(dados, d.config, d
 async function busca() {
   const on = ON; if (!on || temPend() || document.hidden) return; const { d } = await O.le(on.id); if (ON !== on || temPend()) return; situa('');
   if (O.iguais(d.respostas, P.respostas) && d.estado === on.d.estado) return; const era = minhaVez(), n = P.log.length;
-  if (O.comeca(P.respostas, d.respostas)) { for (const x of d.respostas.slice(P.respostas.length)) P.responder(x); on.d = d; on.base = [...d.respostas]; on.novas = [...on.novas, ...P.log.slice(n)]; } else { const menos = O.comeca(d.respostas, P.respostas), autor = P.passos.at(-1)?.quem; await refaz(d); on.novas = menos && autor !== on.eu ? [`${dono(autor)} voltou atrás na última jogada`] : []; } if (!era && minhaVez()) $('#dlg').close(); pinta(true);
+  if (O.comeca(P.respostas, d.respostas)) { for (const x of d.respostas.slice(P.respostas.length)) joga(x); on.d = d; on.base = [...d.respostas]; on.novas = [...on.novas, ...P.log.slice(n)]; } else { const menos = O.comeca(d.respostas, P.respostas), autor = P.passos.at(-1)?.quem; await refaz(d); on.novas = menos && autor !== on.eu ? [`${dono(autor)} voltou atrás na última jogada`] : []; } if (!era && minhaVez()) $('#dlg').close(); pinta(true);
 }
 /** Quem jogou antes de mim ainda pode voltar atrás? Então continuo olhando, mesmo na minha vez. */
 const aindaVolta = () => P.passos.at(-1)?.quem !== ON.eu && P.podeDesfazer();
@@ -60,7 +60,7 @@ let tBusca; function ronda() { clearTimeout(tBusca); tBusca = setTimeout(async (
 document.addEventListener('visibilitychange', () => { if (!ON) return; if (document.hidden) envia(); else busca().catch(() => {}); });
 addEventListener('online', () => ON && envia());
 
-function responde(i) { if (!minhaVez()) return; $('#dlg').close(); try { P.responder(i); } catch (e) { return erro(e); } ON.novas = []; guarda(); pinta(true); }
+function responde(i) { if (!minhaVez()) return; $('#dlg').close(); try { joga(i); } catch (e) { return erro(e); } ON.novas = []; guarda(); pinta(true); }
 function erro(e) { console.error(e); const d = $('#dlg'); troca(d, el('h2', {}, 'O jogo travou nesta jogada'), el('p', {}, e.message), el('button', { onclick() { P = new P.constructor(dados, P.config, P.respostas.slice(0, -1)); globalThis.partida = P; guarda(); d.close(); pinta(); } }, 'Voltar uma jogada')); if (!d.open) d.showModal(); }
 
 // ---------- mapa ----------
@@ -127,7 +127,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = localStorage.mk_jogo_mapa = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** O 3D só é baixado quando alguém o escolhe. Se o aparelho não conseguir, volta para as fotos. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=12').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.'); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=13').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.'); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** O que cada espaço mostra e o que o toque nele faz: vale igual para os três mapas. */
@@ -143,14 +143,20 @@ function leMapa() {
   const toca = p => { const e = J.mapa[p], { o, lt, nv } = de(p); if (o.length === 1 && !lt && (!e || (!e.local && !e.inimigos.length))) responde(o[0][1]); else if (e) abreEspaco(p, o); else if (nv) mostra(false, el('h2', {}, 'Explorar aqui'), botaoIr(alc, nv.c)); };
   return { alc, de, toca, espacos: [...new Set([...Object.keys(J.mapa), ...novos.keys(), ...ops.keys()])] };
 }
+// Para o 3D animar: como o mapa estava na última pintura e por onde cada herói passou desde então.
+let antes = null, rastro = {}; const parado = matchMedia('(prefers-reduced-motion: reduce)');
+const retrato = () => ({ tiles: { ...P.J.tiles }, herois: Object.fromEntries(P.J.herois.map((h, i) => [P.config.herois[i], h.pos])), mapa: Object.fromEntries(Object.entries(P.J.mapa).map(([p, h]) => [p, { escudo: !!h.escudo, ruina: h.ruina ? !!h.ruina.visivel : null, inimigos: h.inimigos.map(({ key, cor, visivel }) => ({ key, cor, visivel: !!visivel })) }])) });
+/** Responde e anota o caminho dos heróis. */
+function joga(x) { P.responder(x); P.J.herois.forEach((h, i) => { const c = P.config.herois[i], l = rastro[c] ??= []; if (h.pos !== (l.at(-1) ?? antes?.herois[c])) l.push(h.pos); }); }
 /** Entrega ao mapa 3D a mesma leitura, já com as cores. */
 function pinta3d() {
   const J = P.J, marcas = new Map(); for (const p of lido.espacos) { const d = lido.de(p), novo = !J.mapa[p]; if (!novo && !d.direto && !d.lv && !d.lt) continue; const luta = !!d.lt && !d.lv, c = novo ? '#e8c35a' : luta ? '#ff5a4a' : '#5fb4ff'; marcas.set(p, { novo, luta, texto: d.marca, fundo: c, borda: d.direto && !luta && !novo ? '#e0a83a' : c, forte: d.direto }); }
   const herois = J.herois.map((h, i) => { const juntos = J.herois.filter(o => o.pos === h.pos); return { p: h.pos, key: P.config.herois[i], cor: corH(i), eu: i === ON.eu, lado: juntos.indexOf(h) - (juntos.length - 1) / 2 }; });
-  M3.pinta({ J, marcas, herois, corDono: h => corH(h.fichas?.length ? P.lider(h) : h.dono ?? 0) });
+  M3.pinta({ J, marcas, herois, antes: parado.matches ? null : antes, rastro, espera: M3.vista() ? 1200 : 5000, corDono: h => corH(h.fichas?.length ? P.lider(h) : h.dono ?? 0) });
 }
-function enquadra(centra) { const n = Object.keys(P.J.tiles).length; if (centra === 'tudo' || n !== tilesVistos) { tilesVistos = n; centraliza(); } else if (centra && !heroiVisivel()) [cam.x, cam.y] = px(EU().pos); aplica(); }
-function pintaMapa(centra) {
+function enquadra(centra) { const de = em3d() && centra === true && M3.vista(), n = Object.keys(P.J.tiles).length; if (centra === 'tudo' || n !== tilesVistos) { tilesVistos = n; centraliza(); } else if (centra && !heroiVisivel()) [cam.x, cam.y] = px(EU().pos); aplica(); if (de && !parado.matches) M3.chegaDe(de); }
+function pintaMapa(centra) { if (modo === '3d' && !M3?.pinta) return desenhaMapa(centra); desenhaMapa(centra); if (modo !== '3d') M3?.esquece?.(); antes = retrato(); rastro = {}; }
+function desenhaMapa(centra) {
   const J = P.J; lido = leMapa(); const { alc } = lido, lg = $('#legenda'); lg.hidden = !alc; if (alc) troca(lg, el('b', {}, `Move ${P.T.move}`), el('i', { class: 'livre' }), 'chega', alc.lutas.size ? [el('i', { class: 'perigo' }), 'começa luta'] : null, alc.exploras.size ? [el('i', { class: 'novo' }), 'explora'] : null, el('span', {}, 'O número é o custo total.'));
   $('#troca').textContent = `Ver ${NOME_MODO[proximo()]}`; $('[data-c=inclina]').hidden = modo !== '3d'; if (modo === '3d') { if (!M3?.pinta) { if (!raiz) troca($('#mapa'), el('p', { class: 'peq carga3d' }, 'Montando a mesa em 3D…')); abre3d(); return; } if (M3.tela.parentNode !== $('#mapa')) { troca($('#mapa'), M3.tela); raiz = null; } pinta3d(); enquadra(centra); return; }
   const comFotos = modo === 'fotos', s = sv('svg'), defs = sv('defs'), topo = []; raiz = sv('g'); s.append(defs, raiz);
@@ -192,7 +198,7 @@ function trajeto(a, p) { const x = a.lutas.get(p) && !a.livres.has(p) ? a.lutas.
 /** Anda passo a passo. Para no caminho se algo novo aparecer, para dar a chance de mudar de ideia. */
 function vai(l) {
   $('#dlg').close(); if (!minhaVez()) return; const lim = P.limite; let parou = false;
-  try { for (const [n, p] of l.entries()) { const i = P.pedido.opcoes.findIndex(o => o.espaco === p && ['mover', 'explorar'].includes(o.tipo)); if (i < 0) { parou = true; break; } P.responder(i); if (P.limite !== lim && n < l.length - 1) { parou = true; break; } if (!minhaVez()) break; } } catch (e) { return erro(e); }
+  try { for (const [n, p] of l.entries()) { const i = P.pedido.opcoes.findIndex(o => o.espaco === p && ['mover', 'explorar'].includes(o.tipo)); if (i < 0) { parou = true; break; } joga(i); if (P.limite !== lim && n < l.length - 1) { parou = true; break; } if (!minhaVez()) break; } } catch (e) { return erro(e); }
   ON.novas = []; guarda(); pinta(true); if (parou) aviso(`Parei no caminho: ${P.motivo}. Você decide se continua.`);
 }
 function botaoIr(a, p) {
@@ -260,7 +266,7 @@ function cartaoInimigo(i, pv) {
 }
 const mini = key => el('figure', {}, el('button', { style: 'padding:0;width:100%', onclick: () => abreCarta(key, []) }, foto(key)), cartas.get(key).name);
 function pinta(centra) {
-  const J = P.J, H = EU(), nv = nvDe(EU()), D = J.dummy, pd = P.pedido, minha = minhaVez(); document.title = minha && P.varios ? '● Sua vez' : 'Jogo'; localStorage.setItem(kVisto(ON.id), P.log.length);
+  const J = P.J, H = EU(), nv = nvDe(EU()), D = J.dummy, pd = P.pedido, minha = minhaVez(); document.title = minha && P.varios ? '● Sua vez' : 'Jogo'; localStorage.setItem(kVisto(ON.id), P.log.length); localStorage.setItem(kVistas(ON.id), P.respostas.length);
   troca($('#topo'), el('b', {}, `${J.noite ? '🌙' : '☀️'} Round ${J.round}/${J.rounds}`), el('button', { class: 'lk', id: 'bQuadro', onclick: abreQuadro }, `Fame ${H.fame} · Rep. ${H.reputation > 0 ? '+' : ''}${H.reputation} · Level ${nv.level}`), el('button', { class: 'lk', id: 'bCenario', onclick: abreCenario }, 'Cenário'), el('span', {}, `Armor ${nv.armor}`), el('span', {}, `Deck ${H.deck.length}`),
     el('span', {}, 'Source ', bolas(J.fonte, 1)), el('span', {}, 'Cristais ', bolas(lista(H.cristais))), lista(H.manas).length ? el('span', {}, 'Mana ', bolas(lista(H.manas))) : null,
     el('span', { class: 'fim' }, el('button', { id: 'volta', class: podeVoltar() ? '' : 'nao', 'aria-label': 'Voltar jogadas', onclick: abreVolta }, '↶'), el('button', { 'aria-label': 'Menu', onclick: menu }, '⋯')));
@@ -351,7 +357,9 @@ async function dadosDe(sha) {
 async function abre(id) {
   const { d } = await O.le(id), eu = d.jogadores.findIndex(j => j.login === S.login); if (d.estado === 'aberta') { await lobby(); return abreConvite(d); } if (eu < 0) throw new Error('Você não está nesta partida.');
   dados = await dadosDe(d.dados); cartas = new Map(dados.cartas.map(x => [x.key, x])); let resp = d.respostas; const pend = JSON.parse(localStorage.getItem(kPend(id)) || 'null'), vale = pend && d.estado === 'jogando' && O.junta(pend.base, pend.respostas, d.respostas, pend.mandou) === 'minhas'; if (vale) resp = pend.respostas; else localStorage.removeItem(kPend(id));
-  try { P = new (await motorDe(d.config.v))(dados, d.config, resp); } catch (e) { console.error(e); throw new Error('Não consegui refazer esta partida: as regras mudaram desde a última jogada.'); }
+  // Com outros jogadores, refaz até onde você já tinha visto e joga o resto por cima: assim o 3D mostra o que eles fizeram.
+  const vi = localStorage.getItem(kVistas(id)), ate = vi !== null && d.jogadores.length > 1 && +vi < resp.length ? +vi : resp.length; antes = null; rastro = {}; M3?.esquece?.();
+  try { P = new (await motorDe(d.config.v))(dados, d.config, resp.slice(0, ate)); if (ate < resp.length) { antes = retrato(); for (const x of resp.slice(ate)) joga(x); } } catch (e) { console.error(e); throw new Error('Não consegui refazer esta partida: as regras mudaram desde a última jogada.'); }
   const visto = localStorage.getItem(kVisto(id)); ON = { id, d, eu, base: [...d.respostas], mandou: null, novas: visto !== null && d.jogadores.length > 1 && +visto < P.log.length ? P.log.slice(+visto) : [] }; emLobby = false; history.replaceState(null, '', `#p/${id}`);
   $('#vInicio').hidden = true; $('#vJogo').hidden = false; tilesVistos = 0; cam.g = 0; pinta('tudo'); globalThis.partida = P; if (temPend()) envia();
 }
