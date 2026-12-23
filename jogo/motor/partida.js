@@ -1,7 +1,7 @@
 // Uma partida solo. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=7';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=7';
-import { BASICAS, COR, COR_M, ELEM, FEITOS, TIPO } from './efeitos.js?v=7';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=8';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=8';
+import { BASICAS, COR, COR_M, ELEM, FEITOS, TIPO } from './efeitos.js?v=8';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1 };
@@ -458,6 +458,8 @@ export class Partida {
     for (let i = 0; i < J.nUnits; i++) this.poeUnit(J.coreRevelado && J.elite && i % 2 === 0 ? 'elite' : 'regular');
     for (const h of Object.values(J.mapa)) if (h.local === 'monastery' && !h.escudo) this.poeAcaoNasUnits();
   }
+  /** Influence que a Reputation dá ao interagir; null = não pode interagir. */
+  influenciaReputation() { const r = reputation({ position: this.H.reputation }); return r.can_interact ? r.influence : null; }
   comandos() { return this.nv.command_tokens; }
   *recebeUnit(key, leal) {
     const H = this.H; if (!leal && H.units.filter(u => !u.lealdade).length >= this.comandos()) {
