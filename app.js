@@ -91,7 +91,7 @@ $('#btF').onclick=()=>{$('#fac').hidden=!$('#fac').hidden;lista()};
 $('#busca').oninput=e=>{F.busca=e.target.value;limite=60;lista()};$('#mais').onclick=()=>{limite+=90;lista()};
 let rolagem=0,fila=[];
 function abrir(l,i){fila=l.map(x=>x.id);rolagem=scrollY;location.hash='#/p/'+i.id}
-function rota(){
+function rota(){if(!LG)return;
  const h=location.hash.split('/').slice(1).map(decodeURIComponent),sec=['logica','duvidas'].includes(h[0])?h[0]:'cat';$('#zoom').hidden=true;$('#dlg').open&&$('#dlg').close();
  document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.s===sec));atual=null;
  const i=h[0]==='p'?M.get(h[1]):null;$('nav').hidden=!!i||(sec!=='cat'&&!!h[1]);
@@ -204,9 +204,27 @@ const revisoes=c=>todos('rev:'+c.key).filter(d=>d.v&&(d.v.status!=='pendente'||d
 const revisao=c=>{const r=lerMeu('rev:'+c.key);return{status:r&&r.hash===c.hash?r.status:'pendente',mudou:!!r&&r.hash!==c.hash,comentario:r?.comentario||''}};
 const divergeRev=c=>new Set(revisoes(c).filter(r=>r.vale&&r.status!=='pendente').map(r=>r.status)).size>1;
 const filtros=(ops,at,f)=>el('div',{class:'abas'},ops.map(([k,t,n])=>el('button',{class:'chip'+(at===k?' on':''),'aria-pressed':at===k,onclick:()=>f(k)},`${t} (${n})`)));
-let fLog='todas',fDuv='todas';
+let fLog='todas',fDuv='todas',fGr=localStorage.mk_grupo??'';
+const GRUPOS=['Cartas','Tiles de mapa','Terrenos','Locais','Regra padrão','Jogador automático','Cenários'],noGr=c=>!fGr||(c.grupo||'Cartas')===fGr;
+function seletorGrupo(l,f){const s=el('select',{class:'conj','aria-label':'Grupo da lógica',onchange(){fGr=localStorage.mk_grupo=this.value;f()}},el('option',{value:''},`Todos os grupos (${l.length})`),GRUPOS.map(g=>el('option',{value:g},`${g} (${l.filter(c=>(c.grupo||'Cartas')===g).length})`)));s.value=fGr;return s}
+/* Desenho do tile: os 7 espaços com terreno, local, cor da mina e muralhas, para comparar com a foto. */
+const CHAO={plains:'#7fae4a',hills:'#c79a4b',forest:'#2f6b38',wasteland:'#a8683c',desert:'#e3c46a',swamp:'#6b6a3e',lake:'#3f7fb0',mountain:'#8b8f99',city:'#b9b4a6',ocean:'#1f4e78'},TINTA={red:'#d9493a',blue:'#3b7de0',white:'#fff',green:'#3fae52'};
+function hexTile(c){const N='http://www.w3.org/2000/svg',sv=(t,a,x)=>{const e=document.createElementNS(N,t);for(const k in a)e.setAttribute(k,a[k]);if(x)e.textContent=x;return e};
+ const R=60,W=R*Math.sqrt(3),at={C:[0,0],E:[W,0],W:[-W,0],NE:[W/2,-1.5*R],NW:[-W/2,-1.5*R],SE:[W/2,1.5*R],SW:[-W/2,1.5*R]};
+ const s=sv('svg',{viewBox:`${-1.52*W} ${-2.55*R} ${3.04*W} ${5.1*R}`,class:'hex',role:'img','aria-label':'Desenho do tile'});
+ for(const[p,h]of Object.entries(c.hex)){const[x,y]=at[p],claro=['plains','hills','desert','city','mountain'].includes(h.t),cor=claro?'#14160f':'#fff';
+  s.append(sv('polygon',{points:[...Array(6)].map((_,i)=>{const a=Math.PI/180*(60*i-90);return`${(x+R*Math.cos(a)).toFixed(1)},${(y+R*Math.sin(a)).toFixed(1)}`}).join(' '),fill:CHAO[h.t],stroke:'#14160f','stroke-width':1.5}));
+  s.append(sv('text',{x,y:y-(h.s?14:-4),fill:cor,'font-size':12,'text-anchor':'middle'},h.t));
+  if(h.s){const w=h.s.split(' ');(h.s.length>11&&w.length>1?[w[0],w.slice(1).join(' ')]:[h.s]).forEach((q,n)=>s.append(sv('text',{x,y:y+4+n*14,fill:cor,'font-size':13,'font-weight':700,'text-anchor':'middle'},q)))}
+  h.c.forEach((k,n)=>s.append(sv('circle',{cx:x+(n-(h.c.length-1)/2)*16,cy:y+34,r:6,fill:TINTA[k],stroke:'#14160f'})))}
+ for(const[a,b]of c.muros){const[p,q]=[at[a],at[b]],mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,dx=-(q[1]-p[1])/W*R/2,dy=(q[0]-p[0])/W*R/2;s.append(sv('line',{x1:mx-dx,y1:my-dy,x2:mx+dx,y2:my+dy,stroke:'#fff','stroke-width':9,'stroke-linecap':'round'}),sv('line',{x1:mx-dx,y1:my-dy,x2:mx+dx,y2:my+dy,stroke:'#7a1f1f','stroke-width':5,'stroke-linecap':'round'}))}
+ return s}
+const ampliar=function(){if(!this.src)return;$('#zoom img').src=this.src;$('#zoom').className='';$('#zoom').hidden=false};
+// Fotos de conferência: a peça do catálogo e, nas regras e cenários, as páginas do manual.
+const fotos=(c,t='m')=>[pecaDe(c)&&imagem(pecaDe(c),t,{alt:c.name,onclick:t==='m'&&ampliar}),...(c.paginas||[]).slice(0,t==='m'?99:pecaDe(c)?0:1).map(n=>imagem({id:n},t,{alt:'Página do manual',onclick:t==='m'&&ampliar}))].filter(Boolean);
+const tabela=t=>el('section',{},el('h2',{},t.title),el('div',{class:'rola'},el('table',{},el('tr',{},t.columns.map(x=>el('th',{},x))),t.rows.map(r=>el('tr',{},r.map(x=>el('td',{},x)))))));
 const estado=()=>el('span',{class:'peq est'},TX[est]);
-const pecaDe=c=>M.get(String(c.item)),noCat=c=>pecaDe(c)?.status==='pendente';
+const pecaDe=c=>M.get(String(c.item)),conjDe=c=>pecaDe(c)?.conjunto||c.conjunto,noCat=c=>pecaDe(c)?.status==='pendente';
 const falta=c=>revisao(c).status==='pendente',PASSA={todas:()=>true,falta,cat:c=>!falta(c)&&noCat(c),div:c=>divergeRev(c)};
 // Aprovar a lógica também conclui a peça no catálogo, porque os atributos aparecem na mesma tela.
 function concluirNoCatalogo(c){const p=pecaDe(c);if(p?.status==='pendente'&&p.tipo){p.status='feito';salvarItem(p)}}
@@ -214,29 +232,31 @@ function atributos(p){if(!p)return null;const g=new Map();for(const[,n,val,m]of 
  return el('section',{},el('h2',{},'Atributos no catálogo'),el('p',{class:'peq'},p.status==='feito'?'Já concluída no catálogo.':p.status==='ignorado'?'Ignorada no catálogo.':'Confira também estes dados: “Está certa” conclui a peça no catálogo.'),
   el('dl',{},[['Nome',p.nome],['Nome em português',p.nome_pt],['Tipo',p.tipo],['Conjunto',p.conjunto||SEM],...[...g].map(([k,x])=>[k,x.join(', ')])].filter(x=>x[1]).map(([a,b])=>[el('dt',{},a),el('dd',{},b)])),
   el('button',{style:'width:100%',onclick(){fila=[p.id];location.hash='#/p/'+p.id}},'Corrigir no catálogo'))}
-function telaLogica(k){const v=$('#vSec'),c=LG.cartas.find(x=>x.key===k),L=LG.cartas.filter(x=>noConj(pecaDe(x))||x===c);
+function telaLogica(k){const v=$('#vSec'),c=LG.cartas.find(x=>x.key===k),L=LG.cartas.filter(x=>noConj({conjunto:conjDe(x)})&&noGr(x)||x===c);
  if(!c){const vis=L.filter(PASSA[fLog]);
-  return por(v,el('h1',{},'Lógica das cartas'),el('p',{class:'peq'},'A leitura em português é gerada só da estrutura: se ela disser algo diferente da carta, há erro. Cada pessoa dá a sua resposta.'),
-   seletorConj(LG.cartas.map(x=>pecaDe(x)?.conjunto),()=>telaLogica()),
+  return por(v,el('h1',{},'Lógica do jogo'),el('p',{class:'peq'},'A leitura em português é gerada só da estrutura: se ela disser algo diferente da carta ou do manual, há erro. Cada pessoa dá a sua resposta.'),
+   seletorConj(LG.cartas.filter(noGr).map(conjDe),()=>telaLogica()),seletorGrupo(LG.cartas.filter(x=>noConj({conjunto:conjDe(x)})),()=>telaLogica()),
    filtros([['todas','Todas',L.length],['falta','Faltam para mim',L.filter(falta).length],['cat','Falta concluir no catálogo',L.filter(PASSA.cat).length],['div','Divergências',L.filter(divergeRev).length]],fLog,k=>{fLog=k;telaLogica()}),
-   vis.length?null:el('p',{class:'peq'},'Nenhuma carta aqui.'),
-   vis.map(c=>{const rs=revisoes(c).filter(r=>r.vale&&r.status!=='pendente'),d=duvidasDe(c.key).length;return el('button',{class:'linha',onclick(){location.hash='#/logica/'+c.key}},M.get(String(c.item))?imagem(M.get(String(c.item)),'p'):el('span'),el('span',{},el('b',{},c.name),
+   vis.length?null:el('p',{class:'peq'},'Nada aqui com esses filtros.'),
+   vis.map(c=>{const rs=revisoes(c).filter(r=>r.vale&&r.status!=='pendente'),d=duvidasDe(c.key).length;return el('button',{class:'linha',onclick(){location.hash='#/logica/'+c.key}},fotos(c,'p')[0]||el('span'),el('span',{},el('b',{},c.name),
      el('span',{class:'peq'},rs.length?rs.map((r,n)=>[n?' · ':'',nomeP(r.por)+': ',el('span',{class:r.status},ST[r.status])]):'ninguém revisou',d?` · ${d} dúvida${d>1?'s':''}`:'')),divergeRev(c)?el('span',{class:'peq errada'},'divergem'):falta(c)?el('span',{class:'peq'},'falta você'):el('span'))}))}
- const i=L.indexOf(c),r=revisao(c),x=c.estrutura,p=B.pecas.find(y=>y.id===String(c.item));
+ const i=L.indexOf(c),r=revisao(c),x=c.estrutura;
  const prox=()=>{const q=[...L.slice(i+1),...L.slice(0,i)].find(fLog==='cat'?PASSA.cat:falta);location.hash='#/logica'+(q?'/'+q.key:'')};
  const guardar=s=>gravar('rev:'+c.key,{hash:c.hash,status:s,comentario:com.value.trim()});
  const com=el('textarea',{id:'com',rows:3,value:r.comentario,placeholder:'Ex.: o +1 não vale para bloqueio','aria-label':'Comentário',onchange(){guardar(revisao(c).status)}});
- por(v,el('a',{href:'#/logica'},'‹ Lista'),el('div',{class:'dois'},el('div',{},imagem(p,'m',{alt:c.name})),el('div',{},el('h1',{},c.name),
+ por(v,el('a',{href:'#/logica'},'‹ Lista'),el('div',{class:'dois'},el('div',{class:'fotos'+(c.paginas?.length>1&&!pecaDe(c)?' faixa':'')},c.hex?hexTile(c):null,fotos(c)),el('div',{},el('h1',{},c.name),
    el('div',{class:'peq '+r.status},`${i+1} de ${L.length} · sua resposta: ${ST[r.status]}${r.mudou?' · a estrutura mudou desde a sua revisão':''}`),
    revisoes(c).length?el('section',{},el('h2',{},'Respostas'+(divergeRev(c)?' (divergem)':'')),revisoes(c).map(r=>el('div',{class:'resp'},el('b',{},nomeP(r.por)+': '),el('span',{class:r.status},ST[r.status]),el('span',{class:'peq'},` · ${dataP(r.ts)}${r.vale?'':' · sobre uma versão anterior'}`),r.comentario?el('div',{},r.comentario):null))):null,
    el('dl',{},c.ficha.map(([a,b])=>[el('dt',{},a),el('dd',{},String(b))])),
    atributos(pecaDe(c)),
-   c.modos.map((m,n)=>el('section',{},el('h2',{},m.titulo),el('h3',{},'Texto da carta'),el('blockquote',{lang:'en'},m.texto),el('h3',{},'Tradução'+autorTrad(c,n)),el('blockquote',{},traducao(c,n)),el('h3',{},'O que o programa entendeu'),el('ul',{},m.frases.map(f=>el('li',{},f))))),
-   duvidasDe(c.key).length?el('section',{},el('h2',{},'Dúvidas desta carta'),duvidasDe(c.key).map(cartaoDuvida)):null,
+   (c.tabelas||[]).map(tabela),
+   c.modos.map((m,n)=>!m.texto?el('section',{},el('h2',{},m.titulo),el('ul',{},m.frases.map(f=>el('li',{},f)))):el('section',{},el('h2',{},m.titulo),el('h3',{},'Texto da carta'),el('blockquote',{lang:'en'},m.texto),el('h3',{},'Tradução'+autorTrad(c,n)),el('blockquote',{},traducao(c,n)),el('h3',{},'O que o programa entendeu'),el('ul',{},m.frases.map(f=>el('li',{},f))))),
+   duvidasDe(c.key).length?el('section',{},el('h2',{},'Dúvidas daqui'),duvidasDe(c.key).map(cartaoDuvida)):null,
    x.rules.length?el('section',{},el('h2',{},'Regras do manual que valem aqui'),el('ul',{},x.rules.map(r=>el('li',{},r.rule,el('div',{class:'peq'},r.source))))):null,
-   el('section',{},el('h2',{},'Filtros que sairiam daqui'),el('div',{class:'peq'},c.etiquetas.map(([p,v,m])=>p+(v?' '+v:'')+(m?` (${m==='basic'?'básico':'forte'})`:'')).join(' · ')||'nenhum')),
-   el('details',{},el('summary',{},'Ver a estrutura gravada'),el('pre',{},JSON.stringify(x.always?{modes:x.modes,always:x.always}:x.modes,null,1))),
-   el('button',{style:'width:100%',onclick:()=>novaDuvida(c.key)},'+ Registrar uma dúvida sobre esta carta'),
+   c.resolvido?el('details',{},el('summary',{},'Todos os valores de cada partida'),c.resolvido.map(r=>el('section',{},el('p',{},r.partida),el('dl',{},r.valores.map(([a,b])=>[el('dt',{},a),el('dd',{},b)]))))):null,
+   c.grupo!=='Cartas'&&!c.etiquetas.length?null:el('section',{},el('h2',{},'Filtros que sairiam daqui'),el('div',{class:'peq'},c.etiquetas.map(([p,v,m])=>p+(v?' '+v:'')+(m?` (${m==='basic'?'básico':'forte'})`:'')).join(' · ')||'nenhum')),
+   el('details',{},el('summary',{},'Ver a estrutura gravada'),el('pre',{},JSON.stringify(x.kind?x:x.always?{modes:x.modes,always:x.always}:x.modes,null,1))),
+   el('button',{style:'width:100%',onclick:()=>novaDuvida(c.key)},'+ Registrar uma dúvida sobre isto'),
    el('section',{},el('h2',{},'Seu comentário'),com,estado()))),
   el('div',{class:'rodape'},el('button',{onclick(){if(!com.value.trim()){com.focus();return aviso('Escreva o que está errado',1)}guardar('errada');prox()}},'Tem erro'),el('button',{class:'pri cresce',onclick(){guardar('certa');concluirNoCatalogo(c);prox()}},'Está certa')))}
 
@@ -259,7 +279,7 @@ const cartaoDuvida=d=>el('button',{class:'linha',onclick(){location.hash='#/duvi
 const mudarDuvida=(id,m)=>{const k='duvida:'+id,{adotada,notas,decidida,...a}=ler(k)||{};gravar(k,{...a,...m})};
 const responder=(id,m)=>{const{adotada='',notas=''}=duvidas().find(d=>d.id===id).minhaResp;gravar('resp:'+id,{adotada,notas,...m})};
 function novaDuvida(k){pedir('Nova dúvida',[['pergunta','Qual é a dúvida?'],['adotada','Como você acha que deve ser? (opcional)',{opcional:1}]],r=>{const id='u-'+Date.now().toString(36)+'-'+S.login;gravar('duvida:'+id,{pergunta:r.pergunta,motivo:'',autor:S.login,cartas:[k]});if(r.adotada)responder(id,{adotada:r.adotada});location.hash='#/duvidas/'+id})}
-const conjDuv=d=>d.cartas.map(k=>pecaDe(LG.cartas.find(c=>c.key===k)||{})?.conjunto);
+const conjDuv=d=>d.cartas.map(k=>conjDe(LG.cartas.find(c=>c.key===k)||{}));
 function telaDuvidas(id){const v=$('#vSec'),tds=duvidas(),d=tds.find(x=>x.id===id),ds=tds.filter(x=>!cj||!x.cartas.length||conjDuv(x).some(c=>(c||SEM)===cj));
  if(!d){const falta=x=>!x.decisao&&!x.minhaResp.adotada,vis=ds.filter(x=>fDuv==='falta'?falta(x):fDuv==='div'?x.diverge:true);
   return por(v,el('h1',{},'Dúvidas de regra'),el('p',{class:'peq'},'Cada pessoa responde a sua. Vale a decisão final; sem ela, a resposta em comum; se ninguém respondeu ou houver divergência, a sugestão inicial.'),
@@ -277,8 +297,8 @@ function telaDuvidas(id){const v=$('#vSec'),tds=duvidas(),d=tds.find(x=>x.id===i
   el('section',{},el('h2',{},'Respostas de todos'),quadro),
   el('section',{},el('h2',{},'Sua resposta'),adot,area('adotada',ops.length?'Ou escreva outra':'Como deve ser',eu.adotada,t=>{eu.adotada=t;responder(id,{adotada:t.trim()});pinta()},2),area('notas','Suas notas',eu.notas,t=>{eu.notas=t;responder(id,{notas:t});pinta()}),fim),
   d.autor===S.login?el('button',{style:'width:100%;margin-top:8px',onclick(){if(confirm('Excluir esta dúvida e as respostas de todos?')){gravar('duvida:'+d.id,null);location.hash='#/duvidas'}}},'Excluir dúvida'):null,
-  ...d.cartas.map(k=>LG.cartas.find(c=>c.key===k)).filter(Boolean).map(c=>el('section',{},el('div',{class:'cab'},imagem(B.pecas.find(y=>y.id===String(c.item)),'p'),el('div',{},el('h2',{},c.name),el('a',{href:'#/logica/'+c.key},'Ver lógica'))),
-   c.modos.map((m,n)=>[el('h3',{},m.titulo),el('blockquote',{lang:'en'},m.texto),el('label',{class:'c',for:`t_${c.key}_${n}`},'Tradução (comum a todos)'+autorTrad(c,n)),el('textarea',{id:`t_${c.key}_${n}`,rows:4,value:traducao(c,n),oninput(){gravar(`trad:${c.key}:${n}`,this.value)}})]))));pinta()}
+  ...d.cartas.map(k=>LG.cartas.find(c=>c.key===k)).filter(Boolean).map(c=>el('section',{},el('div',{class:'cab'},fotos(c,'p')[0]||null,el('div',{},el('h2',{},c.name),el('a',{href:'#/logica/'+c.key},'Ver lógica'))),
+   c.modos.map((m,n)=>!m.texto?null:[el('h3',{},m.titulo),el('blockquote',{lang:'en'},m.texto),el('label',{class:'c',for:`t_${c.key}_${n}`},'Tradução (comum a todos)'+autorTrad(c,n)),el('textarea',{id:`t_${c.key}_${n}`,rows:4,value:traducao(c,n),oninput(){gravar(`trad:${c.key}:${n}`,this.value)}})]))));pinta()}
 
 /* ---------- exportar, entrar ---------- */
 function baixar(f){const it=D.itens.filter(i=>i.status!=='ignorado');let t;

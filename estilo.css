@@ -63,3 +63,6 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 14px}d
 textarea{field-sizing:content;min-height:64px}
 .resp{padding:9px 12px;background:var(--p);border-radius:8px;margin-top:7px;overflow-wrap:anywhere}
 select.conj{margin-top:8px;font-weight:600}
+.hex{display:block;width:100%;max-width:460px;margin:0 auto 10px}.fotos img{display:block;width:100%;margin-bottom:10px}
+.rola{overflow-x:auto}table{border-collapse:collapse;font-size:13px}th,td{border:1px solid var(--l);padding:5px 8px;text-align:left}th{color:var(--s);font-weight:600}
+@media(max-width:799px){.faixa{display:flex;gap:8px;overflow-x:auto}.faixa img{flex:0 0 46%;width:46%;margin:10px 0 0;border-radius:8px}}
