@@ -1,8 +1,8 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { Partida } from './motor/partida.js?v=10';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=10';
-import { COR, COR_M } from './motor/efeitos.js?v=10';
-import * as O from './online.js?v=10';
+import { Partida } from './motor/partida.js?v=11';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=11';
+import { COR, COR_M } from './motor/efeitos.js?v=11';
+import * as O from './online.js?v=11';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 9, motorDe = async v => !v || v === REGRAS ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -60,8 +60,8 @@ function erro(e) { console.error(e); const d = $('#dlg'); troca(d, el('h2', {}, 
 const R = 30, px = p => { const [q, r] = xy(p); return [R * Math.sqrt(3) * (q + r / 2), R * 1.5 * r]; };
 const hexa = (x, y, r = R) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 180 * (60 * i - 30); return `${(x + r * Math.cos(a)).toFixed(1)},${(y + r * Math.sin(a)).toFixed(1)}`; }).join(' ');
 const sv = (t, a = {}, ...f) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const k in a) k.startsWith('on') ? e[k] = a[k] : e.setAttribute(k, a[k]); e.append(...f); return e; };
-// Dois jeitos de ver o mapa: desenhado ou com as fotos dos tiles. A escolha fica no aparelho.
-let comFotos = localStorage.mk_jogo_mapa === 'fotos'; const TILE_L = R * 3 * Math.sqrt(3), TILE_A = R * 5, prontas = new Map(), pedidas = new Map();
+// Três jeitos de ver o mapa: desenhado, com as fotos dos tiles ou em 3D. A escolha fica no aparelho.
+const MAPAS = ['desenho', 'fotos', '3d'], NOME_MODO = { desenho: 'desenho', fotos: 'fotos', '3d': '3D' }; let modo = MAPAS.includes(localStorage.mk_jogo_mapa) ? localStorage.mk_jogo_mapa : 'desenho', M3 = null; const TILE_L = R * 3 * Math.sqrt(3), TILE_A = R * 5, prontas = new Map(), pedidas = new Map();
 /** Foto do tile, reduzida para não pesar na memória do celular. */
 function fotoTile(key) {
   if (!pedidas.has(key)) { const f = (async () => {
@@ -70,54 +70,91 @@ function fotoTile(key) {
   return pedidas.get(key);
 }
 // Câmera: ponto do mapa no centro da tela, zoom e giro (graus).
-const cam = { x: 0, y: 0, z: 1, g: 0 }; let raiz = null, tilesVistos = 0;
+const cam = { x: 0, y: 0, z: 1, g: 0, t: 52 }, em3d = () => modo === '3d' && !!M3?.pinta;
+/** Com o mapa inclinado, a vertical da tela aparece achatada. */
+const achata = () => em3d() ? Math.sin(cam.t * Math.PI / 180) : 1; let raiz = null, tilesVistos = 0;
 const limita = z => Math.max(.4, Math.min(4, z));
 function aplica() {
-  const m = $('#mapa'); if (!raiz) return; raiz.setAttribute('transform', `translate(${m.clientWidth / 2} ${m.clientHeight / 2}) scale(${cam.z}) rotate(${cam.g}) translate(${-cam.x} ${-cam.y})`);
+  if (em3d()) return M3.aponta(cam, R); const m = $('#mapa'); if (!raiz) return; raiz.setAttribute('transform', `translate(${m.clientWidth / 2} ${m.clientHeight / 2}) scale(${cam.z}) rotate(${cam.g}) translate(${-cam.x} ${-cam.y})`);
   for (const e of raiz.querySelectorAll('.reto')) e.setAttribute('transform', `rotate(${-cam.g} ${e.dataset.x} ${e.dataset.y})`); // fichas e textos ficam sempre em pé
 }
 const giraVetor = (x, y, g) => { const a = g * Math.PI / 180; return [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]; };
 /** Mostra o mapa inteiro no meio da tela; se ele já for grande demais, centraliza no herói. */
 function centraliza() {
   const m = $('#mapa'), pts = [...Object.keys(P.J.mapa), ...[...(previaMapa()?.exploras.keys() ?? [])].flatMap(c => [c, ...vizinhos(c)])].map(p => giraVetor(...px(p), cam.g)), X = pts.map(a => a[0]), Y = pts.map(a => a[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y);
-  const cabe = Math.min(m.clientWidth / (x1 - x0 + R * 2.4), m.clientHeight / (y1 - y0 + R * 2.6)); cam.z = Math.max(.8, Math.min(2.2, cabe));
-  [cam.x, cam.y] = cabe >= .8 ? giraVetor((x0 + x1) / 2, (y0 + y1) / 2, -cam.g) : px(EU().pos); aplica();
+  const cabe = Math.min(m.clientWidth / (x1 - x0 + R * 2.4), m.clientHeight / ((y1 - y0 + R * 2.6) * achata() + (em3d() ? R : 0))) * (em3d() ? 1.04 : 1); cam.z = Math.max(em3d() ? .6 : .8, Math.min(2.2, cabe));
+  [cam.x, cam.y] = cabe >= (em3d() ? .6 : .8) ? giraVetor((x0 + x1) / 2, (y0 + y1) / 2, -cam.g) : px(EU().pos); aplica(); if (em3d() && cabe >= .6) encaixa();
+}
+/** Na perspectiva, o que está perto parece maior: mede na tela e corrige o zoom e o centro. */
+function encaixa() {
+  const r = $('#mapa').getBoundingClientRect(), w = r.width, h = r.height; if (!w || !h) return;
+  for (let n = 0; n < 4; n++) {
+    const l = lido.espacos.map(M3.onde), X = l.map(a => a[0]), Y = l.map(a => a[1]), m = R * cam.z, x0 = Math.min(...X) - m, x1 = Math.max(...X) + m, y0 = Math.min(...Y) - m * 1.3, y1 = Math.max(...Y) + m * 1.4;
+    const [dx, dy] = giraVetor(((x0 + x1) / 2 - r.left - w / 2) / cam.z, ((y0 + y1) / 2 - r.top - h / 2) / cam.z / achata(), -cam.g); cam.x += dx; cam.y += dy; cam.z = Math.max(.5, Math.min(2.2, cam.z * Math.min(w / (x1 - x0), h / (y1 - y0)))); aplica();
+  }
 }
 /** Muda zoom e giro mantendo parado o ponto (sx, sy) da tela, medido a partir do centro. */
 function ajusta(z, g, sx = 0, sy = 0) {
+  sy /= achata();
   const [ax, ay] = giraVetor(sx / cam.z, sy / cam.z, -cam.g); cam.z = limita(z); cam.g = (g % 360 + 360) % 360; const [bx, by] = giraVetor(sx / cam.z, sy / cam.z, -cam.g); cam.x += ax - bx; cam.y += ay - by; aplica();
 }
-function heroiVisivel() { const m = $('#mapa'), [x, y] = px(EU().pos), [a, b] = giraVetor((x - cam.x) * cam.z, (y - cam.y) * cam.z, cam.g); return Math.abs(a) < m.clientWidth / 2 - 30 && Math.abs(b) < m.clientHeight / 2 - 30; }
+function heroiVisivel() { const m = $('#mapa'), [x, y] = px(EU().pos), [a, b] = giraVetor((x - cam.x) * cam.z, (y - cam.y) * cam.z, cam.g); return Math.abs(a) < m.clientWidth / 2 - 30 && Math.abs(b) * achata() < m.clientHeight / 2 - 30; }
 {
   const m = $('#mapa'), dedos = new Map(); let andou = 0, ini = null;
   const meio = () => { const r = m.getBoundingClientRect(), l = [...dedos.values()], a = l[0], b = l[1] ?? a; return { x: (a.x + b.x) / 2 - r.left - r.width / 2, y: (a.y + b.y) / 2 - r.top - r.height / 2, d: Math.hypot(a.x - b.x, a.y - b.y), t: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI }; };
   m.addEventListener('pointerdown', e => { if (!dedos.size) andou = 0; if (dedos.size < 2) dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); ini = { ...meio(), g: cam.g, solto: false }; });
   addEventListener('pointermove', e => {
     if (!dedos.has(e.pointerId)) return; const a = meio(); dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); const b = meio(); andou += Math.hypot(b.x - a.x, b.y - a.y) + Math.abs(b.d - a.d);
-    if (andou < 7) return; const [dx, dy] = giraVetor((b.x - a.x) / cam.z, (b.y - a.y) / cam.z, -cam.g); cam.x -= dx; cam.y -= dy;
+    if (andou < 7) return; const [dx, dy] = giraVetor((b.x - a.x) / cam.z, (b.y - a.y) / cam.z / achata(), -cam.g); cam.x -= dx; cam.y -= dy;
     if (dedos.size === 2 && a.d > 0) { const v = ((b.t - ini.t + 540) % 360) - 180; if (!ini.solto && Math.abs(v) > 14) { ini.solto = true; ini.t = b.t; ini.g = cam.g; } ajusta(cam.z * b.d / a.d, ini.solto ? ini.g + (((b.t - ini.t + 540) % 360) - 180) : cam.g, b.x, b.y); } else aplica();
   });
   const solta = e => { if (dedos.delete(e.pointerId) && dedos.size) ini = { ...meio(), g: cam.g, solto: false }; }; addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
   m.addEventListener('click', e => { if (andou >= 7) { e.stopPropagation(); e.preventDefault(); } }, true); // arrastar não conta como toque
   m.addEventListener('wheel', e => { e.preventDefault(); const r = m.getBoundingClientRect(); ajusta(cam.z * Math.exp(-e.deltaY * .0015), cam.g, e.clientX - r.left - r.width / 2, e.clientY - r.top - r.height / 2); }, { passive: false });
   m.addEventListener('keydown', e => { const v = { ArrowLeft: [-50, 0], ArrowRight: [50, 0], ArrowUp: [0, -50], ArrowDown: [0, 50] }[e.key]; if (v) { e.preventDefault(); const [a, b] = giraVetor(v[0] / cam.z, v[1] / cam.z, -cam.g); cam.x += a; cam.y += b; aplica(); } });
-  $('#cam').onclick = e => { const c = e.target.dataset.c; if (c === 'mais') ajusta(cam.z * 1.35, cam.g); if (c === 'menos') ajusta(cam.z / 1.35, cam.g); if (c === 'gira') { cam.g = (Math.round(cam.g / 60) * 60 + 60) % 360; centraliza(); } if (c === 'centro') { cam.g = 0; centraliza(); } };
+  $('#cam').onclick = e => { const c = e.target.dataset.c; if (c === 'mais') ajusta(cam.z * 1.35, cam.g); if (c === 'menos') ajusta(cam.z / 1.35, cam.g); if (c === 'gira') { cam.g = (Math.round(cam.g / 60) * 60 + 60) % 360; centraliza(); } if (c === 'centro') { cam.g = 0; centraliza(); } if (c === 'inclina') { cam.t = { 52: 88, 88: 30 }[cam.t] ?? 52; centraliza(); } };
+  m.addEventListener('click', e => { if (em3d() && e.target === M3.tela) { const p = M3.acha(e.clientX, e.clientY); if (p) lido?.toca(p); } });
   new ResizeObserver(aplica).observe(m);
 }
-$('#troca').onclick = () => { comFotos = !comFotos; localStorage.mk_jogo_mapa = comFotos ? 'fotos' : 'desenho'; pintaMapa(); };
-function pintaMapa(centra) {
+const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
+$('#troca').onclick = () => { modo = localStorage.mk_jogo_mapa = proximo(); pintaMapa(); if (em3d()) centraliza(); };
+/** O 3D só é baixado quando alguém o escolhe. Se o aparelho não conseguir, volta para as fotos. */
+function abre3d() {
+  M3 ??= import('./mapa3d.js?v=11').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(peca(k), 'm'), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.'); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+}
+let lido = null;
+/** O que cada espaço mostra e o que o toque nele faz: vale igual para os três mapas. */
+function leMapa() {
   const J = P.J, ops = new Map(); (minhaVez() ? P.pedido.opcoes : []).forEach((o, i) => { if (o.espaco) (ops.get(o.espaco) ?? ops.set(o.espaco, []).get(o.espaco)).push([o, i]); });
-  const alc = previaMapa(), lg = $('#legenda'); lg.hidden = !alc; if (alc) troca(lg, el('b', {}, `Move ${P.T.move}`), el('i', { class: 'livre' }), 'chega', alc.lutas.size ? [el('i', { class: 'perigo' }), 'começa luta'] : null, alc.exploras.size ? [el('i', { class: 'novo' }), 'explora'] : null, el('span', {}, 'O número é o custo total.'));
-  const novos = new Map(); for (const [c, x] of alc?.exploras ?? []) for (const p of [c, ...vizinhos(c)]) if (!J.mapa[p] && !(novos.get(p)?.x.custo <= x.custo)) novos.set(p, { c, x });
-  const ps = [...new Set([...Object.keys(J.mapa), ...novos.keys(), ...ops.keys()])], s = sv('svg'), defs = sv('defs'), topo = []; raiz = sv('g'); s.append(defs, raiz);
-  defs.append(sv('clipPath', { id: 'bola', clipPathUnits: 'objectBoundingBox' }, sv('circle', { cx: .5, cy: .5, r: .5 }))); $('#mapa').classList.toggle('fotos', comFotos); $('#troca').textContent = comFotos ? 'Ver desenho' : 'Ver fotos';
+  const alc = previaMapa(), novos = new Map(); for (const [c, x] of alc?.exploras ?? []) for (const p of [c, ...vizinhos(c)]) if (!J.mapa[p] && !(novos.get(p)?.x.custo <= x.custo)) novos.set(p, { c, x });
+  const de = p => {
+    const o = ops.get(p) ?? ops.get(novos.get(p)?.c) ?? [], lv = alc?.livres.get(p), lt = alc?.lutas.get(p), nv = novos.get(p), direto = ops.has(p);
+    const m = nv ? nv.c === p ? `Explorar ${nv.x.custo}` : '' : lv ? lv.passagem ? `${lv.custo} ↷` : lv.custo : lt ? `⚔ ${lt.custo}` : '';
+    return { o, lv, lt, nv, direto, marca: m !== '' ? String(m) : direto ? o[0][0].tipo === 'explorar' ? 'Explorar' : String(o[0][0].custo ?? '') : '' };
+  };
+  // Espaço vazio e alcançável: vai direto. Com algo nele: abre a ficha, com o botão de ir em primeiro lugar.
+  const toca = p => { const e = J.mapa[p], { o, lt, nv } = de(p); if (o.length === 1 && !lt && (!e || (!e.local && !e.inimigos.length))) responde(o[0][1]); else if (e) abreEspaco(p, o); else if (nv) mostra(false, el('h2', {}, 'Explorar aqui'), botaoIr(alc, nv.c)); };
+  return { alc, de, toca, espacos: [...new Set([...Object.keys(J.mapa), ...novos.keys(), ...ops.keys()])] };
+}
+/** Entrega ao mapa 3D a mesma leitura, já com as cores. */
+function pinta3d() {
+  const J = P.J, marcas = new Map(); for (const p of lido.espacos) { const d = lido.de(p), novo = !J.mapa[p]; if (!novo && !d.direto && !d.lv && !d.lt) continue; const luta = !!d.lt && !d.lv, c = novo ? '#e8c35a' : luta ? '#ff5a4a' : '#5fb4ff'; marcas.set(p, { novo, luta, texto: d.marca, fundo: c, borda: d.direto && !luta && !novo ? '#e0a83a' : c, forte: d.direto }); }
+  const herois = J.herois.map((h, i) => { const juntos = J.herois.filter(o => o.pos === h.pos); return { p: h.pos, key: P.config.herois[i], cor: corH(i), eu: i === ON.eu, lado: juntos.indexOf(h) - (juntos.length - 1) / 2 }; });
+  M3.pinta({ J, marcas, herois, corDono: h => corH(h.fichas?.length ? P.lider(h) : h.dono ?? 0) });
+}
+function enquadra(centra) { const n = Object.keys(P.J.tiles).length; if (centra === 'tudo' || n !== tilesVistos) { tilesVistos = n; centraliza(); } else if (centra && !heroiVisivel()) [cam.x, cam.y] = px(EU().pos); aplica(); }
+function pintaMapa(centra) {
+  const J = P.J; lido = leMapa(); const { alc } = lido, lg = $('#legenda'); lg.hidden = !alc; if (alc) troca(lg, el('b', {}, `Move ${P.T.move}`), el('i', { class: 'livre' }), 'chega', alc.lutas.size ? [el('i', { class: 'perigo' }), 'começa luta'] : null, alc.exploras.size ? [el('i', { class: 'novo' }), 'explora'] : null, el('span', {}, 'O número é o custo total.'));
+  $('#troca').textContent = `Ver ${NOME_MODO[proximo()]}`; $('[data-c=inclina]').hidden = modo !== '3d'; if (modo === '3d') { if (!M3?.pinta) { if (!raiz) troca($('#mapa'), el('p', { class: 'peq carga3d' }, 'Montando a mesa em 3D…')); abre3d(); return; } if (M3.tela.parentNode !== $('#mapa')) { troca($('#mapa'), M3.tela); raiz = null; } pinta3d(); enquadra(centra); return; }
+  const comFotos = modo === 'fotos', s = sv('svg'), defs = sv('defs'), topo = []; raiz = sv('g'); s.append(defs, raiz);
+  defs.append(sv('clipPath', { id: 'bola', clipPathUnits: 'objectBoundingBox' }, sv('circle', { cx: .5, cy: .5, r: .5 }))); $('#mapa').classList.toggle('fotos', comFotos);
   if (comFotos) {
     for (const p of Object.keys(J.mapa)) raiz.append(sv('polygon', { class: 'h', points: hexa(...px(p)), fill: TERRENO[J.mapa[p].terreno] })); // aparece enquanto a foto não chega
     defs.append(sv('clipPath', { id: 'tile' }, ...['0,0', ...vizinhos('0,0')].map(p => sv('polygon', { points: hexa(...px(p), R + .3) }))));
     for (const [ab, key] of Object.entries(J.tiles)) { const [x, y] = px(centro(...xy(ab))), im = sv('image', { x: -TILE_L / 2, y: -TILE_A / 2, width: TILE_L, height: TILE_A, preserveAspectRatio: 'none', 'clip-path': 'url(#tile)', transform: `translate(${x} ${y})` }); raiz.append(im); if (prontas.has(key)) im.setAttribute('href', prontas.get(key)); else fotoTile(key).then(u => im.setAttribute('href', u), () => {}); }
   }
   const img = (g, key, a) => { const p = peca(key); if (p) urlImagem(p, 'p').then(u => g.append(sv('image', { href: u, ...a })), () => {}); };
-  for (const p of ps) {
+  for (const p of lido.espacos) {
     const e = J.mapa[p], [x, y] = px(p), g = sv('g', { class: 'info' }), r = sv('g', { class: 'reto', 'data-x': x, 'data-y': y, 'pointer-events': 'none' });
     if (e) {
       g.append(sv('polygon', comFotos ? { class: 'vazio', points: hexa(x, y) } : { class: 'h', points: hexa(x, y), fill: TERRENO[e.terreno] }));
@@ -127,20 +164,17 @@ function pintaMapa(centra) {
       e.inimigos.forEach((f, i) => { const X = x - 13 + (i - (e.inimigos.length - 1) / 2) * 9, Y = y - 20; r.append(sv('circle', { cx: X + 13, cy: Y + 13, r: 13, fill: FICHA[f.cor], stroke: '#000' })); if (f.visivel) img(r, f.key, { x: X, y: Y, width: 26, height: 26, 'clip-path': 'url(#bola)' }); });
       const t = sv('title'); t.textContent = P.nomeEspaco(p) + e.inimigos.map(f => `; ${f.visivel ? cartas.get(f.key).name : 'inimigo oculto'}`).join(''); g.append(t);
     } else g.append(sv('polygon', { class: 'novo', points: hexa(x, y, R - 1) }));
-    const o = ops.get(p) ?? ops.get(novos.get(p)?.c) ?? [], lv = alc?.livres.get(p), lt = alc?.lutas.get(p), nv = novos.get(p);
+    const { lv, lt, direto, marca } = lido.de(p);
     if (lv || lt) g.append(sv('polygon', { class: `sombra ${lv ? lv.passagem ? 'passa' : 'livre' : 'perigo'}`, points: hexa(x, y, R - 2) }));
-    const marca = nv ? nv.c === p ? `Explorar ${nv.x.custo}` : '' : lv ? lv.passagem ? `${lv.custo} ↷` : lv.custo : lt ? `⚔ ${lt.custo}` : '';
-    if (!ops.has(p) && marca !== '') { const c = sv('g', { class: 'reto', 'data-x': x, 'data-y': y, 'pointer-events': 'none' }), t = sv('text', { class: 'c', x, y: y + 4 }); t.textContent = marca; c.append(t); topo.push(c); }
-    if (ops.has(p)) { g.classList.add('alvo'); g.append(sv('polygon', { class: lt && !lv ? 'm perigo' : 'm', points: hexa(x, y, R - 3) })); const c = sv('g', { class: 'reto', 'data-x': x, 'data-y': y, 'pointer-events': 'none' }), t = sv('text', { class: 'c', x, y: y + 4 }); t.textContent = marca !== '' ? marca : o[0][0].tipo === 'explorar' ? 'Explorar' : o[0][0].custo ?? ''; c.append(t); topo.push(c); }
-    // Espaço vazio e alcançável: vai direto. Com algo nele: abre a ficha, com o botão de ir em primeiro lugar.
-    g.onclick = () => { if (o.length === 1 && !lt && (!e || (!e.local && !e.inimigos.length))) responde(o[0][1]); else if (e) abreEspaco(p, o); else if (nv) mostra(false, el('h2', {}, 'Explorar aqui'), botaoIr(alc, nv.c)); }; g.dataset.p = p; g.append(r); raiz.append(g);
+    if (direto) { g.classList.add('alvo'); g.append(sv('polygon', { class: lt && !lv ? 'm perigo' : 'm', points: hexa(x, y, R - 3) })); }
+    if (marca) { const c = sv('g', { class: 'reto', 'data-x': x, 'data-y': y, 'pointer-events': 'none' }), t = sv('text', { class: 'c', x, y: y + 4 }); t.textContent = marca; c.append(t); topo.push(c); }
+    g.onclick = () => lido.toca(p); g.dataset.p = p; g.append(r); raiz.append(g);
   }
-  const [hx, hy] = px(EU().pos);
   J.herois.map((h, i) => [h, i]).sort((a, b) => (a[1] === ON.eu) - (b[1] === ON.eu)).forEach(([h, i]) => { // o seu herói fica por cima; quem divide o espaço fica lado a lado
     const [x, y] = px(h.pos), juntos = J.herois.filter(o => o.pos === h.pos), dx = (juntos.indexOf(h) - (juntos.length - 1) / 2) * 15, g = sv('g', { class: 'reto heroi', 'data-x': x, 'data-y': y, 'pointer-events': 'none' }), t = sv('text', { x: x + dx, y: y + .5 }); t.textContent = h.nome[0];
     g.append(sv('circle', { cx: x + dx, cy: y - 3, r: 9, fill: corH(i), stroke: i === ON.eu ? '#fff' : '#000', 'stroke-width': 2.5 }), t); raiz.append(g); });
   raiz.append(...topo);
-  troca($('#mapa'), s); const n = Object.keys(J.tiles).length; if (centra === 'tudo' || n !== tilesVistos) { tilesVistos = n; centraliza(); } else if (centra && !heroiVisivel()) { [cam.x, cam.y] = [hx, hy]; } aplica();
+  troca($('#mapa'), s); enquadra(centra);
 }
 
 // ---------- prévia do movimento ----------

@@ -35,3 +35,4 @@ table.pts{width:100%;border-collapse:collapse}.pts td{padding:6px 4px;border-bot
 .quanto{margin-top:4px}.quanto .tr{height:8px;border-radius:4px;background:#0008;overflow:hidden}.quanto .tr i{display:block;height:100%;background:#8a8d96}.quanto.meio .tr i{background:#e8bd35}.quanto.ok .tr i{background:#4fae58}.quanto.ok span{color:#8fdc97;font-weight:600}.quanto small,.ini small{display:block;color:var(--s);font-size:11px}
 .ini{width:134px;padding:6px;border-radius:8px;border:2px solid transparent}.ini.pronto{border-color:#4fae58;background:#4fae5822}.juntos{flex:none;width:112px;padding:6px;font-size:12px;align-self:center}
 #mapa .alvo polygon.m.perigo{stroke:#ff5a4a;stroke-width:4}
+#mapa .c3d{display:block;width:100%;height:100%}#mapa .carga3d{padding:20vh 20px 0;text-align:center}#cam [hidden]{display:none}
