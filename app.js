@@ -205,7 +205,7 @@ const revisao=c=>{const r=lerMeu('rev:'+c.key);return{status:r&&r.hash===c.hash?
 const divergeRev=c=>new Set(revisoes(c).filter(r=>r.vale&&r.status!=='pendente').map(r=>r.status)).size>1;
 const filtros=(ops,at,f)=>el('div',{class:'abas'},ops.map(([k,t,n])=>el('button',{class:'chip'+(at===k?' on':''),'aria-pressed':at===k,onclick:()=>f(k)},`${t} (${n})`)));
 let fLog='todas',fDuv='todas',fGr=localStorage.mk_grupo??'';
-const GRUPOS=['Cartas','Tiles de mapa','Terrenos','Locais','Regra padrão','Jogador automático','Cenários'],noGr=c=>!fGr||(c.grupo||'Cartas')===fGr;
+const GRUPOS=['Cartas','Tiles de mapa','Terrenos','Locais','Inimigos','Habilidades de inimigo','Cities','Ruin tokens','Heróis','Regras do jogo','Regra padrão','Jogador automático','Cenários'],noGr=c=>!fGr||(c.grupo||'Cartas')===fGr;
 function seletorGrupo(l,f){const s=el('select',{class:'conj','aria-label':'Grupo da lógica',onchange(){fGr=localStorage.mk_grupo=this.value;f()}},el('option',{value:''},`Todos os grupos (${l.length})`),GRUPOS.map(g=>el('option',{value:g},`${g} (${l.filter(c=>(c.grupo||'Cartas')===g).length})`)));s.value=fGr;return s}
 /* Desenho do tile: os 7 espaços com terreno, local, cor da mina e muralhas, para comparar com a foto. */
 const CHAO={plains:'#7fae4a',hills:'#c79a4b',forest:'#2f6b38',wasteland:'#a8683c',desert:'#e3c46a',swamp:'#6b6a3e',lake:'#3f7fb0',mountain:'#8b8f99',city:'#b9b4a6',ocean:'#1f4e78'},TINTA={red:'#d9493a',blue:'#3b7de0',white:'#fff',green:'#3fae52'};
