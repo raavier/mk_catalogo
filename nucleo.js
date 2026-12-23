@@ -1,5 +1,6 @@
 // Login, leitura/gravação no repositório privado e imagens. Nenhum conteúdo do jogo fica neste repositório.
 'use strict';
+const ACESSO=new URL('acesso.json',document.currentScript.src).href; // o jogo, em jogo/, usa este mesmo arquivo
 const API='https://api.github.com/repos/';
 const te=new TextEncoder(),td=new TextDecoder();
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
@@ -11,7 +12,7 @@ let S=JSON.parse(localStorage.getItem('mk_sessao')||'null');
 
 async function entrar(login,senha){
  login=normLogin(login);
- let a;try{const r=await fetch('acesso.json',{cache:'no-store'});if(!r.ok)throw 0;a=await r.json()}catch{throw falha('Não consegui carregar os acessos. Verifique a conexão.')}
+ let a;try{const r=await fetch(ACESSO,{cache:'no-store'});if(!r.ok)throw 0;a=await r.json()}catch{throw falha('Não consegui carregar os acessos. Verifique a conexão.')}
  const k=await crypto.subtle.importKey('raw',te.encode(senha),'PBKDF2',false,['deriveBits']);
  const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-512',salt:te.encode(a.sal+':'+login),iterations:a.iteracoes},k,512));
  const u=a.usuarios[hex(bits.subarray(32))];if(!u)throw falha('Login ou senha incorretos');

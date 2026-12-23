@@ -1,0 +1,54 @@
+// Regras conferidas uma a uma, montando a situação e respondendo às perguntas do motor.
+import test from 'node:test'; import assert from 'node:assert/strict';
+import { Partida } from '../motor/partida.js'; import { dados } from './dados.js';
+const GLADE = '3,-2', ORC = '3,-3', VILA = '4,-2'; // tile 1, no lugar (1, 0)
+function monta({ mao = [], units = [], pos = GLADE, inimigo, cristais = {}, fonte, noite, ...h } = {}, cfg = {}) {
+  const p = new Partida(dados, { semente: 3, heroi: 'goldyx', ...cfg }), H = p.H; H.mao = mao.map(x => p.nova(x)); H.units = units.map(x => ({ ...p.nova(x), gasta: false, feridas: 0 })); H.pos = pos; Object.assign(H.cristais, cristais); Object.assign(H, h);
+  if (inimigo) p.J.mapa[ORC].inimigos = [{ id: 999, key: `inimigo:${inimigo}`, cor: 'green', visivel: true }]; if (noite) p.J.noite = true; p.J.fonte = (fonte ?? ['red', 'red', 'red']).map(cor => ({ cor, usado: false }));
+  faz(p, /Early Bird/); return p;
+}
+const textos = p => p.pedido.opcoes.map(o => o.texto), tem = (p, re) => textos(p).some(t => re.test(t));
+function faz(p, ...res) { for (const re of res) { const i = textos(p).findIndex(t => re.test(t)); assert.ok(i >= 0, `não achei ${re} em: ${p.pedido.texto} → ${textos(p).join(' | ')}`); p.responder(i); while (/^Pagar mana/.test(p.pedido?.texto)) p.responder(Math.max(0, textos(p).findIndex(t => /^Cristal/.test(t)))); } return p; }
+const wounds = p => p.H.mao.filter(x => x.key === 'wound').length;
+const luta = (inimigo, o = {}) => faz(monta({ inimigo, ...o }), /Desafiar/);
+
+test('Move: paga o terreno em que entra, e de noite a floresta custa 5', () => {
+  const p = faz(monta({ mao: ['march', 'stamina'] }), /^March$/); assert.equal(p.T.move, 2); assert.ok(tem(p, /Plains.*\(2\)/)); assert.ok(!tem(p, /Mover para Forest/)); faz(p, /^Stamina$/); assert.ok(tem(p, /Forest \(3\)/));
+  assert.equal(monta({ noite: true }).custo('2,-2'), 5);
+});
+test('não se entra no espaço de inimigo rampaging; andar em volta dele o provoca', () => {
+  assert.equal(monta({ inimigo: 'prowlers' }).custo(ORC), null);
+  const q = monta({ mao: ['march', 'march'], pos: '2,-2', inimigo: 'prowlers' }); faz(q, /^March$/, /^March$/, /Magical Glade/); assert.ok(q.C, 'deveria ter sido provocado'); });
+test('Swift exige o dobro de Bloqueio', () => {
+  const p = faz(luta('wolf-riders', { mao: ['determination', 'march'], cristais: { blue: 1 } }), /Ir para a fase/, /Determination \(forte\)/); assert.ok(!tem(p, /Bloquear/), '5 não basta contra 3 com Swift'); faz(p, /March de lado: Bloqueio 1/, /Bloquear Wolf Riders.*6 de 6/); });
+test('Bloqueio parcial não reduz nada, e o dano vira Wounds pelo Armor', () => {
+  const p = faz(luta('prowlers', { mao: ['march'] }), /Ir para a fase/, /March de lado/, /Receber o dano/); assert.equal(wounds(p), 2); });
+test('Ataque derrota o inimigo, dá Fame e Reputation +1', () => {
+  const p = faz(luta('prowlers', { mao: ['rage', 'march'], cristais: { red: 1 } }), /Ir para a fase/, /Receber/, /Rage \(forte\)/, /Derrotar Prowlers \(4 de 3\)/); assert.equal(p.H.reputation, 1); assert.equal(p.H.fame, 2); assert.equal(p.J.mapa[ORC].local, null); });
+test('Ataque à Distância derrota antes de o inimigo atacar, mas não alcança Fortified', () => {
+  const p = faz(luta('prowlers', { mao: ['swiftness', 'march'], cristais: { white: 1 } }), /Swiftness \(forte\)/, /Derrotar Prowlers/); assert.equal(wounds(p), 0);
+  const q = faz(luta('diggers', { mao: ['swiftness', 'march'], cristais: { white: 1 } }), /Swiftness \(forte\)/); assert.ok(!tem(q, /Derrotar/)); });
+test('Physical Resistance corta o ataque pela metade', () => {
+  const p = faz(luta('ironclads', { mao: ['rage', 'rage', 'march'], cristais: { red: 2 } }), /Ir para a fase/, /Receber/, /Rage \(forte\)/); assert.ok(!tem(p, /Derrotar/)); faz(p, /Rage \(forte\)/, /Derrotar Ironclads \(4 de 3\)/); });
+test('Poison põe Wounds também no descarte', () => { const p = faz(luta('cursed-hags', { mao: ['march'] }), /Ir para a fase/, /Receber/); assert.equal(wounds(p), 2); assert.equal(p.H.descarte.filter(x => x.key === 'wound').length, 2); });
+test('knock-out descarta tudo que não é Wound', () => { const p = monta({ mao: ['march', 'rage'], inimigo: 'prowlers' }); p.J.mapa[ORC].inimigos[0].key = 'inimigo:minotaur'; faz(p, /Desafiar/, /Ir para a fase/, /Receber/); assert.ok(p.H.mao.every(x => x.key === 'wound')); assert.equal(wounds(p), 5); });
+test('Unit absorve dano, fica ferida e não serve até ser curada', () => { const p = faz(luta('prowlers', { mao: ['march'], units: ['peasants'] }), /Ir para a fase/, /Receber/, /Peasants \(Armor 3\) recebe/); assert.equal(p.H.units[0].feridas, 1); assert.equal(wounds(p), 1); assert.ok(!tem(p, /^Peasants:/)); });
+test('invocador ataca com a ficha sorteada e só ele pode ser derrotado depois', () => { const p = faz(luta('orc-summoners', { mao: ['march'] }), /Ir para a fase/); assert.match(p.pedido.texto, /Block/); assert.ok(p.log.some(l => /invocou/.test(l))); assert.equal(p.J.descartadas.brown.length, 1); });
+test('Ice Shield: Armor −3 só depois de bloquear, e só no bloqueado', () => { const p = faz(luta('prowlers', { mao: ['ice_shield', 'march'], cristais: { blue: 1 } }), /Ir para a fase/, /Ice Shield \(forte\)/); assert.equal(p.C.inimigos[0].armor, 3); faz(p, /March de lado/, /Bloquear Prowlers/); assert.equal(p.C.inimigos[0].armor, 1); });
+test('Concentration soma +2 ao efeito forte da outra carta', () => { const p = faz(monta({ mao: ['concentration', 'march'], cristais: { green: 1 } }), /Concentration \(forte\)/); assert.equal(p.T.move, 6); });
+test('mana: dado da Source uma vez por turno; dourada só de dia; preta só de noite', () => {
+  const p = faz(monta({ mao: ['rage', 'threaten', 'march', 'march'], fonte: ['green', 'green', 'gold'], pos: VILA }), /March \(forte\)/); assert.equal(p.T.move, 4); assert.ok(!tem(p, /March \(forte\)/), 'segundo dado no mesmo turno');
+  assert.ok(monta({ fonte: ['gold', 'gold', 'gold'] }).podePagar(['red'])); assert.ok(!monta({ noite: true, fonte: ['gold', 'gold', 'gold'] }).podePagar(['red'])); assert.ok(!monta({ fonte: ['black', 'red', 'red'] }).podePagar(['black']));
+  const n = monta({ noite: true, fonte: ['black', 'black', 'black'], cristais: { red: 1 } }); assert.ok(n.podePagar(['red', 'black'])); assert.ok(!monta({ noite: true, fonte: ['black', 'red', 'red'], pos: VILA }).podePagar(['red', 'black']), 'precisaria de dois dados'); });
+test('interação: Influence, recrutamento e Command token', () => {
+  const p = monta({ mao: ['promise', 'promise'], pos: VILA, cristais: { white: 2 } }); p.J.ofertaUnits = ['peasants', 'foresters', 'catapults']; faz(p, /Interagir: Village/, /Promise \(forte\)/); assert.ok(!tem(p, /Foresters/)); assert.ok(!tem(p, /Catapults/)); faz(p, /Recrutar Peasants \(4\)/); assert.equal(p.T.influence, 0); assert.equal(p.H.units.length, 1);
+  faz(p, /Promise \(forte\)/); assert.ok(!tem(p, /Recrutar Foresters/), 'custa 5'); });
+test('Reputation no X impede a interação', () => assert.ok(!tem(monta({ pos: VILA, reputation: -7 }), /Interagir/)));
+test('assalto a keep: Reputation −1, defensor fortificado, conquista e Hand limit +1', () => {
+  const p = monta({ mao: ['march', 'swiftness', 'battle_versatility', 'rage'], cristais: { white: 1, red: 2 } }), k = '4,-3'; Object.assign(p.J.mapa[k], { terreno: 'plains', local: 'keep', inimigos: [{ id: 5, key: 'inimigo:crossbowmen', cor: 'gray', visivel: false }] });
+  p.J.mapa[ORC].local = null; p.J.mapa[ORC].inimigos = []; faz(p, /^March$/, /ASSALTO/); assert.equal(p.H.reputation, -1); assert.ok(p.C); assert.ok(p.C.inimigos[0].local); faz(p, /Swiftness \(forte\)/); assert.ok(!tem(p, /Derrotar/)); faz(p, /Ir para a fase/, /Receber/, /Rage \(forte\)/); assert.ok(p.C); faz(p, /Derrotar Crossbowmen/); assert.ok(p.J.mapa[k].escudo); assert.equal(p.H.pos, k); assert.equal(p.limiteMao(), 6); });
+test('assalto que falha volta ao espaço anterior', () => { const p = monta({ mao: ['march'] }), k = '4,-3'; p.J.mapa[ORC].local = null; p.J.mapa[ORC].inimigos = []; Object.assign(p.J.mapa[k], { terreno: 'plains', local: 'keep', inimigos: [{ id: 5, key: 'inimigo:swordsmen', cor: 'gray', visivel: false }] }); faz(p, /^March$/, /ASSALTO/, /Ir para a fase/, /Receber/, /Terminar o combate/); assert.equal(p.H.pos, GLADE); assert.ok(!p.J.mapa[k].escudo); assert.equal(p.J.mapa[k].inimigos.length, 1); });
+test('Level 2: Skill e Advanced Action; Level 3: Command token', () => { const p = monta({ mao: ['march'], fame: 9 }); faz(p, /^March$/, /Terminar sem/); for (let n = 0; n < 9 && p.nv.level < 3; n++) p.responder(0); assert.equal(p.nv.level, 3); assert.equal(p.H.skills.length, 1); assert.equal(p.comandos(), 2); assert.equal(p.nv.armor, 3); });
+test('desfazer volta uma jogada, mas não depois de comprar carta', () => { const p = faz(monta({}), /Terminar sem/); assert.ok(!p.podeDesfazer() || p.respostas.length > p.limite);
+  const q = new Partida(dados, { semente: 8, heroi: 'tovak' }); faz(q, /Early Bird/); const antes = q.H.mao.length; assert.ok(!q.podeDesfazer()); const i = q.pedido.opcoes.findIndex(o => o.tipo === 'lado'); q.responder(i); assert.equal(q.H.mao.length, antes - 1); assert.ok(q.desfazer()); assert.equal(q.H.mao.length, antes); });
+test('First Reconnaissance acaba um turno depois de revelar a cidade', () => { const p = monta({ mao: ['march', 'march'], pos: '3,-3' }); p.J.mapa[ORC].local = null; p.J.mapa[ORC].inimigos = []; p.H.deck = Array.from({ length: 12 }, () => p.nova('march')); p.J.baralhoTiles = ['tile:core-5']; faz(p, /^March$/, /Explorar/); assert.equal(p.H.fame, 1); assert.ok(p.J.citiesReveladas); let n = 0; while (p.pedido && n++ < 20) { const i = p.pedido.opcoes.findIndex(o => o.fim || o.a === 'nada' || o.texto === 'Pronto'); p.responder(Math.max(0, i)); } assert.ok(p.fim, 'a partida deveria ter acabado'); assert.equal(p.J.round, 1); });
