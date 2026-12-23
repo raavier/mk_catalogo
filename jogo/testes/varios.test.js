@@ -1,6 +1,6 @@
 // Regras que só existem com mais de um jogador.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { vizinhos } from '../motor/mapa.js?v=9'; import { dados } from './dados.js';
+import { Partida } from '../motor/partida.js'; import { vizinhos } from '../motor/mapa.js?v=10'; import { dados } from './dados.js';
 const GLADE = '3,-2', VILA = '4,-2';
 const textos = p => p.pedido.opcoes.map(o => o.texto), tem = (p, re) => textos(p).some(t => re.test(t));
 function faz(p, ...res) { for (const re of res) { const i = textos(p).findIndex(t => re.test(t)); assert.ok(i >= 0, `não achei ${re} em: ${p.pedido.texto} → ${textos(p).join(' | ')}`); p.responder(i); } return p; }
@@ -12,7 +12,12 @@ function passa(p) { const q = p.pedido.quem; for (let n = 0; p.pedido && p.pedid
 test('a ordem do Round segue o número da Tactic, e cada um responde pelo seu herói', () => {
   const p = new Partida(dados, { v: 9, semente: 4, herois: ['goldyx', 'tovak'], cenario: 'full_conquest' }); const um = p.pedido.quem; faz(p, /^4\./); assert.notEqual(p.pedido.quem, um); assert.ok(!tem(p, /^4\./), 'a Tactic já saiu'); faz(p, /^1\./); assert.notEqual(p.pedido.quem, um, 'quem ficou com a 1 começa'); assert.equal(p.J.dummy, null); assert.equal(p.J.fonte.length, 4); assert.equal(p.J.ofertaUnits.filter(x => p.def(x).type === 'unit').length, 4); });
 test('no cooperativo o Dummy pega Tactic antes de todos', () => { const p = new Partida(dados, { v: 9, semente: 4, herois: ['goldyx', 'tovak'], cenario: 'full_cooperation' }); assert.ok(p.J.dummy.tatica); assert.equal(p.pedido.opcoes.length, 5); assert.equal(Object.keys(p.J.tiles).length, 4, 'mapa aberto começa com 3 tiles vizinhos'); });
-test('não se desfaz depois que a vez passou', () => { const { p } = duo(); const q = p.pedido.quem; mao(p, p.H, ['march']); passa(p); assert.notEqual(p.pedido.quem, q); assert.equal(p.podeDesfazer(), false); });
+test('a vez passou sem revelar nada: dá para voltar até o outro jogar', () => {
+  const p = new Partida(dados, { v: 9, semente: 4, herois: ['goldyx', 'tovak'], cenario: 'full_conquest' }), q = p.pedido.quem; faz(p, /^6\./); assert.notEqual(p.pedido.quem, q); assert.equal(p.podeDesfazer(1 - q), false, 'ninguém desfaz a jogada do outro');
+  assert.equal(p.desfazer(q), true); assert.equal(p.pedido.quem, q); faz(p, /^6\./, /^5\./); assert.equal(p.podeDesfazer(q), false, 'o outro já jogou'); });
+test('fim de turno que compra cartas não volta', () => {
+  const p = new Partida(dados, { v: 9, semente: 4, herois: ['goldyx', 'tovak'], cenario: 'full_conquest' }); faz(p, /^6\./, /^1\./); const eu = p.pedido.quem, H = p.H, n = H.deck.length; faz(p, /de lado: Move/); assert.equal(p.podeDesfazer(eu), true); faz(p, /^Terminar sem/);
+  while (p.pedido.quem === eu) faz(p, /^Terminar o turno|^Pronto|^Não/); assert.ok(H.deck.length < n, 'comprou'); assert.equal(p.podeDesfazer(eu), false); });
 test('espaço de outro herói: dá para passar, não para agir nem para ficar', () => {
   const { p, A, B } = duo(); B.pos = VILA; A.pos = VILA; assert.equal(p.podeInteragir(), false); assert.equal(p.seguro(VILA), false); B.pos = '0,0'; assert.equal(p.seguro(VILA), true); A.pos = '0,0'; assert.equal(p.seguro('0,0'), true, 'no portal cabem todos'); });
 test('keep de outro jogador é assaltado; no cooperativo é seguro', () => {

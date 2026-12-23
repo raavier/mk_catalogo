@@ -14,6 +14,11 @@ Partida solo no navegador, com o mesmo login. `jogo/motor/` lê a lógica das ca
 - Testes: `cd jogo && npm test` (precisa de `mk_catalogo_dados` ao lado, ou de `MK_DADOS` e `MK_PECAS`). `PARTIDAS=200 npm test` joga mais partidas ao acaso.
 - Ao mudar qualquer arquivo, suba o `?v=` em `index.html`, `jogo/index.html` e nos imports de `jogo/`.
 
+## Voltar jogadas e prévias
+
+- **Voltar:** `limiteDe(herói)` diz até onde dá para voltar: nada novo revelado (`trava(motivo)` no motor) e nenhuma resposta de outro jogador depois. Todo efeito novo que mostre algo escondido precisa chamar `trava`.
+- **Prévias:** `alcance()` (Move) e `previa()` (Block e Attack) só leem o estado e usam as mesmas contas das jogadas.
+
 ## Partidas online
 
 - Cada partida é um arquivo `partidas/<id>.json` no repositório privado, com a configuração, os jogadores e a lista de respostas. Refazer as respostas refaz a partida, então qualquer aparelho com o login continua de onde parou.

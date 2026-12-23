@@ -40,9 +40,10 @@ export const encerra = (id, login) => altera(id, d => { if (TERMINADA.includes(d
 
 /**
  * Decide o que vale quando o arquivo mudou desde a última leitura deste aparelho.
- * `base` = respostas que este aparelho já tinha enviado; `minhas` = as de agora; `delas` = as do arquivo.
+ * `base` = respostas que este aparelho sabe que foram gravadas; `minhas` = as de agora; `delas` = as do arquivo;
+ * `mandou` = o último envio sem confirmação. Arquivo menor que a base = alguém voltou atrás, e isso vale.
  */
-export function junta(base, minhas, delas) {
-  if (iguais(delas, base) || comeca(delas, minhas)) return 'minhas';
+export function junta(base, minhas, delas, mandou = null) {
+  if (iguais(delas, base) || (mandou && iguais(delas, mandou)) || (comeca(base, delas) && comeca(delas, minhas))) return 'minhas';
   return 'delas';
 }

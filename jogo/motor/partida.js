@@ -1,7 +1,7 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=9';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=9';
-import { BASICAS, COR, COR_M, ELEM, FEITOS, TIPO } from './efeitos.js?v=9';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=10';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=10';
+import { BASICAS, COR, COR_M, ELEM, FEITOS, TIPO } from './efeitos.js?v=10';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1 };
@@ -18,10 +18,10 @@ export class Partida {
     this.C_ = new Map(dados.cartas.map(c => [c.key, c])); this.reinicia(respostas);
   }
   reinicia(respostas) {
-    this.respostas = []; this.limite = 0; this.log = []; this.fim = null; this.pedido = undefined; this.s = this.config.semente >>> 0; this.ids = 0;
+    this.respostas = []; this.passos = []; this.C = this.T = this.H = null; this.limite = 0; this.motivo = null; this.log = []; this.fim = null; this.pedido = undefined; this.s = this.config.semente >>> 0; this.ids = 0;
     this.gen = this.jogo(); this.avanca(); for (const r of respostas) this.responder(r);
   }
-  avanca(v) { const de = this.pedido?.quem, r = this.gen.next(v); this.pedido = r.done ? null : r.value; if (this.pedido && de !== undefined && this.pedido.quem !== de) this.trava(); }
+  avanca(v) { const r = this.gen.next(v); this.pedido = r.done ? null : r.value; }
   /** Quem precisa responder agora (posição em J.herois). */
   get eu() { return this.J.herois.indexOf(this.H); }
   get varios() { return this.config.herois.length > 1; }
@@ -31,13 +31,17 @@ export class Partida {
   *noLugarDe(H, g) { const a = this.H; this.H = H; const r = yield* g.call(this); this.H = a; return r; }
   responder(i) {
     if (!this.pedido || !(i >= 0 && i < this.pedido.opcoes.length)) throw new RangeError(`resposta inválida: ${i}`);
-    this.respostas.push(i); this.avanca(i);
+    const { texto, opcoes, quem } = this.pedido; this.passos.push({ quem, pergunta: texto, texto: opcoes[i].texto, tipo: opcoes[i].tipo ?? null }); this.respostas.push(i); this.avanca(i);
   }
-  /** Volta uma decisão, se nada novo (dado, carta, ficha, tile) foi revelado depois dela. */
-  podeDesfazer() { return this.respostas.length > this.limite; }
-  desfazer() { if (!this.podeDesfazer()) return false; const l = this.limite, r = this.respostas.slice(0, -1); this.reinicia(r); this.limite = Math.max(this.limite, l); return true; }
+  /** Até qual resposta o herói `e` pode voltar: nada novo revelado depois dela, e nenhuma resposta de outro jogador. */
+  limiteDe(e = this.passos.at(-1)?.quem) { let n = this.respostas.length; while (n > this.limite && this.passos[n - 1].quem === e) n--; return n; }
+  podeDesfazer(e) { return this.respostas.length > this.limiteDe(e); }
+  /** Volta a partida para quando só existiam as primeiras `n` respostas. */
+  voltar(n, e) { if (!(n >= this.limiteDe(e) && n < this.respostas.length)) return false; this.reinicia(this.respostas.slice(0, n)); return true; }
+  desfazer(e) { return this.voltar(this.respostas.length - 1, e); }
   salvar() { return { config: this.config, respostas: [...this.respostas] }; }
-  trava() { this.limite = this.respostas.length; }
+  /** Algo novo apareceu: as respostas dadas até aqui não voltam mais. */
+  trava(motivo = 'algo novo foi revelado') { this.limite = this.respostas.length; this.motivo = motivo; }
   diz(t, geral) { this.log.push(this.varios && !geral && this.H ? `${this.H.nome}: ${t}` : t); }
 
   // ---------- utilidades ----------
@@ -132,7 +136,7 @@ export class Partida {
     if (!this.varios) return; for (const s of this.noCentro('wound_for_other_colors')) if (s.marca !== cor && !this.T.multas.has(cor)) { this.T.multas.add(cor); this.diz('Mana Exploit: 1 Wound'); yield* this.ferir(1); }
     for (const h of this.outros) if (h.maldicao === cor && !this.T.multas.has('curse')) { this.T.multas.add('curse'); this.diz('Mana Curse: 1 Wound'); yield* this.ferir(1); }
   }
-  compra(n) { for (; n > 0 && this.H.deck.length; n--) this.H.mao.push(this.H.deck.shift()); this.trava(); }
+  compra(n) { for (; n > 0 && this.H.deck.length; n--) { this.H.mao.push(this.H.deck.shift()); this.trava('cartas foram compradas'); } }
   *ferir(n) {
     for (; n > 0; n--) {
       const w = this.nova('wound'); this.H.mao.push(w); this.T.feridas.push(w.id); if (this.C) this.C.feridas++;
@@ -320,7 +324,7 @@ export class Partida {
   seguro(p) { const h = this.J.mapa[p]; return !!h && this.J.custos[h.local === 'city' ? 'city' : h.terreno] != null && !this.errante(p) && !this.fortificado(p) && !this.ocupado(p) && !(h.local === 'city' && this.J.cityFechada); }
   noAlcance(p) { const v = vizinhos(p); return this.T.alcance === 2 ? [...new Set([...v, ...v.flatMap(vizinhos)])].filter(x => x !== p) : v; }
   *revelaVizinhos() {
-    for (const p of vizinhos(this.H.pos)) { const h = this.J.mapa[p]; if (h && (h.local === 'city' ? !this.J.cityFechada : FORTES.includes(h.local) && (!this.J.noite || this.T?.revelaComoDia))) for (const i of h.inimigos) if (!i.visivel) { i.visivel = true; this.trava(); this.diz(`Revelado: ${this.def(i.key).name}`); } }
+    for (const p of vizinhos(this.H.pos)) { const h = this.J.mapa[p]; if (h && (h.local === 'city' ? !this.J.cityFechada : FORTES.includes(h.local) && (!this.J.noite || this.T?.revelaComoDia))) for (const i of h.inimigos) if (!i.visivel) { i.visivel = true; this.trava('um inimigo foi revelado'); this.diz(`Revelado: ${this.def(i.key).name}`); } }
   }
   ficha(cor) {
     const p = this.J.pilhas[cor]; if (!p.length) p.push(...this.embaralha(this.J.descartadas[cor].splice(0))); if (!p.length) throw new Error(`acabaram as fichas ${cor}`);
@@ -350,13 +354,31 @@ export class Partida {
     }
     return l;
   }
-  explorar() {
-    const J = this.J, T = this.T; if (T.move < 2 || !T.podeMover) return [];
-    const extra = !J.baralhoTiles.length, prox = J.baralhoTiles[0] ?? J.reserva[0]; if (!prox) return []; const perto = new Set(this.noAlcance(this.H.pos));
+  explorar(pos = this.H.pos, move = this.T.move) {
+    const J = this.J, T = this.T; if (move < 2 || !T.podeMover) return [];
+    const extra = !J.baralhoTiles.length, prox = J.baralhoTiles[0] ?? J.reserva[0]; if (!prox) return []; const perto = new Set(this.noAlcance(pos));
     return this.lugares(this.def(prox).back, extra ? 3 : 2).filter(([a, b]) => { const c = centro(a, b); return [c, ...vizinhos(c)].some(p => perto.has(p)); });
   }
+  /**
+   * Até onde o Move já acumulado leva, sem mexer em nada. `livres` e `lutas`: espaço → { custo, de, ... }, com o caminho mais barato.
+   * Em `lutas` o movimento termina ali (assalto ou inimigo provocado); `passagem` = ocupado por outro herói, não dá para parar.
+   */
+  alcance() {
+    const T = this.T, ini = this.H.pos, livres = new Map(), lutas = new Map(), exploras = new Map(), aberto = new Map([[ini, { custo: 0, de: null }]]);
+    if (this.C || !T.podeMover || T.agiu || T.conjunto) return { livres, lutas, exploras };
+    const melhor = (m, p, x) => { if (!(m.get(p)?.custo <= x.custo)) m.set(p, x); };
+    while (aberto.size) {
+      const [p, x] = [...aberto].reduce((a, b) => b[1].custo < a[1].custo ? b : a); aberto.delete(p); livres.set(p, x);
+      for (const [a, b] of this.explorar(p, T.move - x.custo)) melhor(exploras, centro(a, b), { custo: x.custo + 2, de: p });
+      for (const v of this.noAlcance(p)) {
+        const c = this.custo(v); if (c === null || x.custo + c > T.move) continue; const prov = this.provoca(p, v), passagem = this.ocupado(v), n = { custo: x.custo + c, de: p, passagem };
+        if (this.fortificado(v) || prov.length) { if (!(passagem && prov.length)) melhor(lutas, v, { ...n, assalto: this.fortificado(v), prov }); } else if (!livres.has(v)) melhor(aberto, v, n);
+      }
+    }
+    livres.delete(ini); return { livres, lutas, exploras };
+  }
   *explora(a, b) {
-    const J = this.J, l = J.baralhoTiles.length ? J.baralhoTiles : J.reserva; this.T.move -= 2; const key = l.shift(); this.poeTile(key, a, b); this.trava(); this.diz(`Explorou: ${this.def(key).name}`); this.fama(J.fameExplorar); yield* this.revelaVizinhos();
+    const J = this.J, l = J.baralhoTiles.length ? J.baralhoTiles : J.reserva; this.T.move -= 2; const key = l.shift(); this.poeTile(key, a, b); this.trava('um tile foi revelado'); this.diz(`Explorou: ${this.def(key).name}`); this.fama(J.fameExplorar); yield* this.revelaVizinhos();
   }
   *entra(p, voo) {
     const H = this.H, T = this.T, de = H.pos; H.pos = p; T.moveu = true; T.caminho.push(de); const h = this.J.mapa[p];
@@ -395,13 +417,29 @@ export class Partida {
     const T = this.T, g = T.vira;
     return T.ataque.map(p => { let q = { kind: p.kind, element: p.element, value: p.value }; for (const e of g) { if (e.element) q.element = e.element; if (e.kind) q.kind = e.kind; } if (T.dobraFisico && q.element === 'physical' && this.C.fase === 'attack') q.value *= T.dobraFisico; return q; });
   }
+  contaAtaque(g, fase = this.C.fase, partes = this.partes()) {
+    return atacar({ enemies: g.map(i => ({ armor: i.armor, resistances: i.res, abilities: i.hab })), attacks: fase === 'ranged' ? partes.filter(p => p.kind === 'siege' || (p.kind === 'ranged' && !g.some(i => this.camadas(i)))) : partes });
+  }
+  contaBloqueio(o) {
+    const h = this.abil(o.a); return bloquear({ attack: { value: o.a.value, element: o.a.element, abilities: h }, blocks: this.T.bloqueio.map(b => ({ element: b.element, value: (typeof b.value === 'function' ? b.value(o) : b.value) * (b.dobra && h.includes(b.dobra) ? 2 : 1) })) });
+  }
+  /** Quanto falta para derrotar cada inimigo ou bloquear cada ataque com o que já foi acumulado, e o que acontece se nada for feito. */
+  previa() {
+    const F = this.C?.fase, v = this.vivos();
+    if (F === 'ranged' || F === 'attack') {
+      const partes = this.partes(), de = g => { const r = this.contaAtaque(g), vale = F === 'attack' ? partes : partes.filter(p => p.kind === 'siege' || (p.kind === 'ranged' && !g.some(i => this.camadas(i)))); const impossivel = F === 'ranged' && g.some(i => this.camadas(i) > 1); return { ...r, defeated: r.defeated && !impossivel, impossivel, metade: r.total < soma(vale.map(p => p.value)), fora: soma(partes.map(p => p.value)) > soma(vale.map(p => p.value)) }; };
+      return { tipo: 'ataque', alvos: v.map(i => ({ id: i.id, ...de([i]) })), todos: v.length > 1 ? de(v) : null };
+    }
+    if (F === 'block') return { tipo: 'bloqueio', alvos: this.ataquesAbertos().map(o => { const r = this.contaBloqueio(o), h = this.abil(o.a), bruto = soma(this.T.bloqueio.map(b => (typeof b.value === 'function' ? b.value(o) : b.value) * (b.dobra && h.includes(b.dobra) ? 2 : 1))); return { id: o.i.id, ataque: o.a, ...r, metade: r.total < bruto, wounds: Math.ceil(danoTotal({ value: o.a.value, abilities: h }) / this.nv.armor), hab: h }; }) };
+    return null;
+  }
   *ataca(fase) {
     this.C.fase = fase; this.T.ataque = []; for (const x of this.T.naFase.filter(x => x.fase === 'attack_phase' && fase === 'attack')) yield* this.fazer(x.efeitos, x.c);
     for (;;) {
       const v = this.vivos(); if (!v.length) return; const ops = [], partes = this.partes();
       if (partes.length) for (let m = 1; m < 1 << v.length; m++) {
         const g = v.filter((_, i) => m >> i & 1); if (fase === 'ranged' && g.some(i => this.camadas(i) > 1)) continue;
-        const r = atacar({ enemies: g.map(i => ({ armor: i.armor, resistances: i.res, abilities: i.hab })), attacks: fase === 'ranged' ? partes.filter(p => p.kind === 'siege' || (p.kind === 'ranged' && !g.some(i => this.camadas(i)))) : partes });
+        const r = this.contaAtaque(g, fase, partes);
         if (r.defeated) ops.push({ tipo: 'alvo', texto: `Derrotar ${g.map(i => i.nome).join(' e ')} (${r.total} de ${r.needed})`, alvos: g.map(i => i.id), v: g });
       }
       const T = this.T; for (const x of T.converteMove) if (T.move >= x.spend && (fase === 'attack' || x.get.kind !== 'melee')) ops.push({ texto: `${x.spend} de Move → ${TIPO[x.get.kind]} ${x.get.amount}`, conv: x });
@@ -416,7 +454,7 @@ export class Partida {
     while (this.ataquesAbertos().length) {
       const ops = [];
       for (const o of this.ataquesAbertos()) {
-        const h = this.abil(o.a), r = bloquear({ attack: { value: o.a.value, element: o.a.element, abilities: h }, blocks: T.bloqueio.map(b => ({ element: b.element, value: (typeof b.value === 'function' ? b.value(o) : b.value) * (b.dobra && h.includes(b.dobra) ? 2 : 1) })) });
+        const r = this.contaBloqueio(o);
         if (T.bloqueio.length && r.blocked) ops.push({ tipo: 'alvo', texto: `Bloquear ${this.nomeAtaque(o)} (${r.total} de ${r.needed})`, alvos: [o.i.id], v: o });
       }
       for (const el of new Set(T.influenciaBloqueio)) if (T.influence > 0) ops.push({ texto: `Influence ${T.influence} → Bloqueio${ELEM[el]}`, inf: el });
@@ -542,7 +580,7 @@ export class Partida {
     const tinhaMao = H.mao.length > 0; yield* this.inicioTurno();
     while (!T.agiu) {
       const ops = [], h = J.mapa[H.pos], alc = this.noAlcance(H.pos), livre = !this.ocupado(H.pos);
-      for (const p of alc) { const c = this.custo(p), oc = this.ocupado(p); if (c !== null && c <= T.move && !(oc && this.provoca(H.pos, p).length)) ops.push({ tipo: 'mover', texto: `Mover para ${this.nomeEspaco(p)} (${c})${this.fortificado(p) ? ': ASSALTO' : ''}${oc ? ': ocupado, só de passagem' : ''}`, espaco: p, custo: c }); }
+      for (const p of alc) { const c = this.custo(p), oc = this.ocupado(p); if (c !== null && c <= T.move && !(oc && this.provoca(H.pos, p).length)) ops.push({ tipo: 'mover', texto: `Mover para ${this.nomeEspaco(p)} (${c})${this.fortificado(p) ? ': ASSALTO' : ''}${!this.fortificado(p) && this.provoca(H.pos, p).length ? ': provoca luta' : ''}${oc ? ': ocupado, só de passagem' : ''}`, espaco: p, custo: c }); }
       for (const [a, b] of this.explorar()) ops.push({ tipo: 'explorar', texto: 'Explorar (2)', lugar: [a, b], espaco: centro(a, b) });
       if (this.podeInteragir()) ops.push({ tipo: 'acao', texto: `Interagir: ${SITE[h.local]}`, a: 'interagir' });
       for (const p of this.podeConjunto()) ops.push({ tipo: 'acao', texto: 'Propor assalto conjunto à city', a: 'conjunto', p });
@@ -603,7 +641,7 @@ export class Partida {
       if (e.optional && !(yield* this.escolhe(`${c.carta ? this.nome(c.carta) : 'Efeito'}: usar o efeito de fim de turno?`, [{ texto: 'Sim', v: 1 }, { texto: 'Não', v: 0 }])).v) continue; yield* this.fazer(e.cost ?? [], c); yield* this.fazer(e.effects, c);
     }
     for (const { e, c } of T.depois) { const n = this.valor(e.amount, c); if (e.do === 'gain_fame') this.fama(n); else this.reputacao(n); }
-    for (const d of J.fonte) { if (d.usado === true) d.cor = this.rolaDado(); if (d.usado) this.trava(); d.usado = false; } if (H.dadoGuardado?.usado) { J.fonte.push({ cor: this.rolaDado(), usado: false }); H.dadoGuardado = null; }
+    for (const d of J.fonte) { if (d.usado === true) { d.cor = this.rolaDado(); this.trava('dados foram rolados'); } d.usado = false; } if (H.dadoGuardado?.usado) { this.trava('dados foram rolados'); J.fonte.push({ cor: this.rolaDado(), usado: false }); H.dadoGuardado = null; }
     if (!this.seguro(H.pos)) while (!this.seguro(H.pos) && T.caminho.length) { H.pos = T.caminho.pop(); yield* this.ferir(1); this.diz('Forced Withdrawal'); }
     for (const x in H.manas) H.manas[x] = 0; H.descarte.push(...H.jogo.splice(0));
     const h = J.mapa[H.pos]; if (h.local === 'crystal_mine') { const c = yield* this.escolheCor('Mina: qual cristal?', h.cores); if (H.cristais[c] < 3) H.cristais[c]++; }
@@ -633,7 +671,7 @@ export class Partida {
       const n = this.nv.level + 1; H.nivelFame = [0, 3, 8, 15, 24, 35, 48, 63, 80, 99, 120, 143][n - 1]; this.diz(`Level ${n}`); if (n % 2) continue;
       const duas = H.pilhaSkills.splice(0, 2); this.trava(); const ops = [...duas.map(x => ({ texto: `Nova Skill: ${this.def(x).name}`, skill: x, v: [x, false] })), ...J.skillsComuns.filter(x => !this.config.v || this.def(x).hero !== H.nome).map(x => ({ texto: `Da oferta comum: ${this.def(x).name} (com a Advanced Action mais baixa)`, skill: x, v: [x, true] }))];
       let comum = false; if (ops.length) { const [x, c] = (yield* this.escolhe(`Level ${n}: escolha uma Skill`, ops)).v; comum = c; if (c) J.skillsComuns.splice(J.skillsComuns.indexOf(x), 1); J.skillsComuns.push(...duas.filter(y => y !== x)); H.skills.push({ key: x, virada: false, usada: false }); for (const m of this.def(x).modes) yield* this.fazer(m.effects.filter(e => e.event === 'on_gain_skill'), { evento: 'on_gain_skill' }); }
-      if (J.skillsDummy.length) J.skillsComuns.push(J.skillsDummy.shift());
+      if (J.skillsDummy.length) { J.skillsComuns.push(J.skillsDummy.shift()); this.trava(); }
       const o = J.ofertaAcoes; if (o.length) { const x = comum ? o.at(-1) : (yield* this.escolhe('Escolha uma Advanced Action', o.map(x => ({ texto: this.def(x).name, carta: x, v: x })))).v; this.tiraOferta('acao', x); H.deck.unshift(this.nova(x)); this.trava(); }
     }
   }
@@ -641,7 +679,7 @@ export class Partida {
   // ---------- Dummy ----------
   turnoDummy() {
     const D = this.J.dummy; if (!D.deck.length) { if (!this.J.anunciado) { this.J.anunciado = 'dummy'; this.diz('O Dummy anunciou o fim do Round', true); } return; }
-    const v = D.deck.splice(0, 3), cor = this.def(v.at(-1)).color; let n = v.length === 3 ? soma([].concat(cor).map(c => D.cristais[c] ?? 0)) : 0; const m = D.deck.splice(0, n); D.descarte.push(...v, ...m); this.diz(`Dummy virou ${v.length + m.length} cartas`, true);
+    const v = D.deck.splice(0, 3), cor = this.def(v.at(-1)).color; let n = v.length === 3 ? soma([].concat(cor).map(c => D.cristais[c] ?? 0)) : 0; const m = D.deck.splice(0, n); D.descarte.push(...v, ...m); this.trava('o Dummy virou cartas'); this.diz(`Dummy virou ${v.length + m.length} cartas`, true);
   }
 
   // ---------- partida ----------
@@ -671,7 +709,7 @@ export class Partida {
     while (J.round < J.rounds) { if (yield* this.rodada()) break; } this.H = H; this.termina(); return this.fim;
   }
   *rodada() {
-    const J = this.J, solo = !this.varios; J.round++; J.noite = J.round % 2 === 0; J.anunciado = null; this.diz(`— Round ${J.round} (${J.noite ? 'noite' : 'dia'}) —`, true);
+    const J = this.J, solo = !this.varios; this.trava('começou outro Round'); J.round++; J.noite = J.round % 2 === 0; J.anunciado = null; this.diz(`— Round ${J.round} (${J.noite ? 'noite' : 'dia'}) —`, true);
     for (const p in J.mapa) if (J.mapa[p].ruina && !J.noite) J.mapa[p].ruina.visivel = true;
     if (J.round > 1) {
       const a = J.ofertaAcoes.pop(); if (a) { (J.dummy ? J.dummy.deck : J.baralhoAcoes).push(a); if (J.baralhoAcoes.length) J.ofertaAcoes.unshift(J.baralhoAcoes.shift()); }
@@ -718,6 +756,7 @@ export class Partida {
     return [['Greatest Knowledge', 2 * n('spell') + n('advanced_action')], ['Greatest Loot', 2 * n('artifact') + Math.floor(soma(Object.values(H.cristais)) / 2)], ['Greatest Leader', soma(H.units.map(u => u.feridas ? Math.floor(this.def(u.key).level / 2) : this.def(u.key).level))], ['Greatest Conqueror', 2 * esc(['keep', 'mage_tower', 'monastery'])], ['Greatest Adventurer', 2 * esc(AVENTURA)], ['Greatest Beating', -2 * n('wound')]];
   }
   termina() {
+    this.trava('a partida terminou');
     const J = this.J, hs = J.herois, tudo = this.acabou(), s = this.def(`cenario:${this.config.cenario}`).sections.find(x => x.when === 'scoring').effects, F = hs.map(h => this.feitos(h)), cities = Object.values(J.mapa).filter(h => h.local === 'city' && h.escudo);
     if (J.disputa) {
       const cid = s.some(e => e.per === 'city_led'); if (cid) F.forEach((f, i) => f.push(['Greatest City Conqueror', soma(cities.map(h => this.lider(h) === i ? 7 : h.fichas.includes(i) ? 4 : 0))]));

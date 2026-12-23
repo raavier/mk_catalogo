@@ -1,5 +1,5 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=9';
+import { distancia, vizinhos } from './mapa.js?v=10';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 export const COR = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR_M = { ...COR, red: 'vermelho', white: 'branco', gold: 'dourado', black: 'preto' };
@@ -178,9 +178,9 @@ export const FEITOS = {
   *recover_cards(e) {
     const n = Math.min(e.count, this.H.descarte.length), l = [];
     for (let i = 0; i < n; i++) l.push(...this.H.descarte.splice(e.pick === 'choose' ? (yield* this.escolhe('Recupere uma carta do descarte', this.H.descarte.map((x, j) => ({ texto: this.nome(x), carta: x.key, v: j })))).v : this.sorteia(this.H.descarte.length), 1));
+    if (e.pick !== 'choose' && n) this.trava();
     if (e.to === 'deck_shuffled') this.embaralha(this.H.deck.splice(0, 0, ...l) && this.H.deck);
     else if (l.length) (yield* this.escolhe('Pôr as cartas onde?', [{ texto: 'Em cima do Deed deck', v: 1 }, { texto: 'Embaixo do Deed deck', v: 0 }])).v ? this.H.deck.unshift(...l) : this.H.deck.push(...l);
-    this.trava();
   },
   *shuffle_discard_into_deck() { this.H.deck.push(...this.H.descarte.splice(0)); this.embaralha(this.H.deck); },
   *shuffle_hand_then_draw(e) {
@@ -188,7 +188,7 @@ export const FEITOS = {
     while (n < e.max && this.H.mao.length) { const x = (yield* this.escolhe('Devolver qual carta ao Deed deck?', [...this.H.mao.map(x => ({ texto: this.nome(x), carta: x.key, v: x })), { texto: 'Pronto', v: null }])).v; if (!x) break; this.tira('mao', x.id); this.H.deck.push(x); n++; }
     this.embaralha(this.H.deck); this.compra(n);
   },
-  *search_deck() { if (!this.H.deck.length) return; const x = (yield* this.escolhe('Pegue uma carta do seu Deed deck', this.H.deck.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; this.tira('deck', x.id); this.H.mao.push(x); this.embaralha(this.H.deck); this.trava(); },
+  *search_deck() { if (!this.H.deck.length) return; this.trava('você viu o seu Deed deck'); const x = (yield* this.escolhe('Pegue uma carta do seu Deed deck', this.H.deck.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; this.tira('deck', x.id); this.H.mao.push(x); this.embaralha(this.H.deck); this.trava(); },
   *stash_top_card() { const x = this.H.deck.shift(); if (x) this.H.guardadas.push(x); }, *take_stash() { this.H.mao.push(...this.H.guardadas.splice(0)); this.H.tatica.virada = true; this.trava(); },
   *flip_this_card() {},
   *play_another_card(e, c) {
