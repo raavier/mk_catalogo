@@ -1,12 +1,11 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=8';
+import { distancia, vizinhos } from './mapa.js?v=9';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 export const COR = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR_M = { ...COR, red: 'vermelho', white: 'branco', gold: 'dourado', black: 'preto' };
 export const ELEM = { physical: '', fire: ' de Fogo', ice: ' de Gelo', cold_fire: ' de Fogo Frio' };
 export const TIPO = { melee: 'Ataque', ranged: 'Ataque à Distância', siege: 'Ataque de Cerco' };
 const OPOSTA = { red: 'blue', blue: 'red', green: 'white', white: 'green', gold: 'black', black: 'gold' };
-const SO_VARIOS = new Set(['others_discard_chosen', 'wound_to_closest_hero', 'spend_others_units', 'others_lose_crystal', 'steal_discarded_action']);
 
 /** Nomes dos verbos que o motor sabe executar; o teste de cobertura compara com os que as cartas usam. */
 export const FEITOS = {
@@ -47,10 +46,10 @@ export const FEITOS = {
   *discard_then(e, c) { yield* this.largar(e, c, 'descartar'); },
   *throw_away_then(e, c) { yield* this.largar(e, c, 'jogar fora'); },
   *discard(e, c) { yield* this.largar({ ...e, effects: [] }, c, 'descartar'); },
-  *throw_away_wounds(e) {
+  *throw_away_wounds(e, c) {
     if (e.scope === 'received_this_turn') { for (const id of this.T.feridas) for (const z of ['mao', 'descarte']) this.tira(z, id); return; }
     const n = e.scope === 'hand_up_to_two' ? 2 : Infinity; let i = 0;
-    for (; i < n; i++) { const w = this.H.mao.find(x => x.key === 'wound'); if (!w) break; this.tira('mao', w.id); }
+    for (; i < n; i++) { const w = this.H.mao.find(x => x.key === 'wound'); if (!w) break; this.tira('mao', w.id); if (c) c.feridasFora = i + 1; }
   },
   *gain_card(e, c) {
     const spell = e.from === 'spell_offer', of = spell ? this.J.ofertaSpells : this.J.ofertaAcoes;
@@ -145,7 +144,9 @@ export const FEITOS = {
     else this.T.aoDerrotar.push({ efeitos: e.effects, c });
   },
   *when(e, c) {
-    if (['turn_end', 'your_next_turn'].includes(e.event)) this.T.fim.push({ e, c });
+    if (e.event === 'your_next_turn') this.H.proximo.push({ e, c });
+    else if (e.event === 'other_player_uses_claimed_color') this.H.maldicao = this.H.dadoTomado?.cor ?? null;
+    else if (e.event === 'turn_end') this.T.fim.push({ e, c });
     else if (e.event === 'turn_start') this.H.porTurno.push({ e, c });
     else if (e.event === 'this_block_succeeded') this.T.aoBloquear.push({ e, c });
     else if (['wound_to_hand', 'wound_healed_from_hand'].includes(e.event)) this.T.reacoes.push({ e, c, n: 0 });
@@ -213,11 +214,31 @@ export const FEITOS = {
     const alvo = this.T.ataque.at(-1), n = (yield* this.escolhe('Aumentar o Ataque em quanto? (1 dado para cada +1)', [0, 1, 2, 3, 4, 5].filter(x => x <= e.max).map(x => ({ texto: `+${x}`, v: x })))).v;
     if (alvo) alvo.value += n; yield* FEITOS.roll_mana_dice.call(this, { count: n, results: e.results }, c);
   },
-  *all_wounds_per_crystal(e, c) { yield* this.ferir(this.H.cristais[c.cor]); },
-  *must_spend_now() { this.T.gastarJa = true; }, *lock_motivation() { this.H.motivacaoAte = this.J.turnos + 1; }, *restriction() {},
-  *mark_center_token(e, c) { c.skill.marca = c.cor; }, *return_token(e, c) { c.skill.devolver = e; }, *while_in_center() {},
-  *extra_die_feeds_owner() { this.T.dados++; this.T.dadoAlimenta = true; },
+  *all_wounds_per_crystal(e, c) { const n = this.H.cristais[c.cor]; for (const o of this.outros) for (let i = o.cristais[c.cor]; i > 0; i--) this.fereOutro(o); yield* this.ferir(n); },
+  *must_spend_now() { this.T.gastarJa = true; }, *lock_motivation() { this.H.motivacaoAte = this.H.turnos + 1; }, *restriction() {},
+  *mark_center_token(e, c) { c.skill.marca = c.cor; }, *return_token(e, c) { c.skill.devolver = e; }, *while_in_center(e, c) { if (this.varios) c.skill.centro = true; }, *wound_for_other_colors() {}, *raise_move_cost() {}, *no_normal_source_die() {}, // valem enquanto o token está no centro: ver usouMana, custo e abreTurno
+  *extra_die_feeds_owner(e, c) { this.T.dados++; this.T.dadoAlimenta = c.dono ?? this.H; },
   *add_units_to_offer(e) { for (let n = 0; n < e.count; n++) this.poeUnit('regular'); this.trava(); }, *bonds_token() {},
+  // ---------- efeitos sobre os outros jogadores ----------
+  *others_lose_crystal() {
+    const perdidos = []; for (const o of this.outros) { const l = BASICAS.flatMap(x => Array(o.cristais[x]).fill(x)); if (!l.length) { this.fereOutro(o); continue; } const cor = l[this.sorteia(l.length)]; o.cristais[cor]--; perdidos.push(cor); this.diz(`${o.nome} perdeu 1 cristal ${COR_M[cor]}`, true); }
+    this.trava(); if (perdidos.length) { const cor = (yield* this.escolhe('Ficar com um dos cristais perdidos?', [...[...new Set(perdidos)].map(x => ({ texto: `Cristal ${COR_M[x]}`, v: x })), { texto: 'Nenhum', v: null }])).v; if (cor) this.cristal(cor); }
+  },
+  *others_discard_chosen(e, c) {
+    for (const o of this.outros) {
+      const l = o.mao.filter(x => { const d = this.def(x.key); return (d.type === 'spell' || /action/.test(d.type)) && d.color.includes(c.cor); }); if (!l.length) { this.diz(`${o.nome} não tem carta ${COR[c.cor]}`, true); continue; }
+      const x = yield* this.noLugarDe(o, function* () { return (yield* this.escolhe(`Descarte uma carta ${COR[c.cor]} da sua mão (Mind Read)`, l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; }); o.mao.splice(o.mao.indexOf(x), 1); o.descarte.push(x); this.T.roubaveis.push({ o, x }); this.diz(`${o.nome} descartou ${this.nome(x)}`, true);
+    }
+    this.trava();
+  },
+  *steal_discarded_action() {
+    const l = this.T.roubaveis.splice(0).filter(({ x }) => /action/.test(this.def(x.key).type)); if (!l.length) return;
+    const v = (yield* this.escolhe('Ficar com uma das cartas descartadas?', [...l.map(v => ({ texto: `${this.nome(v.x)}, de ${v.o.nome}`, carta: v.x.key, v })), { texto: 'Nenhuma', v: null }])).v; if (v) { v.o.descarte.splice(v.o.descarte.indexOf(v.x), 1); this.H.mao.push(v.x); this.diz(`Ficou com ${this.nome(v.x)}`); }
+  },
+  *spend_others_units(e) {
+    for (const o of this.outros) { const l = o.units.filter(u => !u.gasta && this.def(u.key).level <= e.max_level); if (!l.length) continue; const u = (yield* this.escolhe(`Deixar Spent qual Unit de ${o.nome}?`, [...l.map(u => ({ texto: this.nomeUnit(u), v: u })), { texto: 'Nenhuma', v: null }])).v; if (u) { u.gasta = true; this.diz(`${this.def(u.key).name}, de ${o.nome}, ficou Spent`); } }
+  },
+  *wound_to_closest_hero(e, c) {
+    if (!c.feridasFora) return; const d = this.outros.map(o => distancia(o.pos, this.H.pos)), m = Math.min(...d), l = this.outros.filter((_, i) => d[i] === m); if (l.length) this.fereOutro((yield* this.escolhe('Qual herói recebe o Wound?', l.map(o => ({ texto: o.nome, v: o })))).v);
+  },
 };
-// Efeitos que só mexem com outros jogadores não fazem nada no jogo solo.
-for (const x of SO_VARIOS) FEITOS[x] = function* () {};
