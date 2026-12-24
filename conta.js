@@ -1,5 +1,5 @@
 // Conta de cada pessoa (Firebase Authentication e Firestore, pela API REST, sem biblioteca).
-// Quem cria a conta já entra. Só um apelido guardado para alguém fica "pendente" até quem administra confirmar.
+// Quem cria a conta já entra; quem administra pode bloquear.
 // Nada aqui é segredo: a chave da API só identifica o projeto, e quem manda são as regras no servidor.
 /* global S:writable, falha, normLogin, sair */
 'use strict';
@@ -7,7 +7,7 @@ const CONTA={projeto:'cavaleiro-mago',chave:'AIzaSyDJPmP7fQ1RZ06CTLZDGrHUGMoggO3
 const Conta=(()=>{
  const GUARDA='mk_conta',tx=s=>(globalThis.traduz||(x=>x))(s),$=s=>document.querySelector(s);
  const cria=(t,p,...f)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(p||{}))if(k.startsWith('on'))e[k]=v;else if(v!==undefined&&v!==false)e.setAttribute(k,v===true?'':v);e.append(...f.flat(9).filter(x=>x!=null));return e};
- let sess=null,id=null,vence=0,perfil=null,tela='entrar',nota='',depois=()=>{},relogio=null,visto=0,pedidos=0,olhou=0;
+ let sess=null,id=null,vence=0,perfil=null,tela='entrar',nota='',depois=()=>{},visto=0;
  try{sess=JSON.parse(localStorage.getItem(GUARDA)||'null')}catch{}
  localStorage.removeItem('mk_sessao'); // login antigo, que guardava a chave dos dados no aparelho
 
@@ -41,17 +41,17 @@ const Conta=(()=>{
  const gravaDoc=async(c,o,versao)=>(await commit([{update:{name:nomeDoc(c),fields:campos(o)},currentDocument:versao?{updateTime:versao}:{exists:false}}])).writeResults[0].updateTime;
  // Estatísticas: uma ficha por partida, montada em jogo/placar.js.
  const estatisticas=()=>colecao('estatisticas'),guardaEstatistica=(partida,o)=>commit([{update:{name:nomeDoc('estatisticas/'+partida),fields:campos(o)}}]);
- const admin=()=>!!sess&&sess.uid===CONTA.admin,edita=()=>admin()||perfil?.papel==='edita',GUARDADOS=['rubico']; // a mesma lista de firestore.rules
+ const admin=()=>!!sess&&sess.uid===CONTA.admin,edita=()=>admin()||perfil?.papel==='edita';
 
  /** Lê o cadastro e, se a pessoa pode jogar, a chave dos dados. Devolve a tela que cabe a ela, ou 'dentro'. */
  async function confere(){if(!sess)return'entrar';
   perfil=await doc('pessoas/'+sess.uid);visto=Date.now();if(!perfil)return'apelido';
-  if(perfil.estado!=='aprovado'){S=null;if(perfil.estado==='recusado')await caches.delete('mk_img').catch(()=>{});return perfil.estado==='recusado'?'recusado':'pendente'}
+  if(perfil.estado!=='aprovado'){S=null;await caches.delete('mk_img').catch(()=>{});return'recusado'}
   const g=await doc('segredos/github');if(!g)return'semchave';S={login:perfil.apelido,repo:g.repo,token:g.token};return'dentro'}
  /** A chave foi trocada com o app aberto? Busca a nova. Devolve true se mudou. */
  async function renovaChave(){const velha=S?.token;try{return await confere()==='dentro'&&S.token!==velha}catch{return false}}
 
- async function segue(){clearTimeout(relogio);let r;
+ async function segue(){let r;
   try{r=await confere()}catch(e){if(e.cod==='fora'){tela='entrar';nota=e.message}else{tela='erro';nota=e.message}return pinta()}
   if(r==='dentro'){nota='';$('#vLogin').hidden=true;$('#conta').replaceChildren();return depois()}
   if(tela!==r)nota='';tela=r;pinta()}
@@ -59,7 +59,7 @@ const Conta=(()=>{
  async function pedeAcesso(ap){ap=normLogin(ap);if(!APELIDO.test(ap))throw falha(tx('Apelido: de 2 a 20 letras sem acento, números, - ou _.'));
   const usado=()=>falha(tx('Este apelido já está em uso. Escolha outro.'));if(await doc('apelidos/'+ap))throw usado();
   const email=(await auth('lookup',{idToken:await token()})).users[0].email,novo=(c,o)=>({update:{name:nomeDoc(c),fields:campos(o)},currentDocument:{exists:false}});
-  try{await commit([novo('pessoas/'+sess.uid,{apelido:ap,email,estado:GUARDADOS.includes(ap)?'pendente':'aprovado'}),novo('apelidos/'+ap,{uid:sess.uid})])}catch(e){if([403,409].includes(e.cod))throw usado();throw e}}
+  try{await commit([novo('pessoas/'+sess.uid,{apelido:ap,email,estado:'aprovado'}),novo('apelidos/'+ap,{uid:sess.uid})])}catch(e){if([403,409].includes(e.cod))throw usado();throw e}}
 
  // ---------- telas ----------
  const entrada=(k,rot,p)=>[cria('label',{class:'c',for:'c_'+k},rot),cria('input',{id:'c_'+k,required:true,autocapitalize:'none',spellcheck:'false',...p})],v=k=>$('#c_'+k).value;
@@ -78,12 +78,10 @@ const Conta=(()=>{
    try{await auth('sendOobCode',{requestType:'PASSWORD_RESET',email:v('email').trim()})}catch(e){if(e.motivo!=='EMAIL_NOT_FOUND')throw e}
    m.className='certa';m.textContent=tx('Se houver uma conta com este e-mail, o link chega em alguns minutos. Olhe também o spam.')},troca('entrar',tx('Voltar'))),
   apelido:()=>form(tx('Escolha o seu apelido'),null,[campoApelido()],tx('Entrar'),async()=>{await pedeAcesso(v('apelido'));await segue()},bSair()),
-  pendente:()=>form(tx('Aguardando aprovação'),tx('Este apelido está guardado para uma pessoa. Assim que for confirmado, o jogo abre aqui sozinho.'),[cria('p',{},tx('Apelido')+': '+perfil.apelido)],tx('Verificar agora'),segue,bSair()),
   recusado:()=>form(tx('Sem acesso'),tx('Esta conta não tem acesso. Se for engano, fale com quem administra.'),[],tx('Verificar agora'),segue,bSair()),
   semchave:()=>admin()?cria('div',{},cria('h1',{},tx('Falta a chave dos dados')),formChave(async()=>{if(await confere()==='dentro')await importa();await segue()}),bSair()):form(tx('Quase pronto'),tx('Quem administra ainda está terminando a configuração.'),[],tx('Verificar agora'),segue,bSair()),
   erro:()=>form(tx('Não consegui entrar'),null,[],tx('Tentar de novo'),segue,bSair())};
- function pinta(){const c=$('#carga');if(c)c.hidden=true;$('#vLogin').hidden=false;$('#conta').replaceChildren(TELAS[tela]());
-  clearTimeout(relogio);if(tela==='pendente')relogio=setTimeout(function f(){if(document.hidden)relogio=setTimeout(f,20000);else segue()},20000)}
+ function pinta(){const c=$('#carga');if(c)c.hidden=true;$('#vLogin').hidden=false;$('#conta').replaceChildren(TELAS[tela]());}
 
  // ---------- quem administra ----------
  function formChave(fim){return form('',tx('Chave "fine-grained" do GitHub, só para o repositório dos dados, com a permissão Contents: Read-only.'),[entrada('chave',tx('Chave do GitHub'),{type:'password',autocomplete:'off'})],tx('Guardar a chave'),async()=>{
@@ -103,21 +101,20 @@ const Conta=(()=>{
  async function copia(){const ler=async c=>Object.fromEntries((await colecao(c)).map(x=>[x.id,x.json?JSON.parse(x.json):x])),a=cria('a',{download:`mage-knight-${new Date().toISOString().slice(0,10)}.json`});
   a.href=URL.createObjectURL(new Blob([JSON.stringify({partidas:await ler('partidas'),edicoes:await ler('edicoes'),estatisticas:await ler('estatisticas')})],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
  const apaga=x=>commit([{delete:nomeDoc('pessoas/'+x.uid)},{delete:nomeDoc('apelidos/'+x.apelido)}]);
- async function painel(){const d=$('#dlg'),erro=cria('p',{class:'errada',role:'alert'}),fecha=cria('button',{class:'op',onclick(){d.close();olhou=0;dispatchEvent(new Event('mk_pedidos'))}},tx('Fechar'));d.classList.remove('largo');
+ async function painel(){const d=$('#dlg'),erro=cria('p',{class:'errada',role:'alert'}),fecha=cria('button',{class:'op',onclick(){d.close()}},tx('Fechar'));d.classList.remove('largo');
   d.replaceChildren(cria('h2',{},tx('Pessoas')),cria('p',{role:'status'},tx('Carregando…')),fecha);if(!d.open)d.showModal();
   let l;try{l=await lista()}catch(e){d.replaceChildren(cria('h2',{},tx('Pessoas')),cria('p',{class:'errada'},e.message),fecha);return}
   const b=(rot,f,pri)=>cria('button',{class:pri?'pri':undefined,async onclick(e){e.target.disabled=true;try{await f();await painel()}catch(x){erro.textContent=x.message;e.target.disabled=false}}},rot);
   const bloco=(t,itens,bs)=>itens.length?[cria('h3',{},t),...itens.map(x=>cria('div',{class:'pessoa'},cria('b',{},x.apelido),cria('div',{class:'peq'},x.email+(x.papel==='edita'?' · '+tx('edita o catálogo'):'')+' · '+new Date(x.quando).toLocaleDateString()),cria('div',{class:'lin',style:'margin-top:6px'},bs(x))))]:[];
-  const de=e=>l.filter(x=>x.estado===e&&x.uid!==CONTA.admin),aprova=x=>b(tx('Aprovar'),()=>muda(x,{estado:'aprovado'}),true),bloqueia=(x,t)=>b(t,()=>muda(x,{estado:'recusado'})),msg=cria('p',{role:'status'}),guarda=(t,f)=>cria('button',{async onclick(e){e.target.disabled=true;msg.textContent=erro.textContent='';try{msg.textContent=await f()||''}catch(x){erro.textContent=x.message}e.target.disabled=false}},t);
-  d.replaceChildren(cria('h2',{},tx('Pessoas')),cria('p',{class:'peq'},tx('Quem cria a conta já pode jogar. Um pedido só aparece aqui quando alguém escolhe um apelido guardado: confirme com a pessoa antes de aprovar.')),
-   ...bloco(tx('Pedidos de acesso'),de('pendente'),x=>[aprova(x),bloqueia(x,tx('Recusar'))]),
-   ...bloco(tx('Com acesso'),de('aprovado'),x=>[b(x.papel==='edita'?tx('Tirar a edição do catálogo'):tx('Deixar editar o catálogo'),()=>muda(x,{papel:x.papel==='edita'?'':'edita'})),bloqueia(x,tx('Bloquear'))]),
-   ...bloco(tx('Sem acesso'),de('recusado'),x=>[aprova(x),b(tx('Excluir cadastro'),async()=>{if(confirm(tx('Excluir este cadastro? O apelido fica livre para outra pessoa.')))await apaga(x)})]),
+  const de=e=>l.filter(x=>x.estado===e&&x.uid!==CONTA.admin),libera=x=>b(tx('Desbloquear'),()=>muda(x,{estado:'aprovado'}),true),msg=cria('p',{role:'status'}),guarda=(t,f)=>cria('button',{async onclick(e){e.target.disabled=true;msg.textContent=erro.textContent='';try{msg.textContent=await f()||''}catch(x){erro.textContent=x.message}e.target.disabled=false}},t);
+  d.replaceChildren(cria('h2',{},tx('Pessoas')),cria('p',{class:'peq'},tx('Quem cria a conta já pode jogar. Aqui você bloqueia alguém ou deixa a pessoa editar o catálogo.')),
+   ...bloco(tx('Com acesso'),de('aprovado'),x=>[b(x.papel==='edita'?tx('Tirar a edição do catálogo'):tx('Deixar editar o catálogo'),()=>muda(x,{papel:x.papel==='edita'?'':'edita'})),b(tx('Bloquear'),()=>muda(x,{estado:'recusado'}))]),
+   ...bloco(tx('Sem acesso'),de('recusado'),x=>[libera(x),b(tx('Excluir cadastro'),async()=>{if(confirm(tx('Excluir este cadastro? O apelido fica livre para outra pessoa.')))await apaga(x)})]),
    erro,cria('details',{},cria('summary',{},tx('Cópia de segurança')),cria('p',{class:'peq'},tx('As partidas e as edições ficam no Firebase, que não guarda versões antigas. Baixe uma cópia de vez em quando.')),cria('div',{class:'lin'},guarda(tx('Baixar cópia'),copia),guarda(tx('Trazer do GitHub o que falta'),async()=>tx('Itens copiados')+': '+await importa())),msg),
    cria('details',{},cria('summary',{},tx('Trocar a chave dos dados')),cria('p',{class:'peq'},tx('Ela só lê as imagens e os textos. Se alguém abusar dela, troque aqui e apague a antiga no GitHub.')),formChave(async()=>{await confere();await painel()})),fecha)}
- /** Botão com os pedidos esperando, para quem administra; null para os outros. */
- async function convite(){if(!admin())return null;if(Date.now()-olhou>18e4){olhou=Date.now();await consulta('pessoas','estado','pendente').then(l=>{pedidos=l.length},()=>{})}return cria('button',{class:pedidos?'pri op':'op',id:'bPessoas',onclick:painel},tx('Pessoas')+(pedidos?` (${tx('pedidos de acesso')}: ${pedidos})`:''))}
+ /** Botão do painel, para quem administra; null para os outros. */
+ const botao=()=>admin()?cria('button',{class:'op',id:'bPessoas',onclick:painel},tx('Pessoas')):null;
 
  // Bloqueado com o app aberto: descobre ao voltar para ele.
  document.addEventListener('visibilitychange',()=>{if(document.hidden||!S||Date.now()-visto<6e5)return;confere().then(r=>{if(r!=='dentro')location.reload()}).catch(e=>{if(e.cod==='fora')location.reload()})});
- return{abre(f){depois=f;return segue()},pinta:()=>{if(!S&&!$('#vLogin').hidden)pinta()},esquece,renovaChave,painel,convite,admin,edita,estatisticas,guardaEstatistica,colecao,leDoc,consulta,gravaDoc,partidaDoc}})();
+ return{abre(f){depois=f;return segue()},pinta:()=>{if(!S&&!$('#vLogin').hidden)pinta()},esquece,renovaChave,painel,botao,admin,edita,estatisticas,guardaEstatistica,colecao,leDoc,consulta,gravaDoc,partidaDoc}})();

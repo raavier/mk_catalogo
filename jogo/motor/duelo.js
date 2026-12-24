@@ -1,5 +1,5 @@
 // Combate entre jogadores: quem ataca e quem defende se alternam em duas fases, até alguém recuar ou os dois passarem.
-import { tx } from '../idioma.js?v=31'; import { vizinhos } from './mapa.js?v=31'; import { BLOQUEIO_FRACO, ataqueFraco } from './contas.js?v=31'; import { golpe } from './efeitos.js?v=31';
+import { tx } from '../idioma.js?v=32'; import { vizinhos } from './mapa.js?v=32'; import { BLOQUEIO_FRACO, ataqueFraco } from './contas.js?v=32'; import { golpe } from './efeitos.js?v=32';
 /** Cenários em que este combate vale sempre. Nos outros competitivos ele é a regra opcional 'duelo'. */
 export const COM_DUELO = ['conquer_and_hold', 'one_to_return'];
 const soma = l => l.reduce((a, b) => a + b, 0), MUROS = ['keep', 'mage_tower'], num = (v, o) => typeof v === 'function' ? v(o) : v;

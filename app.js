@@ -313,7 +313,6 @@ function baixar(f){const it=D.itens.filter(i=>i.status!=='ignorado');let t;
 $('#menu').onclick=()=>{const d=$('#dlg'),b=(t,f)=>el('button',{style:'width:100%;margin-top:8px;text-align:left',onclick(){d.close();f()}},t);
  por(d,el('h2',{},'Conectado como '+S.login),estado(),b('Atualizar dados',async()=>{await enviar();iniciar()}),el('div',{class:'peq',style:'margin-top:8px'},'Já editaram: '+[...new Set([S.login,...pessoas.keys()])].map(nomeP).join(', ')),b('Baixar em CSV',()=>baixar('csv')),b('Baixar em JSON',()=>baixar('json')),Conta.admin()?el('button',{style:'width:100%;margin-top:8px;text-align:left',onclick:()=>Conta.painel()},'Pessoas'):null,b('Sair',async()=>{await enviar();if(Object.keys(pend).length&&!confirm('Há edições ainda não enviadas. Elas ficam guardadas neste aparelho até você entrar de novo. Sair?'))return;sair()}),el('div',{class:'lin'},el('button',{class:'cresce',onclick:()=>d.close()},'Fechar')));d.showModal()};
 async function iniciar(){$('#carga').hidden=false;$('#carga').textContent='Carregando…';
- try{await carregar();$('#carga').hidden=true;$('nav').hidden=false;rota();marcaPedidos()}
+ try{await carregar();$('#carga').hidden=true;$('nav').hidden=false;rota()}
  catch(e){$('#carga').replaceChildren(el('p',{},e.cod===undefined?'Erro ao abrir: '+e.message:e.message),el('button',{onclick:iniciar},'Tentar de novo'),' ',el('button',{onclick:sair},'Sair'))}}
-Conta.abre(iniciar);addEventListener('mk_pedidos',()=>marcaPedidos());
-async function marcaPedidos(){const c=await Conta.convite();$('#menu').textContent=c?.classList.contains('pri')?'⋯ ●':'⋯'}
+Conta.abre(iniciar);

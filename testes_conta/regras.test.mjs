@@ -19,8 +19,8 @@ test('quem cria a conta já lê a chave; bloqueado deixa de ler', async () => {
   assert.equal(await grava(ana, muda('segredos/github', { token: 'y' })), 403); assert.equal(await j(`${FS}/${R}/pessoas`, 'GET', null, ana.t).then(r => r.s), 403);
   assert.equal(await grava(adm, muda(`pessoas/${ana.uid}`, { estado: 'recusado' })), 200); assert.equal(await le(ana, 'segredos/github'), 403);
 });
-test('apelido guardado espera a confirmação; ninguém se aprova, se desbloqueia nem se dá a edição', async () => {
-  const p = await conta(); assert.equal(await pede(p, 'ravi'), 403); assert.equal(await pede(p, 'rubico'), 403); assert.equal(await pede(p, nome(), { papel: 'edita' }), 403); assert.equal(await pede(p, 'rubico', { estado: 'pendente' }), 200); assert.equal(await le(p, 'segredos/github'), 403); assert.equal(await le(p, 'partidas'), 403);
+test('o apelido de quem administra é só dele; bloqueado não se desbloqueia; ninguém se dá a edição', async () => {
+  const p = await conta(); assert.equal(await pede(p, 'ravi'), 403); assert.equal(await pede(p, nome(), { papel: 'edita' }), 403); assert.equal(await pede(p, nome(), { estado: 'pendente' }), 403); assert.equal(await pede(p, nome()), 200); await grava(adm, muda(`pessoas/${p.uid}`, { estado: 'recusado' })); assert.equal(await le(p, 'segredos/github'), 403); assert.equal(await le(p, 'partidas'), 403);
   assert.equal(await grava(p, muda(`pessoas/${p.uid}`, { papel: 'edita' })), 403); assert.equal(await grava(p, muda(`pessoas/${p.uid}`, { estado: 'aprovado' })), 403); assert.equal(await grava(p, { delete: `${R}/pessoas/${p.uid}` }), 403); assert.equal(await grava(ana, muda(`pessoas/${p.uid}`, { estado: 'aprovado' })), 403);
 });
 test('sem login não se lê nem se grava nada', async () => { for (const c of ['segredos/github', `pessoas/${ana.uid}`, `apelidos/${ana.nome}`]) assert.equal(await le(null, c), 403); assert.equal(await grava(null, novo('pessoas/x', { apelido: 'xx', email: 'a', estado: 'aprovado' })), 403); });

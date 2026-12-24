@@ -8,18 +8,18 @@ App pessoal, de acesso restrito. Este repositório tem só o código: os dados f
 
 ## Contas e dados
 
-Firebase no plano grátis (Spark), pela API REST: login por e-mail e senha no Authentication, dados no Firestore. `conta.js` cuida de tudo isso, e **quem manda são as regras em `firestore.rules`**.
+Firebase no plano grátis (Spark), pela API REST: login por e-mail e senha no Authentication, dados no Firestore. `conta.js` cuida disso, e **quem manda são as regras em `firestore.rules`**.
 
 | Coleção | O que é | Quem lê | Quem grava |
 |---|---|---|---|
-| `pessoas/<uid>` | `apelido`, `email`, `estado` (`aprovado`, `pendente`, `recusado`) e `papel` (`edita` = pode editar o catálogo) | a própria pessoa e quem administra | a pessoa cria; depois, só quem administra |
+| `pessoas/<uid>` | `apelido`, `email`, `estado` (`aprovado` ou `recusado`) e `papel` (`edita` = pode editar o catálogo) | a própria pessoa e quem administra | a pessoa cria; depois, só quem administra |
 | `apelidos/<apelido>` | garante um dono por apelido | quem tem conta | quem cria a conta |
 | `partidas/<id>` | uma partida; o texto `json` traz tudo, e `logins`, `ativos` e `estado` servem às regras e às buscas | quem tem conta | quem está nela |
 | `edicoes/<apelido>` | edições do catálogo de uma pessoa | quem tem conta | só ela, se tiver o papel `edita` |
 | `estatisticas/<id>` | ficha da partida | quem tem conta | quem jogou |
 | `segredos/github` | chave **só de leitura** do repositório privado (imagens e textos) | quem tem conta | quem administra |
 
-- Quem cria a conta já joga. Apelidos guardados (lista em `firestore.rules` e em `GUARDADOS`, no `conta.js`) esperam a confirmação de quem administra.
+- Quem cria a conta já joga. Quem administra pode bloquear, e só essa conta pode usar o apelido `ravi`.
 - Todo jogador recebe a chave do GitHub, por isso o app recusa uma que grave.
 - As gravações levam a versão lida (`updateTime`). Se outra pessoa gravou no meio, o Firestore recusa e o app relê e tenta de novo.
 - O Firestore não guarda versões antigas: **Pessoas → Cópia de segurança** baixa tudo em JSON. O mesmo lugar traz do repositório privado o que ainda não está no Firestore, sem escrever por cima.

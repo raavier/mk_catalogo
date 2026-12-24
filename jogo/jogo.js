@@ -1,11 +1,11 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { BASE, RESUMO_BASE } from './motor/base.js?v=31'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=31';
-import { avisoFim } from './motor/aviso.js?v=31';
-import { Partida } from './motor/partida.js?v=31';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=31'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=31'; import { SETAS } from './motor/volkare.js?v=31'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=31'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=31'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=31'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=31'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=31'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=31';
-import { COR, COR_M, golpe } from './motor/efeitos.js?v=31';
-import * as O from './online.js?v=31'; import * as Placar from './placar.js?v=31'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=31'; import * as Som from './som.js?v=31';
-import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=31';
+import { BASE, RESUMO_BASE } from './motor/base.js?v=32'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=32';
+import { avisoFim } from './motor/aviso.js?v=32';
+import { Partida } from './motor/partida.js?v=32';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=32'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=32'; import { SETAS } from './motor/volkare.js?v=32'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=32'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=32'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=32'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=32'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=32'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=32';
+import { COR, COR_M, golpe } from './motor/efeitos.js?v=32';
+import * as O from './online.js?v=32'; import * as Placar from './placar.js?v=32'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=32'; import * as Som from './som.js?v=32';
+import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=32';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 14, motorDe = async v => !v || [9, 10, 11, 12, 13, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -156,7 +156,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = localStorage.mk_jogo_mapa = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** O 3D só é baixado quando alguém o escolhe. Se o aparelho não conseguir, volta para as fotos. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=31').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=32').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
@@ -545,11 +545,11 @@ function cartao(d) {
   b.onclick = d.estado === 'aberta' ? () => abreConvite(d) : faz(() => b, () => abre(d.id)); return b;
 }
 async function lobby(quieto) {
-  const v = $('#vInicio'); if (!quieto) { v.hidden = false; if (!emLobby) troca(v, el('p', { role: 'status' }, tx('Carregando as partidas…'))); } let l, convite; try { [l, convite] = await Promise.all([O.lista(), Conta.convite()]); } catch (e) { if (quieto) return; return troca(v, el('p', { class: 'errada' }, tx(e.message)), el('button', { onclick: () => lobby() }, tx('Tentar de novo'))); }
+  const v = $('#vInicio'); if (!quieto) { v.hidden = false; if (!emLobby) troca(v, el('p', { role: 'status' }, tx('Carregando as partidas…'))); } let l; try { l = await O.lista(); } catch (e) { if (quieto) return; return troca(v, el('p', { class: 'errada' }, tx(e.message)), el('button', { onclick: () => lobby() }, tx('Tentar de novo'))); }
   if (ON || (quieto && !emLobby)) return; emLobby = true; const eu = d => d.jogadores.some(j => j.login === S.login), minhas = l.filter(d => eu(d) && d.estado === 'jogando').sort((a, b) => (b.vez === S.login) - (a.vez === S.login)), abertas = l.filter(d => d.estado === 'aberta'), fim = l.filter(d => eu(d) && d.estado === 'fim');
   if (!quieto) registra(l); const n = minhas.filter(d => d.vagas > 1 && d.vez === S.login).length; document.title = n ? tx`● ${n} na sua vez` : tx('Jogo');
   const bloco = (t, l, vazio) => l.length || vazio ? [el('h3', {}, t), ...(l.length ? l.map(cartao) : [el('p', { class: 'peq' }, vazio)])] : [];
-  troca(v, botoesIdioma(), el('h1', {}, tx('Partidas')), el('p', { class: 'peq' }, tx`Você entrou como ${nomeDe(S.login)}.`), convite, el('button', { class: 'pri', onclick: nova }, tx('Nova partida')), el('button', { id: 'bEstat', onclick: () => estatisticas() }, tx('Estatísticas')), ...bloco(tx('Suas partidas'), minhas, tx('Nenhuma em andamento.')), ...bloco(tx('Esperando jogadores'), abertas), fim.length ? el('details', {}, el('summary', {}, tx`Terminadas (${fim.length})`), ...fim.map(cartao)) : null, el('p', { class: 'peq' }, el('a', { href: '../' }, tx('Voltar ao catálogo'))), el('button', { id: 'bSair', onclick: () => sair() }, tx('Sair desta conta')));
+  troca(v, botoesIdioma(), el('h1', {}, tx('Partidas')), el('p', { class: 'peq' }, tx`Você entrou como ${nomeDe(S.login)}.`), Conta.botao(), el('button', { class: 'pri', onclick: nova }, tx('Nova partida')), el('button', { id: 'bEstat', onclick: () => estatisticas() }, tx('Estatísticas')), ...bloco(tx('Suas partidas'), minhas, tx('Nenhuma em andamento.')), ...bloco(tx('Esperando jogadores'), abertas), fim.length ? el('details', {}, el('summary', {}, tx`Terminadas (${fim.length})`), ...fim.map(cartao)) : null, el('p', { class: 'peq' }, el('a', { href: '../' }, tx('Voltar ao catálogo'))), el('button', { id: 'bSair', onclick: () => sair() }, tx('Sair desta conta')));
 }
 // ---------- estatísticas ----------
 const FEITAS = 'mk_jogo_estatisticas'; let registro = Promise.resolve();
@@ -643,4 +643,4 @@ async function comeca() {
 }
 addEventListener('hashchange', async () => { const id = /^#p\/([a-z0-9]+)$/.exec(location.hash)?.[1]; if (!S || !dados || !id || id === ON?.id) return; try { if (ON) await envia(); await abre(id); } catch (e) { aviso(tx(e.message)); } });
 usaIdioma(localStorage.getItem(IDIOMA) === 'en' ? 'en' : 'pt'); traduzPagina(); globalThis.faltasDeTexto = faltas;
-globalThis.traduz = tx; Conta.abre(comeca); addEventListener('mk_pedidos', () => { if (emLobby && !ON) lobby(true); });
+globalThis.traduz = tx; Conta.abre(comeca);

@@ -8,20 +8,20 @@ service cloud.firestore {
     function comConta() { return dentro() && pessoa().estado == 'aprovado'; }
     function eu() { return pessoa().apelido; }
 
-    // Quem cria a conta já entra. Só o apelido guardado para alguém espera a confirmação.
+    // Quem cria a conta já entra; quem administra pode bloquear.
     match /pessoas/{uid} {
       allow get: if admin() || (dentro() && request.auth.uid == uid);
       allow list: if admin();
       allow create: if dentro() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['apelido', 'email', 'estado'])
-        && request.resource.data.estado == (request.resource.data.apelido in ['rubico'] ? 'pendente' : 'aprovado')
+        && request.resource.data.estado == 'aprovado'
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.apelido is string
         && request.resource.data.apelido.matches('^[a-z0-9_-]{2,20}$')
         && getAfter(/databases/$(db)/documents/apelidos/$(request.resource.data.apelido)).data.uid == uid;
       allow update: if admin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'papel'])
-        && request.resource.data.estado in ['pendente', 'aprovado', 'recusado']
+        && request.resource.data.estado in ['aprovado', 'recusado']
         && request.resource.data.get('papel', '') in ['', 'edita'];
       allow delete: if admin();
     }

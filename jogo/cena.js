@@ -1,6 +1,6 @@
 // O que mudou depois de uma jogada, contado em lances, e o palco que os mostra um de cada vez. Nada daqui altera a partida.
-import { COR_M } from './motor/efeitos.js?v=31';
-import { nome, tx } from './idioma.js?v=31';
+import { COR_M } from './motor/efeitos.js?v=32';
+import { nome, tx } from './idioma.js?v=32';
 
 const ZONAS = ['mao', 'deck', 'descarte', 'jogo', 'deLado', 'guardadas'], EM_JOGO = ['jogo', 'deLado', 'guardadas', 'estandarte'];
 /** Retrato da área de um herói, para comparar antes e depois. */
