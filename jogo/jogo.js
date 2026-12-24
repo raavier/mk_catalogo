@@ -1,9 +1,9 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { Partida } from './motor/partida.js?v=16';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=16'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=16';
-import { COR, COR_M, golpe } from './motor/efeitos.js?v=16';
-import * as O from './online.js?v=16';
-import { faltas, frase, idioma, nome, tabela, textoCarta, tx, usaIdioma } from './idioma.js?v=16';
+import { Partida } from './motor/partida.js?v=17';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=17'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=17'; import { SETAS } from './motor/volkare.js?v=17';
+import { COR, COR_M, golpe } from './motor/efeitos.js?v=17';
+import * as O from './online.js?v=17';
+import { faltas, frase, idioma, nome, tabela, textoCarta, tx, usaIdioma } from './idioma.js?v=17';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 10, motorDe = async v => !v || v === 9 || v === REGRAS ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -14,7 +14,7 @@ const bolas = (l, d) => el('span', { class: 'mana', role: 'img', 'aria-label': l
 const lista = o => Object.entries(o).flatMap(([c, n]) => Array(n).fill(c));
 const TERRENO = { plains: '#b9cf7c', hills: '#c79b62', forest: '#4d8450', wasteland: '#a9785a', desert: '#e6cf86', swamp: '#7c8763', lake: '#4d87b8', mountain: '#8a8d96', ocean: '#27435e', city: '#cfcfd6' };
 const LOCAL = tabela({ village: 'Village', monastery: 'Monast.', keep: 'Keep', mage_tower: 'Tower', city: 'CITY', crystal_mine: 'Mine', magical_glade: 'Glade', monster_den: 'Den', spawning_grounds: 'Spawn', dungeon: 'Dungeon', tomb: 'Tomb', ancient_ruins: 'Ruins', portal: 'Portal', deep_mine: 'Deep M.', refugee_camp: 'Camp', maze: 'Maze', labyrinth: 'Labyr.', oasis: 'Oasis', ziggurat: 'Zigg.', pyramid: 'Pyram.' });
-const FICHA = { green: '#4f9a4f', red: '#b5402f', gray: '#83868f', violet: '#8356b0', brown: '#8a6238', white: '#e6e6e6' };
+const FICHA = { green: '#4f9a4f', red: '#b5402f', gray: '#83868f', violet: '#8356b0', brown: '#8a6238', white: '#e6e6e6', volkare: '#a3202b' };
 let dados, pecas, cartas, P;
 /** Nome no idioma da tela. */
 const nm = key => nome(key, cartas.get(key).name);
@@ -130,9 +130,11 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = localStorage.mk_jogo_mapa = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** O 3D só é baixado quando alguém o escolhe. Se o aparelho não conseguir, volta para as fotos. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=16').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=17').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
+/** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
+const volk = () => P.J.volk && !P.J.volk.derrotado ? P.J.volk : null, virados = () => Object.keys(P.J.virados ?? {}).flatMap(ab => { const c = centro(...xy(ab)); return [c, ...vizinhos(c)]; });
 /** O que cada espaço mostra e o que o toque nele faz: vale igual para os três mapas. */
 function leMapa() {
   const J = P.J, ops = new Map(); (minhaVez() ? P.pedido.opcoes : []).forEach((o, i) => { if (o.espaco) (ops.get(o.espaco) ?? ops.set(o.espaco, []).get(o.espaco)).push([o, i]); });
@@ -143,14 +145,14 @@ function leMapa() {
     return { o, lv, lt, nv, direto, marca: m !== '' ? String(m) : direto ? o[0][0].tipo === 'explorar' ? tx('Explorar') : String(o[0][0].custo ?? '') : '' };
   };
   // Espaço vazio e alcançável: vai direto. Com algo nele: abre a ficha, com o botão de ir em primeiro lugar.
-  const toca = p => { const e = J.mapa[p], { o, lt, nv } = de(p); if (o.length === 1 && !lt && (!e || (!e.local && !e.inimigos.length))) responde(o[0][1]); else if (e) abreEspaco(p, o); else if (nv) mostra(false, el('h2', {}, tx('Explorar aqui')), botaoIr(alc, nv.c)); };
-  return { alc, de, toca, espacos: [...new Set([...Object.keys(J.mapa), ...novos.keys(), ...ops.keys()])] };
+  const toca = p => { const e = J.mapa[p], { o, lt, nv } = de(p); if (!e && volk()?.pos === p) return mostra(false, ...painelVolkare()); if (o.length === 1 && !lt && volk()?.pos !== p && (!e || (!e.local && !e.inimigos.length))) responde(o[0][1]); else if (e) abreEspaco(p, o); else if (nv) mostra(false, el('h2', {}, tx('Explorar aqui')), botaoIr(alc, nv.c)); };
+  return { alc, de, toca, espacos: [...new Set([...Object.keys(J.mapa), ...novos.keys(), ...ops.keys(), ...virados(), ...(volk() ? [volk().pos] : [])])] };
 }
 // Para o 3D animar: como o mapa estava na última pintura e por onde cada herói passou desde então.
 let antes = null, rastro = {}; const parado = matchMedia('(prefers-reduced-motion: reduce)');
 /** Fichas invocadas que ainda ameaçam: ficam ao lado de quem as chamou. */
 const invocados = () => (P.C?.inimigos ?? []).filter(i => !i.derrotado).flatMap(i => i.ataques.filter(a => a.ficha && !a.bloqueado && !a.fora).map(a => ({ de: i.id, f: a.ficha })));
-const retrato = () => ({ invocados: invocados(), fonte: P.J.fonte.map(d => ({ ...d })), rolagens: P.rolagens?.length, tiles: { ...P.J.tiles }, herois: Object.fromEntries(P.J.herois.map((h, i) => [P.config.herois[i], h.pos])), mapa: Object.fromEntries(Object.entries(P.J.mapa).map(([p, h]) => [p, { escudo: !!h.escudo, ruina: h.ruina ? !!h.ruina.visivel : null, inimigos: h.inimigos.map(({ id, key, cor, visivel }) => ({ id, key, cor, visivel: !!visivel })) }])) });
+const retrato = () => ({ invocados: invocados(), fonte: P.J.fonte.map(d => ({ ...d })), rolagens: P.rolagens?.length, tiles: { ...P.J.tiles }, herois: Object.fromEntries([...P.J.herois.map((h, i) => [P.config.herois[i], h.pos]), ...(volk() ? [['volkare', volk().pos]] : [])]), mapa: Object.fromEntries(Object.entries(P.J.mapa).map(([p, h]) => [p, { escudo: !!h.escudo, ruina: h.ruina ? !!h.ruina.visivel : null, inimigos: h.inimigos.map(({ id, key, cor, visivel }) => ({ id, key, cor, visivel: !!visivel })) }])) });
 /** O que a tela precisa lembrar do combate para saber, depois da resposta, o que ela fez. */
 const cenaLuta = C => ({ C, fase: C.fase, feridas: C.feridas, l: C.inimigos.map(i => ({ i, morto: i.derrotado, at: i.ataques.map(a => [a.bloqueado, a.fora]) })) });
 /** Os lances de uma resposta: quem golpeou, bloqueou ou se feriu, para o 3D encenar. */
@@ -169,8 +171,9 @@ function joga(x) {
 }
 /** Entrega ao mapa 3D a mesma leitura, já com as cores. */
 function pinta3d() {
-  const J = P.J, marcas = new Map(); for (const p of lido.espacos) { const d = lido.de(p), novo = !J.mapa[p]; if (!novo && !d.direto && !d.lv && !d.lt) continue; const luta = !!d.lt && !d.lv, c = novo ? '#e8c35a' : luta ? '#ff5a4a' : '#5fb4ff'; marcas.set(p, { novo, luta, texto: d.marca, fundo: c, borda: d.direto && !luta && !novo ? '#e0a83a' : c, forte: d.direto }); }
-  const herois = J.herois.map((h, i) => { const juntos = J.herois.filter(o => o.pos === h.pos); return { p: h.pos, key: P.config.herois[i], cor: corH(i), eu: i === ON.eu, lado: juntos.indexOf(h) - (juntos.length - 1) / 2 }; });
+  const J = P.J, marcas = new Map(); for (const p of lido.espacos) { const d = lido.de(p), novo = !J.mapa[p]; if (novo && !d.direto && !d.nv) continue; if (!novo && !d.direto && !d.lv && !d.lt) continue; const luta = !!d.lt && !d.lv, c = novo ? '#e8c35a' : luta ? '#ff5a4a' : '#5fb4ff'; marcas.set(p, { novo, luta, texto: d.marca, fundo: c, borda: d.direto && !luta && !novo ? '#e0a83a' : c, forte: d.direto }); }
+  const herois = J.herois.filter(h => !h.fora).map(h => { const i = J.herois.indexOf(h), juntos = J.herois.filter(o => o.pos === h.pos); return { p: h.pos, key: P.config.herois[i], cor: corH(i), eu: i === ON.eu, lado: juntos.indexOf(h) - (juntos.length - 1) / 2 }; });
+  if (volk()) herois.push({ p: volk().pos, key: 'volkare', cor: FICHA.volkare, lado: herois.some(o => o.p === volk().pos) ? 1 : 0, ficha: { key: 'auto:volkare', cor: 'volkare', visivel: true }, texto: String(volk().exercito.length) });
   M3.pinta({ J, marcas, herois, antes: parado.matches ? null : antes, rastro, rolagens: P.rolagens, invocados: invocados(), luta: P.C ? P.C.inimigos.filter(i => !i.derrotado).map(i => i.id) : [], espera: M3.vista() ? 1200 : 5000, corH, corDono: h => corH(h.fichas?.length ? P.lider(h) : h.dono ?? 0) });
 }
 function enquadra(centra) { const de = em3d() && centra === true && M3.vista(), n = Object.keys(P.J.tiles).length; if (centra === 'tudo' || n !== tilesVistos) { tilesVistos = n; centraliza(); } else if (centra && !heroiVisivel()) [cam.x, cam.y] = px(EU().pos); aplica(); if (de && !parado.matches) M3.chegaDe(de); }
@@ -185,7 +188,8 @@ function desenhaMapa(centra) {
     defs.append(sv('clipPath', { id: 'tile' }, ...['0,0', ...vizinhos('0,0')].map(p => sv('polygon', { points: hexa(...px(p), R + .3) }))));
     for (const [ab, key] of Object.entries(J.tiles)) { const [x, y] = px(centro(...xy(ab))), im = sv('image', { x: -TILE_L / 2, y: -TILE_A / 2, width: TILE_L, height: TILE_A, preserveAspectRatio: 'none', 'clip-path': 'url(#tile)', transform: `translate(${x} ${y})` }); raiz.append(im); if (prontas.has(key)) im.setAttribute('href', prontas.get(key)); else fotoTile(key).then(u => im.setAttribute('href', u), () => {}); }
   }
-  const img = (g, key, a) => { const p = figura(key); if (p) urlImagem(p, 'p').then(u => g.append(sv('image', { href: u, ...a })), () => {}); };
+  const img = (g, key, a) => { const p = figura(key); if (p) { const i = sv('image', a); g.append(i); urlImagem(p, 'p').then(u => i.setAttribute('href', u), () => {}); } };
+  const fundos = new Map(Object.entries(J.virados ?? {}).flatMap(([ab, key]) => { const c = centro(...xy(ab)), f = key.includes('core') ? '#6b5426' : '#55662b'; return [c, ...vizinhos(c)].map(p => [p, f]); }));
   for (const p of lido.espacos) {
     const e = J.mapa[p], [x, y] = px(p), g = sv('g', { class: 'info' }), r = sv('g', { class: 'reto', 'data-x': x, 'data-y': y, 'pointer-events': 'none' });
     if (e) {
@@ -196,7 +200,7 @@ function desenhaMapa(centra) {
       if (e.ruina && !e.escudo) img(r, e.ruina.visivel ? e.ruina.key : 'verso:ruina', { x: x - 15, y: y - 17, width: 30, height: 24 });
       e.inimigos.forEach((f, i) => { const X = x - 13 + (i - (e.inimigos.length - 1) / 2) * 9, Y = y - 20; r.append(sv('circle', { cx: X + 13, cy: Y + 13, r: 13, fill: FICHA[f.cor], stroke: '#000' })); img(r, f.visivel ? f.key : `verso:${f.cor}`, { x: X, y: Y, width: 26, height: 26, 'clip-path': 'url(#bola)' }); });
       const t = sv('title'); t.textContent = P.nomeEspaco(p) + e.inimigos.map(f => `; ${f.visivel ? nm(f.key) : tx('inimigo oculto')}`).join(''); g.append(t);
-    } else g.append(sv('polygon', { class: 'novo', points: hexa(x, y, R - 1) }));
+    } else { if (fundos.has(p)) raiz.append(sv('polygon', { points: hexa(x, y), fill: fundos.get(p), 'pointer-events': 'none' })); g.append(sv('polygon', fundos.has(p) && !lido.de(p).nv ? { class: 'vazio', points: hexa(x, y) } : { class: 'novo', points: hexa(x, y, R - 1) })); }
     const { lv, lt, direto, marca } = lido.de(p);
     if (lv || lt) g.append(sv('polygon', { class: `sombra ${lv ? lv.passagem ? 'passa' : 'livre' : 'perigo'}`, points: hexa(x, y, R - 2) }));
     if (direto) { g.classList.add('alvo'); g.append(sv('polygon', { class: lt && !lv ? 'm perigo' : 'm', points: hexa(x, y, R - 3) })); }
@@ -204,9 +208,10 @@ function desenhaMapa(centra) {
     g.onclick = () => lido.toca(p); g.dataset.p = p; g.append(r); raiz.append(g);
   }
   for (const m of J.muros ?? []) { const [[x1, y1], [x2, y2]] = m.split('|').map(px), mx = (x1 + x2) / 2, my = (y1 + y2) / 2, d = Math.hypot(x2 - x1, y2 - y1), ux = -(y2 - y1) / d * R / 2, uy = (x2 - x1) / d * R / 2, l = { x1: mx - ux, y1: my - uy, x2: mx + ux, y2: my + uy, 'stroke-linecap': 'round', 'pointer-events': 'none' }; raiz.append(sv('line', { ...l, stroke: '#0b0c0f', 'stroke-width': 6.5 }), sv('line', { ...l, stroke: '#d8c9a6', 'stroke-width': 3.5, 'stroke-dasharray': '5 4.5' })); }
-  J.herois.map((h, i) => [h, i]).sort((a, b) => (a[1] === ON.eu) - (b[1] === ON.eu)).forEach(([h, i]) => { // o seu herói fica por cima; quem divide o espaço fica lado a lado
+  J.herois.map((h, i) => [h, i]).filter(([h]) => !h.fora).sort((a, b) => (a[1] === ON.eu) - (b[1] === ON.eu)).forEach(([h, i]) => { // o seu herói fica por cima; quem divide o espaço fica lado a lado
     const [x, y] = px(h.pos), juntos = J.herois.filter(o => o.pos === h.pos), dx = (juntos.indexOf(h) - (juntos.length - 1) / 2) * 15, g = sv('g', { class: 'reto heroi', 'data-x': x, 'data-y': y, 'pointer-events': 'none' }), t = sv('text', { x: x + dx, y: y + .5 }); t.textContent = h.nome[0];
     g.append(sv('circle', { cx: x + dx, cy: y - 3, r: 9, fill: corH(i), stroke: i === ON.eu ? '#fff' : '#000', 'stroke-width': 2.5 }), t); raiz.append(g); });
+  if (volk()) { const [x, y] = px(volk().pos), g = sv('g', { class: 'reto volk', 'data-x': x, 'data-y': y, 'pointer-events': 'none' }), t = sv('text', { class: 'c', x: x + 13, y: y + 14 }); t.textContent = volk().exercito.length; g.append(sv('circle', { cx: x, cy: y - 2, r: 16, fill: FICHA.volkare, stroke: '#fff', 'stroke-width': 1.5 })); img(g, 'auto:volkare', { x: x - 15, y: y - 17, width: 30, height: 30, 'clip-path': 'url(#bola)' }); g.append(sv('circle', { cx: x + 13, cy: y + 10, r: 7, fill: '#000c', stroke: '#fff' }), t); raiz.append(g); }
   raiz.append(...topo);
   troca($('#mapa'), s); enquadra(centra);
 }
@@ -251,14 +256,16 @@ const texto = (key, fora = () => false) => { const c = cartas.get(key); return [
 function mostra(largo, ...f) { const d = $('#dlg'); d.classList.toggle('largo', !!largo); troca(d, ...f, el('button', { class: 'fecha', onclick: () => d.close() }, tx('Fechar'))); if (!d.open) d.showModal(); d.scrollTop = 0; }
 function fichaInimigo(f, naLuta) {
   if (!f.visivel) return [el('h2', {}, tx('Inimigo oculto')), ampliavel(foto(`verso:${f.cor}`, 'm'), 'ficha'), el('p', {}, tx`Ficha ${{ green: tx('verde (Orc)'), red: tx('vermelha (Draconum)'), gray: tx('cinza (Keep)'), violet: tx('violeta (Mage tower)'), brown: tx('marrom (monstro)'), white: tx('branca (City)') }[f.cor]}. Você só sabe quem é quando ela for revelada.`)];
-  if (f.key.startsWith('local:')) return [el('h2', {}, naLuta?.nome ?? nm(f.key)), ampliavel(foto(f.key, 'm')), el('p', {}, tx('Se for bloqueada, você passa. Se não, recebe o dano como em combate.')), ...texto(f.key)];
+  if (f.key === 'auto:volkare') return painelVolkare(); if (f.key.startsWith('local:')) return [el('h2', {}, naLuta?.nome ?? nm(f.key)), ampliavel(foto(f.key, 'm')), el('p', {}, tx('Se for bloqueada, você passa. Se não, recebe o dano como em combate.')), ...texto(f.key)];
   const e = cartas.get(f.key).estrutura, posse = POSSES.find(x => x[0] === f.posse), sinal = n => n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '+0', hs = [...Object.keys(e.abilities ?? {}), ...(posse?.[5] ? ['psychic_attack'] : []), ...(e.resistances ?? []).map(r => `${r}_resistance`), ...new Set(e.attacks.map(a => a.summon ? 'summon' : a.element === 'physical' ? null : `${a.element}_attack`).filter(Boolean))];
   return [el('h2', {}, nm(f.key)), naLuta ? el('p', {}, tx`Neste combate: Armor ${naLuta.armor}${P.camadas(naLuta) ? tx(', fortificado') : ''}.`) : null, naLuta?.baixo && naLuta.armor !== naLuta.baixo ? el('p', {}, tx`Armor ${naLuta.baixo} se todos os ataques dele forem bloqueados.`) : null, posse ? el('p', {}, tx`Possuído: Armor ${sinal(posse[2])}, primeiro ataque ${sinal(posse[3])}, Fame ${sinal(posse[4])}${posse[5] ? tx`, e mais um Ataque Psíquico ${posse[5]}` : ''}.`) : null, posse ? ampliavel(foto(`posse:${f.posse}`, 'm'), 'ficha') : null, ampliavel(foto(f.key, 'm'), 'ficha'), ...texto(f.key), hs.length ? el('h2', {}, tx('O que cada símbolo faz')) : null, ...hs.filter(h => cartas.has(`habilidade:${h}`)).map(h => [el('h3', {}, nm(`habilidade:${h}`)), el('ul', {}, cartas.get(`habilidade:${h}`).modos.flatMap(m => m.frases).map(x => el('li', {}, frase(x))))])].flat();
 }
 function abreEspaco(p, ops) {
   const h = P.J.mapa[p], l = [], alc = previaMapa(), direto = ops.some(([o]) => o.tipo === 'mover'); if (alc) { const b = botaoIr(alc, p); if (b && (!direto || alc.livres.has(p) || alc.lutas.has(p))) { l.push(b); ops = ops.filter(([o]) => o.tipo !== 'mover' || (alc.livres.has(p) && alc.livres.get(p).de !== EU().pos)); } } for (const [o, i] of ops) l.push(el('button', { class: 'pri', onclick: () => responde(i) }, o.texto));
   const aqui = P.J.herois.filter(x => x.pos === p && x !== EU()); if (aqui.length) l.push(el('p', {}, tx`Aqui: ${aqui.map(x => `${x.nome} (${dono(P.J.herois.indexOf(x))})`).join(', ')}.`));
+  if (volk()?.pos === p) l.push(...painelVolkare());
   for (const f of h.inimigos) l.push(...fichaInimigo(f));
+  if (h.saqueada) l.push(el('p', {}, tx('Volkare já saqueou esta city: não dá para interagir nela.')));
   if (h.local) { const key = `local:${h.local}`; l.push(el('h2', {}, nm(key) + (h.escudo ? P.varios && h.local !== 'city' ? tx` (de ${P.J.herois[h.dono].nome})` : tx(' (conquistado)') : '')), h.fichas?.length ? el('p', {}, tx`Shields: ${P.J.herois.map((x, i) => [x.nome, h.fichas.filter(y => y === i).length]).filter(x => x[1]).map(x => x.join(' ')).join(', ')}.${h.escudo ? tx` Líder: ${P.J.herois[P.lider(h)].nome}.` : ''}`) : null, h.cores && ['crystal_mine', 'deep_mine'].includes(h.local) ? el('p', {}, tx`Cristal ${h.cores.map(c => COR_M[c]).join(tx(' ou '))}.`) : null, Object.keys(h.marcas ?? {}).length ? el('p', {}, tx`Conquistados: ${Object.entries(h.marcas).map(([n, i]) => `${['maze', 'labyrinth'].includes(h.local) ? tx`caminho de ${n}` : tx`andar ${n}`} (${P.J.herois[i].nome})`).join(', ')}.`) : null, peca(key) ? ampliavel(foto(key, 'm')) : null);
     if (h.local === 'city') { const c = `city:${h.cores[0]}`; if (P.J.cityFechada) l.push(el('p', {}, tx('Neste cenário ninguém entra na city.'))); else l.push(el('p', {}, tx`${nm(c)}, level ${h.level}.`), ampliavel(foto(c, 'm')), ...texto(c)); }
     if (h.ruina) l.push(...h.ruina.visivel ? [ampliavel(foto(h.ruina.key, 'm')), ...texto(h.ruina.key)] : [ampliavel(foto('verso:ruina', 'm')), el('p', {}, tx('O token ainda está virado para baixo.'))]);
@@ -274,9 +281,16 @@ function abreQuadro() {
   const prox = INI_LINHA.find(x => x > H.fame), rep = P.como(EU(), () => P.influenciaReputation()), nv = nvDe(EU()); mostra(true, el('h2', {}, tx('Fame e Reputation')), q,
     el('ul', {}, el('li', {}, tx`Fame ${H.fame}, Level ${nv.level}: Armor ${nv.armor}, Hand limit ${nv.hand_limit}, ${nv.command_tokens} Command token(s).`), prox && prox < 120 ? el('li', {}, tx`Faltam ${prox - H.fame} de Fame para o próximo Level.`) : null, el('li', {}, rep === null ? tx('Reputation no X: você não pode interagir.') : tx`Reputation na posição ${H.reputation > 0 ? '+' : ''}${H.reputation}: Influence ${rep > 0 ? '+' : ''}${rep} ao interagir.`)), P.varios ? el('p', {}, P.J.herois.map((h, i) => tx`${h.nome} (${dono(i)}): Fame ${h.fame}, Reputation ${h.reputation}`).join('. ') + '.') : null, ...texto('regra:progressao'));
 }
-function abreCenario() { const c = cartas.get(`cenario:${P.config.cenario}`); mostra(true, el('h2', {}, nm(c.key)), el('p', {}, tx`Sua partida: ${P.J.rounds} Rounds, você está no ${P.J.round}. Tiles ainda no baralho: ${P.J.baralhoTiles.length}.`), ...texto(c.key), P.config.extras?.length ? el('p', {}, tx`Expansões nesta partida: ${P.config.extras.map(x => NOME_PACOTE[x]()[0]).join(', ')}.`) : null, ...(P.varios ? P.J.coop ? texto('regra:cooperativo') : [] : texto('regra:solo')), P.varios ? el('p', {}, tx('Nesta versão não há combate entre jogadores: você pode passar pelo espaço de outro herói, mas não parar nele.')) : null, el('h3', {}, tx('Manual')), ...(c.paginas ?? []).map(pagina)); }
+function abreCenario() { const c = cartas.get(`cenario:${P.config.cenario}`); mostra(true, el('h2', {}, nm(c.key)), el('p', {}, tx`Sua partida: ${P.J.rounds} Rounds, você está no ${P.J.round}. Tiles ainda no baralho: ${P.J.baralhoTiles.length + Object.keys(P.J.virados ?? {}).length}.`), ...texto(c.key), ...(P.J.volk ? texto('auto:volkare') : []), P.config.extras?.length ? el('p', {}, tx`Expansões nesta partida: ${P.config.extras.map(x => NOME_PACOTE[x]()[0]).join(', ')}.`) : null, ...(P.varios ? P.J.coop ? texto('regra:cooperativo') : [] : texto('regra:solo')), P.varios ? el('p', {}, tx('Nesta versão não há combate entre jogadores: você pode passar pelo espaço de outro herói, mas não parar nele.')) : null, el('h3', {}, tx('Manual')), ...(c.paginas ?? []).map(pagina)); }
 
 // ---------- painéis ----------
+const NIVEIS_VOLK = [() => tx('Daring'), () => tx('Heroic'), () => tx('Legendary')], CORRIDAS_VOLK = [() => tx('Fair'), () => tx('Tight'), () => tx('Thrilling')], GLIFO = { E: '→', NE: '↗', NW: '↖', W: '←', SW: '↙', SE: '↘' }, COR_TROPA = tabela({ white: 'branca ×', gray: 'cinza ×', red: 'vermelha ×', green: 'verde ×' });
+/** Como está o Volkare: exército, baralho e a última carta. */
+function painelVolkare(curto) {
+  const V = P.J.volk, n = {}, u = V.descarte.at(-1); for (const f of V.exercito) n[f.cor] = (n[f.cor] ?? 0) + 1;
+  return [el(curto ? 'h3' : 'h2', {}, nm('auto:volkare')), curto ? null : ampliavel(foto('auto:volkare', 'm'), 'ficha'), el('p', { class: curto ? 'peq' : '' }, V.derrotado ? tx('Derrotado: o exército dele foi destruído.') : tx`Exército: ${V.exercito.length} tropas (${Object.entries(n).map(([c, x]) => `${COR_TROPA[c]}${x}`).join(', ')}). Baralho dele: ${V.deck.length} cartas${V.deck.length ? '' : tx(', em frenesi')}. ${u ? tx`Última carta: ${P.nm(u.key)}.` : ''}${V.virado ? tx(' Vai perder o próximo turno.') : ''}${V.saques ? tx(' Já saqueou a city.') : ''}${V.fechado ? tx(' O portal está fechado.') : ''}${V.tatica ? tx` Tactic: ${nm(V.tatica)}.` : ''}`),
+    curto && !V.derrotado ? el('button', { onclick: () => mostra(false, ...painelVolkare()) }, tx('Ver o exército e as regras dele')) : null, ...(curto ? [] : [el('p', {}, tx`No mapa desta tela, sem girar: verde ${GLIFO[SETAS[P.config.cenario].green]}, azul ${GLIFO[SETAS[P.config.cenario].blue]}, branca ${GLIFO[SETAS[P.config.cenario].white]}. A carta do cenário entra girada, por isso as direções escritas nela são outras.`), V.exercito.some(f => f.visivel) ? el('div', { class: 'tira' }, V.exercito.filter(f => f.visivel).map(f => el('figure', {}, foto(f.key), nm(f.key)))) : el('p', {}, tx('As tropas ficam viradas para baixo até a primeira luta.')), ...texto('auto:volkare')])];
+}
 const USO = tabela({ per_turn: 'Uma vez por turno', per_round: 'Uma vez por Round', interactive: 'Uma vez por Round, com efeito para todos', permanent: 'Sempre vale' });
 /** Nome da parte: nas Spells, cada metade tem o seu. */
 const tituloDe = (key, m, i) => { const n = cartas.get(key).estrutura.modes?.[i]?.name; return frase(m.titulo.replace(/: .*/, '')) + (n ? `: ${nome(`${key}#${i}`, n)}` : ''); };
@@ -299,7 +313,7 @@ function barra(nome, r) {
 }
 function cartaoInimigo(i, pv) {
   const al = (pv?.alvos ?? []).filter(x => x.id === i.id), ok = al.some(x => x.defeated || (x.blocked && x.total)), ops = P.pedido && minhaVez() ? P.pedido.opcoes.map((o, n) => [o, n]).filter(([o]) => o.alvos?.includes(i.id)) : [];
-  return el('div', { class: `ini${i.derrotado ? ' morto' : ''}${ok ? ' pronto' : ''}`, role: 'button', tabindex: 0, onclick: () => mostra(false, ...ops.map(([o, n]) => el('button', { class: 'pri', onclick: () => responde(n) }, o.texto)), ...fichaInimigo({ key: i.key, visivel: true, posse: i.f?.posse }, i)) }, foto(i.key), el('b', {}, i.nome), i.f?.posse ? el('div', { class: 'posse' }, foto(`posse:${i.f.posse}`), tx('possuído')) : null, i.armadilha ? null : el('div', {}, i.derrotado ? tx('derrotado') : tx`Armor ${i.armor}${P.camadas(i) ? tx(' · fortificado') : ''}`),
+  return el('div', { class: `ini${i.derrotado ? ' morto' : ''}${ok ? ' pronto' : ''}`, role: 'button', tabindex: 0, onclick: () => mostra(false, ...ops.map(([o, n]) => el('button', { class: 'pri', onclick: () => responde(n) }, o.texto)), ...fichaInimigo({ key: i.key, visivel: true, posse: i.f?.posse }, i)) }, foto(i.key), el('b', {}, i.nome), i.f?.posse ? el('div', { class: 'posse' }, foto(`posse:${i.f.posse}`), tx('possuído')) : null, i.armadilha ? null : i.chefe && !i.derrotado ? el('div', {}, tx('não pode ser alvo')) : el('div', {}, i.derrotado ? tx('derrotado') : tx`Armor ${i.armor}${P.camadas(i) ? tx(' · fortificado') : ''}`),
     i.derrotado || i.armadilha || !(i.hab.length + i.res.length) ? null : el('div', { class: 'peq' }, [...i.res.map(x => `${x}_resistance`), ...i.hab].map(x => nm(`habilidade:${x}`)).join(', ')),
     i.derrotado ? null : i.ataques.map(a => { const b = pv?.tipo === 'bloqueio' && al.find(x => x.ataque === a); return el('div', {}, a.invoca ? tx('vai invocar') : `${a.nome ? a.nome + ': ' : ''}${golpe('melee', a.element, a.value)}${a.bloqueado ? tx(' ✓ bloqueado') : a.fora ? tx(' (resolvido)') : ''}`, b ? barra(tx('Block'), b) : null, b && !b.blocked ? el('small', {}, tx`Se passar: até ${b.wounds} Wound${b.wounds > 1 ? 's' : ''}${b.hab.includes('poison') ? tx(' e mais no descarte') : ''}`) : null); }),
     pv?.tipo === 'ataque' && al.length ? barra(P.C.fase === 'ranged' ? tx('Ranged/Siege') : tx('Attack'), al[0]) : null);
@@ -322,8 +336,8 @@ function pinta(centra) {
   const tira = (t, l) => [el('h3', {}, t), l.length ? el('div', { class: 'tira' }, l) : el('p', { class: 'peq' }, tx('Nada.'))];
   const outro = (h, i) => h === H ? null : [el('h3', {}, `${h.nome} (${dono(i)})`), el('p', { class: 'peq' }, tx`Fame ${h.fame} · Rep. ${h.reputation} · Level ${nvDe(h).level} · ${h.mao.length} cartas na mão · Deck ${h.deck.length}${h.ordemVirada ? tx(' · perde o próximo turno') : ''} · Cristais `, bolas(lista(h.cristais))), h.units.length + h.skills.length + !!h.tatica ? el('div', { class: 'tira' }, h.units.map(u => { const f = mini(u.key); f.append(el('div', { class: 'peq' }, (u.gasta ? tx('Spent') : tx('Ready')) + (u.feridas ? tx`, ${u.feridas} Wound` : ''))); return f; }), h.skills.map(x => mini(x.key)), (h.faccao ?? []).map(mini), h.tatica ? mini(h.tatica.key) : null) : null].flat();
   troca($('#mesa>div'), P.varios ? el('p', { class: 'peq' }, tx`Ordem do Round: ${J.ordem.map(i => J.herois[i].nome).join(', ')}.`) : null, ...J.herois.flatMap(outro), ...tira(tx`Suas Units (${H.units.length} de ${P.como(EU(), () => P.comandos())})`, H.units.map(u => { const f = mini(u.key); f.append(el('div', { class: 'peq' }, [u.gasta ? tx('Spent') : tx('Ready'), u.feridas ? tx`${u.feridas} Wound` : '', u.banner ? P.nome(u.banner) : '', u.comando ? P.nome(u.comando) : '', u.marca ? tx`mana ${COR_M[u.marca]}` : ''].filter(Boolean).join(', '))); return f; })), ...tira(tx('Suas Skills'), H.skills.map(s => { const f = mini(s.key); const t = [s.virada || s.usada ? tx('usada') : '', s.cor ? COR_M[s.cor] : '', s.guardadas?.length ? tx`Guarda: ${s.guardadas.map(x => nm(x.key)).join(', ')}` : ''].filter(Boolean).join(' · '); if (t) f.append(el('div', { class: 'peq' }, t)); return f; })), ...(H.faccao?.length ? tira(tx('Suas fichas de facção'), H.faccao.map(mini)) : []), ...tira(tx('Tactic'), H.tatica ? [mini(H.tatica.key)] : []),
-    ...tira(tx('Oferta de Units'), J.ofertaUnits.map(mini)), ...tira(tx('Oferta de Advanced Actions'), J.ofertaAcoes.map(mini)), ...tira(tx('Oferta de Spells'), J.ofertaSpells.map(mini)), ...tira(tx('Skills da oferta comum'), J.skillsComuns.map(mini)),
-    D ? el('h3', {}, tx('Dummy')) : null, D && el('p', { class: 'peq' }, tx`${D.heroi}: ${D.deck.length} cartas no Deed deck. Cristais `, bolas(lista(D.cristais)), D.tatica ? tx` Tactic: ${nm(D.tatica)}.` : ''), el('p', { class: 'peq' }, tx`Tiles no baralho: ${J.baralhoTiles.length}. Descarte: ${H.descarte.length} cartas.`));
+    ...(J.volk ? painelVolkare(true) : []), ...tira(tx('Oferta de Units'), J.ofertaUnits.map((x, i) => { const f = mini(x), n = J.volk?.vagas.indexOf(x) ?? -1; if (n >= 0 && J.ofertaUnits.indexOf(x) === i) f.append(el('div', { class: 'peq' }, tx('cai para Volkare com '), bolas([J.volk.marcas[n]]))); return f; })), ...tira(tx('Oferta de Advanced Actions'), J.ofertaAcoes.map(mini)), ...tira(tx('Oferta de Spells'), J.ofertaSpells.map(mini)), ...tira(tx('Skills da oferta comum'), J.skillsComuns.map(mini)),
+    D ? el('h3', {}, tx('Dummy')) : null, D && el('p', { class: 'peq' }, tx`${D.heroi}: ${D.deck.length} cartas no Deed deck. Cristais `, bolas(lista(D.cristais)), D.tatica ? tx` Tactic: ${nm(D.tatica)}.` : ''), el('p', { class: 'peq' }, tx`Tiles no baralho: ${J.baralhoTiles.length + Object.keys(J.virados ?? {}).length}. Descarte: ${H.descarte.length} cartas.`));
   troca($('#diario ol'), ...P.log.slice(-80).reverse().map(x => el('li', {}, x)));
 }
 const podeVoltar = () => ON.d.estado === 'jogando' && P.podeDesfazer(ON.eu);
@@ -340,7 +354,7 @@ function abreEscolha(o, i) { const d = $('#dlg'), pt = textoCompleto(o.carta); d
 function fim() {
   const F = P.fim, tab = l => el('table', { class: 'pts' }, l.map(([a, b]) => el('tr', {}, el('td', {}, a), el('td', {}, String(b)))));
   $('#pergunta').textContent = F.placar ? tx`Fim da partida. ${F.vencedores.length > 1 ? tx('Vitória dividida') : tx('Venceu')}: ${F.vencedores.map(dono).join(tx(' e '))}` : F.vitoria ? tx`Objetivo cumprido! ${F.total} pontos` : tx`Fim da partida: ${F.total} pontos`;
-  troca($('#ops'), ...(F.placar ? F.placar.flatMap(x => [el('h3', {}, `${x.nome} (${dono(x.heroi)}): ${x.total}`), tab(x.pontos)]) : [tab(F.pontos)]), el('button', { class: 'pri', onclick: sai }, tx('Voltar às partidas')));
+  troca($('#ops'), F.motivo ? el('p', {}, tx`Vocês perderam: ${F.motivo}.`) : null, ...(F.placar ? F.placar.flatMap(x => [el('h3', {}, `${x.nome} (${dono(x.heroi)}): ${x.total}`), tab(x.pontos)]) : [tab(F.pontos)]), el('button', { class: 'pri', onclick: sai }, tx('Voltar às partidas')));
 }
 function menu() {
   const d = $('#dlg'); d.classList.remove('largo'); troca(d, el('h2', {}, tx('Partida')), botoesIdioma(), el('p', { class: 'peq' }, tx`${ON.d.jogadores.map((j, i) => `${nomeDe(j.login)}: ${P.J.herois[i].nome}`).join(' · ')}. Fica guardada online: dá para continuar em outro aparelho com o mesmo login.`), el('button', { onclick() { d.close(); sai(); } }, tx('Voltar às partidas')),
@@ -349,9 +363,9 @@ function menu() {
 async function sai() { await envia(); if (temPend() && !confirm(tx('As últimas jogadas ainda não foram enviadas. Elas ficam guardadas neste aparelho. Sair mesmo assim?'))) return; ON = null; document.title = tx('Jogo'); history.replaceState(null, '', location.pathname); $('#vJogo').hidden = true; await lobby(); }
 
 // ---------- lobby ----------
-const MODOS = { solo: [() => tx('Solo'), 'solo', ['first_reconnaissance', 'solo_conquest']], coop: [() => tx('Cooperativo'), 'coop', ['full_cooperation', 'blitz_cooperation']], disputa: [() => tx('Competitivo'), 'competitive', ['first_reconnaissance', 'full_conquest', 'blitz_conquest']] };
+const MODOS = { solo: [() => tx('Solo'), 'solo', ['first_reconnaissance', 'solo_conquest', 'volkares_return', 'volkares_quest']], coop: [() => tx('Cooperativo'), 'coop', ['full_cooperation', 'blitz_cooperation', 'volkares_return', 'volkares_quest']], disputa: [() => tx('Competitivo'), 'competitive', ['first_reconnaissance', 'full_conquest', 'blitz_conquest']] };
 let emLobby = false, shaDados = null; const guardados = new Map();
-const jogosDe = (c, m) => cartas.get(`cenario:${c}`).estrutura.games.filter(g => g.mode === m);
+const jogosDe = (c, m, v) => cartas.get(`cenario:${c}`).estrutura.games.filter(g => g.mode === m && (g.version === 'blitz') === (v === 'blitz' && c === 'volkares_return')), ehVolk = c => c.startsWith('volkares_');
 const faz = (b, f) => async () => { b().disabled = true; try { await f(); } catch (e) { b().disabled = false; aviso(tx(e.message)); } };
 const ha = ts => { const m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m < 1 ? tx('agora') : m < 60 ? tx`há ${m} min` : m < 1440 ? tx`há ${Math.round(m / 60)} h` : tx`há ${Math.round(m / 1440)} d`; };
 const escolheHeroi = (atual, livres, muda) => el('div', { class: 'herois' }, livres.map(h => el('button', { class: h === atual ? 'on' : '', 'aria-pressed': String(h === atual), onclick: () => muda(h) }, foto(`heroi:${h}`), nm(`heroi:${h}`))));
@@ -371,22 +385,29 @@ async function lobby(quieto) {
 /** Pacotes de peças que entram em qualquer cenário: nome e o que trazem. */
 const NOME_PACOTE = { cartas: () => [tx('Cartas novas'), tx('Ações Avançadas, Artefatos e Feitiços')], units: () => [tx('Units novas'), tx('Thugs, Magic Familiars, Heroes, Delphana Masters e outras')], inimigos: () => [tx('Inimigos novos'), tx('fichas da Lost Legion em todas as pilhas')], tiles: () => [tx('Tiles novos'), tx('muralhas, Maze, Labyrinth, Refugee Camp e Deep Mine')], tezla: () => [tx('Shades of Tezla'), tx('inimigos de facção e as fichas de recompensa deles')], dragao: () => [tx('Apocalypse Dragon'), tx('Oasis, Ziggurat e Pyramid, com armadilhas e inimigos possuídos')] };
 function nova() {
-  emLobby = false; const v = $('#vInicio'), f = { modo: 'solo', cenario: 'first_reconnaissance', n: 1, heroi: 'goldyx', extras: (JSON.parse(localStorage.getItem('mk_jogo_extras') || '[]')).filter(x => PACOTES.includes(x)) }; const muda = x => { Object.assign(f, x); const [, m, cs] = MODOS[f.modo]; if (!cs.includes(f.cenario)) f.cenario = cs[0]; const ns = jogosDe(f.cenario, m).map(g => g.players); if (!ns.includes(f.n)) f.n = ns[0]; pintaNova(ns); };
+  emLobby = false; const v = $('#vInicio'), f = { modo: 'solo', cenario: 'first_reconnaissance', n: 1, heroi: 'goldyx', versao: 'epic', combate: 0, corrida: 0, extras: (JSON.parse(localStorage.getItem('mk_jogo_extras') || '[]')).filter(x => PACOTES.includes(x)) }; const muda = x => { Object.assign(f, x); const [, m, cs] = MODOS[f.modo]; if (!cs.includes(f.cenario)) f.cenario = cs[0]; const ns = jogosDe(f.cenario, m, f.versao).map(g => g.players); if (!ns.includes(f.n)) f.n = ns[0]; pintaNova(ns); };
   const op = (on, clica, ...t) => el('button', { class: on ? 'on' : '', 'aria-pressed': String(on), onclick: clica }, ...t);
   function pintaNova(ns) {
-    const [, m, cs] = MODOS[f.modo], g = jogosDe(f.cenario, m).find(g => g.players === f.n);
+    const [, m, cs] = MODOS[f.modo], g = jogosDe(f.cenario, m, f.versao).find(g => g.players === f.n);
     troca(v, el('h1', {}, tx('Nova partida')), el('div', { class: 'lado' }, Object.entries(MODOS).map(([k, [t]]) => op(k === f.modo, () => muda({ modo: k }), t()))), el('h3', {}, tx('Cenário')), ...cs.map(c => op(c === f.cenario, () => muda({ cenario: c }), nm(`cenario:${c}`), el('div', { class: 'peq' }, frase(`${cartas.get(`cenario:${c}`).estrutura.purpose}.`)))),
       ns.length > 1 ? [el('h3', {}, tx('Jogadores')), el('div', { class: 'lado' }, ns.map(n => op(n === f.n, () => muda({ n }), String(n))))] : null, el('p', { class: 'peq' }, tx`${g.rounds} Rounds${g.city_levels.length ? tx`. Cities de level ${g.city_levels.join(', ')}` : ''}.${f.n > 1 ? tx(' Sem combate entre jogadores nesta versão.') : ''}`),
+      ehVolk(f.cenario) ? opcoesVolk(f, op, muda) : null,
       el('h3', {}, tx('Expansões')), el('p', { class: 'peq' }, tx('Escolha o que entra nesta partida. Tudo se mistura com o jogo base, em qualquer cenário.')), el('div', { class: 'lado' }, op(f.extras.length === PACOTES.length, () => muda({ extras: [...PACOTES] }), tx('Tudo')), op(!f.extras.length, () => muda({ extras: [] }), tx('Só o jogo base'))),
       el('div', { class: 'pacotes' }, PACOTES.map(x => { const [n, d] = NOME_PACOTE[x](), on = f.extras.includes(x), b = op(on, () => muda({ extras: PACOTES.filter(y => (y === x) !== f.extras.includes(y)) }), `${on ? '✓ ' : ''}${n}`, el('div', { class: 'peq' }, d)); b.dataset.pacote = x; return b; })),
       el('h3', {}, tx('Seu herói')), escolheHeroi(f.heroi, HEROIS, h => muda({ heroi: h })), el('button', { class: 'pri', id: 'criar', onclick: faz(() => $('#criar'), () => criaPartida(f)) }, f.n > 1 ? tx('Criar e esperar jogadores') : tx('Começar')), el('button', { onclick: () => lobby() }, tx('Voltar')));
   }
   muda({});
 }
+/** Versão e dificuldade dos cenários do Volkare, com os números das tabelas deles. */
+function opcoesVolk(f, op, muda) {
+  const t = cartas.get(`cenario:${f.cenario}`).estrutura.tables.slice(f.versao === 'blitz' && f.cenario === 'volkares_return' ? 2 : 0), fila = (nomes, k, txt) => el('div', { class: 'lado' }, nomes.map((n, i) => { const b = op(f[k] === i, () => muda({ [k]: i }), n(), el('div', { class: 'peq' }, txt(i))); b.dataset[k] = i; return b; }));
+  return [f.cenario === 'volkares_return' ? [el('h3', {}, tx('Versão')), el('div', { class: 'lado' }, op(f.versao === 'epic', () => muda({ versao: 'epic' }), tx('Épica')), op(f.versao === 'blitz', () => muda({ versao: 'blitz' }), tx('Blitz')))] : null,
+    el('h3', {}, tx('Força de Volkare')), fila(NIVEIS_VOLK, 'combate', i => tx`Volkare level ${t[0].rows[i][4 + f.n]}, city ${t[0].rows[i][f.n]}`), el('h3', {}, tx('Pressa de Volkare')), fila(CORRIDAS_VOLK, 'corrida', i => tx`${t[1].rows[i][1]} Wounds no baralho dele`), el('p', { class: 'peq' }, tx('Quanto menos Wounds, mais rápido ele anda. Este cenário sempre usa os tiles da Lost Legion.'))].flat();
+}
 /** Quem começa só se sabe depois de montar a partida. */
 async function prepara(d) { O.inicia(d); const p = new (await motorDe(d.config.v))(await dadosDe(d.dados), d.config, d.respostas), a = P; P = p; resumo(d); P = a; return d; }
 async function criaPartida(f, config = {}, respostas = []) {
-  const d = { v: 1, id: O.novoId(), por: S.login, criada: Date.now(), ts: Date.now(), modo: f.modo, vagas: f.n, estado: 'aberta', dados: shaDados, config: { cenario: f.cenario, semente: crypto.getRandomValues(new Uint32Array(1))[0], v: REGRAS, ...(f.extras?.length ? { extras: f.extras } : {}), ...config }, jogadores: [{ login: S.login, heroi: f.heroi }], respostas, vez: null };
+  const d = { v: 1, id: O.novoId(), por: S.login, criada: Date.now(), ts: Date.now(), modo: f.modo, vagas: f.n, estado: 'aberta', dados: shaDados, config: { cenario: f.cenario, semente: crypto.getRandomValues(new Uint32Array(1))[0], v: REGRAS, ...(f.extras?.length ? { extras: f.extras } : {}), ...(ehVolk(f.cenario) ? { combate: f.combate ?? 0, corrida: f.corrida ?? 0, ...(f.versao === 'blitz' && f.cenario === 'volkares_return' ? { versao: 'blitz' } : {}) } : {}), ...config }, jogadores: [{ login: S.login, heroi: f.heroi }], respostas, vez: null };
   if (f.extras) localStorage.setItem('mk_jogo_extras', JSON.stringify(f.extras)); if (f.n === 1) await prepara(d); await O.cria(d); if (f.n === 1) await abre(d.id); else { await lobby(); abreConvite(d); } return d.id;
 }
 function abreConvite(d) {

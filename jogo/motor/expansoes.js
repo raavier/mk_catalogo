@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=16';
-import { danoTotal } from './contas.js?v=16';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=16';
-import { nome, tx } from '../idioma.js?v=16';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=17';
+import { danoTotal } from './contas.js?v=17';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=17';
+import { nome, tx } from '../idioma.js?v=17';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
@@ -284,7 +284,7 @@ export const METODOS = {
   // ---------- mapa ----------
   muro(a, b) { return this.J.muros.includes([a, b].sort().join('|')); },
   custoExplora() { return Math.max(0, 2 - this.T.explorarMenos - +this.H.skills.some(s => s.key === 'feral_allies')); },
-  lugaresLivres(raio) { const J = this.J, extra = !J.baralhoTiles.length, prox = J.baralhoTiles[0] ?? J.reserva[0]; return prox ? this.lugares(this.def(prox).back, extra ? 3 : 2).filter(([a, b]) => { const c = centro(a, b); return [c, ...vizinhos(c)].some(p => distancia(p, this.H.pos) <= raio); }) : []; },
+  lugaresLivres(raio) { if (this.J.virados) return Object.keys(this.J.virados).map(xy).filter(([a, b]) => { const c = centro(a, b); return [c, ...vizinhos(c)].some(p => distancia(p, this.H.pos) <= raio); }); const J = this.J, extra = !J.baralhoTiles.length, prox = J.baralhoTiles[0] ?? J.reserva[0]; return prox ? this.lugares(this.def(prox).back, extra ? 3 : 2).filter(([a, b]) => { const c = centro(a, b); return [c, ...vizinhos(c)].some(p => distancia(p, this.H.pos) <= raio); }) : []; },
   marcaTile(t, q, r) { for (const [a, b] of t.walls ?? []) { const p = s => { const [x, y] = s === 'C' ? [0, 0] : DIR[s]; return k(q + x, r + y); }; this.J.muros.push([p(a), p(b)].sort().join('|')); } },
   *aoAndar() {
     for (const x of [...this.T.aoMover]) { const l = this.H.mao.filter(y => y.key !== 'wound'); if (!l.length) return; const y = (yield* this.escolhe(tx`${this.nome(x.c.carta)}: descartar uma carta por 1 cristal da cor dela?`, [{ texto: tx('Não'), v: null }, ...l.map(y => ({ texto: this.nome(y), carta: y.key, v: y }))])).v; if (!y) continue;

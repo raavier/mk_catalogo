@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=16';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=16';
+import * as T from './vendor/three.js?v=17';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=17';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 const VER = 'm3d1_', cor = c => new T.Color(c);
@@ -192,9 +192,10 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
     if (nova) { E.saida = new Map([...meioDe].map(([c, m]) => [c, { x: m.x, z: m.z, resto: m.resto }])); E.fichas = new Map(fichasEm); fichasEm.clear(); }
     for (const g of [...fixos.children]) { g.rotation.x = g.position.y = 0; g.scale.setScalar(1); if (g.userData.avesso) { g.remove(g.userData.avesso); delete g.userData.avesso; } if (J.tiles[g.userData.ab] !== g.userData.key) { g.userData.topo.dispose(); fixos.remove(g); } }
     for (const [ab, key] of Object.entries(J.tiles)) if (!fixos.children.some(g => g.userData.ab === ab)) fixos.add(tile(ab, key, J));
+    for (const [ab, key] of Object.entries(J.virados ?? {})) { const m = avesso(key), g = new T.Group(), [x, z] = pos(centro(...xy(ab))); m.castShadow = false; g.add(m); g.rotation.x = Math.PI; g.position.set(x, .01, z); vivos.add(g); }
     // 1. os heróis andam
     let fim = 0; const andam = E.herois.map(h => {
-      const [x, z] = pos(h.p), fimH = [x + h.lado * .7 - (J.mapa[h.p].inimigos.length && J.mapa[h.p].local !== 'city' ? .4 : 0), z + (J.mapa[h.p].local === 'city' ? .62 : .12)], era = A?.herois[h.key]; if (!era) return { h, l: [fimH] };
+      const [x, z] = pos(h.p), fimH = [x + h.lado * .7 - (J.mapa[h.p]?.inimigos.length && J.mapa[h.p].local !== 'city' ? .4 : 0), z + (J.mapa[h.p]?.local === 'city' ? .62 : .12)], era = A?.herois[h.key]; if (!era) return { h, l: [fimH] };
       const s = E.saida.get(h.key), ini = s ? [s.x, s.z] : [pos(era)[0], pos(era)[1] + .12], meio = (E.rastro?.[h.key] ?? []).slice(0, -1).map(p => [pos(p)[0], pos(p)[1] + .12]), l = [ini, ...s?.resto ?? [], ...meio, fimH].filter((a, i, t) => !i || Math.hypot(a[0] - t[i - 1][0], a[1] - t[i - 1][1]) > .02);
       const ajeita = era === h.p && !meio.length; if (l.length > 1 && !ajeita) fim = Math.max(fim, Math.min(2400, 380 * (l.length - 1))); return { h, l, ajeita };
     });
@@ -234,8 +235,8 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
     for (const [p, m] of E.marcas) { const [x, z] = pos(p), y = m.novo ? .02 : ALTO + .02; if (m.fundo) marca(x, z, y, m.fundo, m.novo ? .12 : .34, m.borda, m.forte ? .13 : .07); if (m.texto) escreve(m.texto, x, m.novo ? .2 : ALTO + .12, z + (m.novo ? 0 : .52), m.luta ? '#b3261ee6' : '#000c', m.novo ? .5 : .42); }
     if (pousou) cena1(0, pousou, v => { avisos.visible = v === 1; });
     for (const { h, l, ajeita } of andam) {
-      const [X, Z] = l.at(-1), g = modelo(h.key), disco = (c, r, a, y, cor) => { const m = new T.Mesh(uma(c, () => new T.CylinderGeometry(r, r, a, 40)), liso(cor)); m.position.set(X, ALTO + y, Z); vivos.add(m); return m; }, corpo = g ? mini(g, comFoto(`heroi:${h.key}`, h.cor, urlDe(h.key), { roughness: .6 }), .5, X, Z) : sombra(new T.Mesh(uma('peao', () => new T.ConeGeometry(.3, .9, 20)), liso(h.cor)));
-      const base = g ? ALTO : ALTO + .45, bases = [disco('anel', .57, .03, .015, h.cor), h.eu ? disco('anelEu', .63, .02, .01, '#fff') : null].filter(Boolean); corpo.position.set(X, base, Z); if (g) emPe.push(corpo); vivos.add(corpo); corpos.set(h.key, { o: corpo, x: ajeita ? l[0][0] : X, y: base, z: ajeita ? l[0][1] : Z }); const m = { x: X, z: Z, resto: [] }; meioDe.set(h.key, m); if (l.length < 2) continue;
+      const [X, Z] = l.at(-1), g = h.ficha ? null : modelo(h.key), disco = (c, r, a, y, cor) => { const m = new T.Mesh(uma(c, () => new T.CylinderGeometry(r, r, a, 40)), liso(cor)); m.position.set(X, ALTO + y, Z); vivos.add(m); return m; }, corpo = h.ficha ? inimigo(h.ficha, h.p, X, Z) : g ? mini(g, comFoto(`heroi:${h.key}`, h.cor, urlDe(h.key), { roughness: .6 }), .5, X, Z) : sombra(new T.Mesh(uma('peao', () => new T.ConeGeometry(.3, .9, 20)), liso(h.cor)));
+      if (h.ficha) corpo.scale.setScalar(1.35); const base = g || h.ficha ? ALTO : ALTO + .45, bases = [disco('anel', .57, .03, .015, h.cor), h.eu ? disco('anelEu', .63, .02, .01, '#fff') : null].filter(Boolean); corpo.position.set(X, base, Z); if (g) emPe.push(corpo); vivos.add(corpo); corpos.set(h.key, { o: corpo, x: ajeita ? l[0][0] : X, y: base, z: ajeita ? l[0][1] : Z }); const m = { x: X, z: Z, resto: [] }; meioDe.set(h.key, m); if (l.length < 2) continue;
       const passos = l.length - 1; cena1(ajeita ? acerta : 0, Math.min(2400, 380 * passos), v => {
         const u = v * passos, i = Math.min(passos - 1, Math.floor(u)), e = suave(u - i), [a, b] = [l[i], l[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]); m.x = mistura(a[0], b[0], e); m.z = mistura(a[1], b[1], e); m.resto = v < 1 ? l.slice(i + 1, -1) : [];
         corpo.position.set(m.x, base + Math.min(1.3, .28 * d) * Math.sin(Math.PI * e), m.z); for (const o of bases) { o.position.x = m.x; o.position.z = m.z; }

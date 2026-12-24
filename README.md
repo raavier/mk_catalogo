@@ -21,7 +21,17 @@ Em Nova partida, a pessoa escolhe quais pacotes entram (`config.extras`): `carta
 - `NOVOS` traz os efeitos que só as expansões usam e `METODOS`, as regras delas; os dois entram em `Partida` no fim de `partida.js`. Sem pacote e com herói do jogo base, a partida corre igual à versão 9 das regras.
 - First Reconnaissance usa os tiles em ordem de número. Com `tiles` ou `dragao`, eles são embaralhados, senão os novos nunca apareceriam.
 - Muralhas ficam em `J.muros` (`"espaço|espaço"`); caminhos e andares conquistados, em `h.marcas`.
-- Ainda não entram: Volkare, facções com líder, e os cenários próprios de cada expansão.
+- Ainda não entram: o acampamento de Volkare no lugar de uma city, facções com líder, e os cenários de Shades of Tezla e do Apocalypse Dragon.
+
+### General Volkare (`jogo/motor/volkare.js`)
+
+Dois cenários, solo ou cooperativo até 4: Volkare's Return (versões epic e blitz) e Volkare's Quest. Ao criar a partida escolhe-se a força (Combat level) e a pressa (Race level); ficam em `config.combate`, `config.corrida` e `config.versao`.
+
+- `J.volk` guarda tudo dele: posição, exército, baralho, dado, vagas marcadas da oferta de Units, saques.
+- `turnoVolkare` é o turno; `volkareAtaca`, `assaltaVolkare`, `conjuntoVolkare` e `volkareNaCity` são as lutas.
+- A carta do cenário fica girada 60° ao lado do mapa: `SETAS` já traz as direções no mapa.
+- Estes cenários sempre incluem os tiles da Lost Legion, porque com 4 jogadores o jogo base não tem tiles suficientes.
+- Não há figura dele nos modelos: no 3D aparece a ficha grande, em pé.
 
 ## Voltar jogadas e prévias
 
