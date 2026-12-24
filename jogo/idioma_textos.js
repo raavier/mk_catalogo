@@ -1,6 +1,8 @@
 // Textos da tela e do motor: 'como está no código': ['português, com as palavras do manual', 'inglês'].
 // O teste testes/idioma.test.js acusa texto sem tradução.
 export const TEXTOS = {
+  'chega': ['chega', 'reach'],
+  'explora': ['explora', 'explore'],
   '. Cities de level {0}': ['. Cidades de nível {0}', '. City levels: {0}'],
   ' (conquistado)': [' (conquistado)', ' (conquered)'],
   ' (de {0})': [' (de {0})', ' ({0}\'s)'],

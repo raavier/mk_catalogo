@@ -1,6 +1,6 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=14';
-import { idioma, tabela, tx } from '../idioma.js?v=14';
+import { distancia, vizinhos } from './mapa.js?v=15';
+import { idioma, tabela, tx } from '../idioma.js?v=15';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 const CORES = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR = tabela(CORES);
@@ -76,12 +76,12 @@ export const FEITOS = {
       d.cor = yield* this.escolheCor(tx('Vire o dado para qual cor?'), e.colors); d.usado = 'fixo'; this.H.manas[d.cor] += e.tokens_per_die;
     }
   },
-  *reroll_source() { for (const d of this.J.fonte) if (!d.usado) d.cor = this.rolaDado(); this.trava(); },
+  *reroll_source() { for (const d of this.J.fonte) if (!d.usado) this.rola(d); this.trava(); },
   *reroll_source_dice(e) {
     for (let n = 0; n < e.max; n++) {
       let l = this.J.fonte.filter(d => !d.usado && !d.rolado); if (e.gold_first && l.some(d => d.cor === 'gold')) l = l.filter(d => d.cor === 'gold');
       const d = (yield* this.escolhe(tx('Rolar de novo um dado da Source?'), [...l.map(d => ({ texto: tx`Dado ${COR_M[d.cor]}`, v: d })), { texto: tx('Nenhum'), v: null }])).v;
-      if (!d) break; d.cor = this.rolaDado(); d.rolado = true; this.trava();
+      if (!d) break; this.rola(d); d.rolado = true; this.trava();
     }
     for (const d of this.J.fonte) delete d.rolado;
   },

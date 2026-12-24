@@ -1,8 +1,8 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=14';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=14';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=14';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=14';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=15';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=15';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=15';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=15';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1 };
@@ -19,7 +19,7 @@ export class Partida {
     this.C_ = new Map(dados.cartas.map(c => [c.key, c])); this.reinicia(respostas);
   }
   reinicia(respostas) {
-    this.respostas = []; this.passos = []; this.C = this.T = this.H = null; this.limite = 0; this.motivo = null; this.log = []; this.fim = null; this.pedido = undefined; this.s = this.config.semente >>> 0; this.ids = 0;
+    this.respostas = []; this.passos = []; this.C = this.T = this.H = null; this.limite = 0; this.motivo = null; this.log = []; this.fim = null; this.pedido = undefined; this.s = this.config.semente >>> 0; this.ids = 0; this.nDado = 0; this.rolagens = [];
     this.gen = this.jogo(); this.avanca(); for (const r of respostas) this.responder(r);
   }
   avanca(v) { const r = this.gen.next(v); this.pedido = r.done ? null : r.value; }
@@ -48,7 +48,11 @@ export class Partida {
   // ---------- utilidades ----------
   sorteia(n) { this.s = (this.s + 0x6D2B79F5) >>> 0; let t = this.s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) % n; }
   embaralha(l) { for (let i = l.length - 1; i > 0; i--) { const j = this.sorteia(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return l; }
-  rolaDado() { return ['red', 'blue', 'white', 'green', 'gold', 'black'][this.sorteia(6)]; }
+  /** Rola um dado de mana. Os que não são da Source ficam em `rolagens`, só para a tela mostrar. */
+  rolaDado(avulso = true) { const c = ['red', 'blue', 'white', 'green', 'gold', 'black'][this.sorteia(6)]; if (avulso) this.rolagens.push(c); return c; }
+  /** Dado novo da Source. `id` e `n` (quantas vezes foi rolado de novo) só servem para a tela. */
+  dadoNovo() { return { cor: this.rolaDado(false), usado: false, id: ++this.nDado, n: 0 }; }
+  rola(d) { d.cor = this.rolaDado(false); d.n++; }
   def(key) { return key === 'wound' ? { name: tx('Wound'), type: 'wound', color: [], modes: [] } : this.C_.get(key).estrutura; }
   nome(x) { return this.nm(x.key); }
   /** Nome no idioma da tela; `i`, a parte da carta que tem nome próprio (as duas metades de uma Spell). */
@@ -453,7 +457,7 @@ export class Partida {
   }
   *bloqueia() {
     const C = this.C, T = this.T; C.fase = 'block'; T.bloqueio = [];
-    for (const i of this.vivos()) for (const a of i.ataques) if (a.invoca && !a.fora) { const f = this.ficha(a.invoca), d = this.def(f.key), x = d.attacks[0]; this.trava(); this.diz(tx`${i.nome} invocou ${this.nm(f.key)}`); this.devolve(f); Object.assign(a, { invoca: null, eraInvocado: true, nome: this.nm(f.key), value: x.value, element: x.element, hab: Object.keys(d.abilities ?? {}) }); }
+    for (const i of this.vivos()) for (const a of i.ataques) if (a.invoca && !a.fora) { const f = this.ficha(a.invoca), d = this.def(f.key), x = d.attacks[0]; this.trava(); this.diz(tx`${i.nome} invocou ${this.nm(f.key)}`); this.devolve(f); Object.assign(a, { invoca: null, eraInvocado: true, ficha: { key: f.key, cor: a.invoca }, nome: this.nm(f.key), value: x.value, element: x.element, hab: Object.keys(d.abilities ?? {}) }); }
     while (this.ataquesAbertos().length) {
       const ops = [];
       for (const o of this.ataquesAbertos()) {
@@ -644,7 +648,7 @@ export class Partida {
       if (e.optional && !(yield* this.escolhe(tx`${c.carta ? this.nome(c.carta) : tx('Efeito')}: usar o efeito de fim de turno?`, [{ texto: tx('Sim'), v: 1 }, { texto: tx('Não'), v: 0 }])).v) continue; yield* this.fazer(e.cost ?? [], c); yield* this.fazer(e.effects, c);
     }
     for (const { e, c } of T.depois) { const n = this.valor(e.amount, c); if (e.do === 'gain_fame') this.fama(n); else this.reputacao(n); }
-    for (const d of J.fonte) { if (d.usado === true) { d.cor = this.rolaDado(); this.trava(tx('dados foram rolados')); } d.usado = false; } if (H.dadoGuardado?.usado) { this.trava(tx('dados foram rolados')); J.fonte.push({ cor: this.rolaDado(), usado: false }); H.dadoGuardado = null; }
+    for (const d of J.fonte) { if (d.usado === true) { this.rola(d); this.trava(tx('dados foram rolados')); } d.usado = false; } if (H.dadoGuardado?.usado) { this.trava(tx('dados foram rolados')); J.fonte.push(this.dadoNovo()); H.dadoGuardado = null; }
     if (!this.seguro(H.pos)) while (!this.seguro(H.pos) && T.caminho.length) { H.pos = T.caminho.pop(); yield* this.ferir(1); this.diz(tx('Forced Withdrawal')); }
     for (const x in H.manas) H.manas[x] = 0; H.descarte.push(...H.jogo.splice(0));
     const h = J.mapa[H.pos]; if (h.local === 'crystal_mine') { const c = yield* this.escolheCor(tx('Mina: qual cristal?'), h.cores); if (H.cristais[c] < 3) H.cristais[c]++; }
@@ -724,7 +728,7 @@ export class Partida {
         for (const u of H.units) if (u.banner && (yield* this.escolhe(tx`${this.nome(u.banner)} continua em ${this.nomeUnit(u)}?`, [{ texto: tx('Sim'), v: 1 }, { texto: tx('Não: volta para o baralho'), v: 0 }])).v === 0) { H.deck.push(u.banner); u.banner = null; } this.embaralha(H.deck);
       }
     }
-    for (const H of J.herois) H.dadoTomado = H.dadoGuardado = null; J.fonte = Array.from({ length: J.nDados }, () => ({ cor: this.rolaDado(), usado: false })); for (;;) { const r = J.fonte.filter(d => !BASICAS.includes(d.cor)); if (r.length * 2 <= J.fonte.length) break; for (const d of r) d.cor = this.rolaDado(); }
+    for (const H of J.herois) H.dadoTomado = H.dadoGuardado = null; J.fonte = Array.from({ length: J.nDados }, () => this.dadoNovo()); for (;;) { const r = J.fonte.filter(d => !BASICAS.includes(d.cor)); if (r.length * 2 <= J.fonte.length) break; for (const d of r) this.rola(d); }
     // No começo do Round o Hand limit também conta keep e city vizinhos; o solo antigo (sem config.v) ficou como era.
     this.renovaUnits(); for (const H of J.herois) { this.H = H; const extra = this.config.v ? this.T : null; this.compra(extra ? (this.T = this.novoTurno(), this.limiteMao()) : this.nv.hand_limit); H.tatica = null; }
     yield* this.escolheTactics();

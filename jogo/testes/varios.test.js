@@ -1,6 +1,6 @@
 // Regras que só existem com mais de um jogador.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { vizinhos } from '../motor/mapa.js?v=14'; import { dados } from './dados.js';
+import { Partida } from '../motor/partida.js'; import { vizinhos } from '../motor/mapa.js?v=15'; import { dados } from './dados.js';
 const GLADE = '3,-2', VILA = '4,-2';
 const textos = p => p.pedido.opcoes.map(o => o.texto), tem = (p, re) => textos(p).some(t => re.test(t));
 function faz(p, ...res) { for (const re of res) { const i = textos(p).findIndex(t => re.test(t)); assert.ok(i >= 0, `não achei ${re} em: ${p.pedido.texto} → ${textos(p).join(' | ')}`); p.responder(i); } return p; }

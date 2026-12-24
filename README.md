@@ -31,6 +31,10 @@ O motor não sabe de animação. A tela guarda em `antes` um retrato do mapa na 
 
 Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas você já viu. Ao abrir, o jogo é refeito até ali e o resto é jogado por cima, para mostrar o que os outros fizeram.
 
+**Dados de mana.** Ficam numa cena à parte, em pixels da tela, desenhada por cima do mapa: a Fonte no canto e, no meio, os dados que alguém rolou fora dela. No motor, `id` e `n` de cada dado da Fonte e a lista `rolagens` existem só para a tela saber o que rolou; não entram em regra nenhuma.
+
+**Combate.** `joga()` compara o combate antes e depois de cada resposta e anota lances (`inicio`, `golpe`, `bloqueio`, `dano`, `ferida`) em `rastro.lances`; `planeja()` dá a hora de cada um e `encena()` mexe nas peças. Valem também para as jogadas dos outros. `invocados()` diz quais fichas invocadas ficam ao lado de quem as chamou.
+
 ## Imagens que não são cartas inteiras
 
 `figura(chave)`, em `jogo/jogo.js`, resolve três casos: a carta ou ficha comum, `verso:<cor>` (verso das fichas de inimigo e das ruínas, na tabela `VERSO`) e as Skills, que não têm imagem própria e são recortadas da folha do herói (tabela `ICONE`: folha, x, y). Ao incluir um herói novo, acrescente as Skills dele em `ICONE`; sem isso, aparece a folha inteira.

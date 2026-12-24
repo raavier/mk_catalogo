@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=14';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=14';
+import * as T from './vendor/three.js?v=15';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=15';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 const VER = 'm3d1_', cor = c => new T.Color(c);
@@ -22,7 +22,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   const sol = new T.DirectionalLight('#fff', 2.4), ceu = new T.HemisphereLight('#fff', '#554c40', 1.5); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .02; cena.add(sol, sol.target, ceu);
   const mesa = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshStandardMaterial({ color: '#1c1f26', roughness: 1 })); mesa.rotation.x = -Math.PI / 2; mesa.receiveShadow = true; cena.add(mesa);
   const fixos = new T.Group(), vivos = new T.Group(), avisos = new T.Group(); cena.add(fixos, vivos, avisos);
-  let pedido = 0, atual = null, cam = null; const pede = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; const anda = passo(); R.render(cena, olho); if (anda) pede(); }); };
+  let pedido = 0, atual = null, cam = null; const pede = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; const anda = passo(); R.render(cena, olho); desenhaDados(); if (anda) pede(); }); };
 
   // ---------- filme ----------
   // Cada pintura compara o antes com o depois e monta cenas { de, dura, f }: f(0) mostra o antes, f(1) o depois.
@@ -49,6 +49,92 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   const liso = (c, op) => uma(`liso:${c}`, () => new T.MeshStandardMaterial({ color: c, roughness: .6, ...op }));
   const modelo = nome => uma(`malha:${nome}`, () => { const e = { g: null }; e.p = conta(malha(nome)).then(g => { e.g = g; if (atual) pinta(atual); }).catch(x => { console.error(x); guarda.delete(`malha:${nome}`); }); return e; }).g;
   const urlDe = nome => async () => URL.createObjectURL(await blobDe(`${VER}${nome}.webp`));
+
+  // ---------- dados de mana ----------
+  // Ficam numa cena à parte, em pixels da tela, por cima do mapa: os da Source no canto e, no meio, os que alguém acabou de rolar.
+  const cenaD = new T.Scene(), olhoD = new T.PerspectiveCamera(10, 1, 1, 9), solD = new T.DirectionalLight('#fff', 2.2); solD.position.set(-1, 2, 3); cenaD.add(solD, new T.HemisphereLight('#fff', '#777', 1.8));
+  const MANA = { red: '#d5483b', blue: '#3f86dc', white: '#f0f0ea', green: '#45a552', gold: '#e8bd35', black: '#16161c' }, FACES = Object.keys(MANA), LADO = 24, PASSO = 32; let mao = null; // onde está a bandeja, para o toque não passar por ela
+  /** Um desenho simples em cada face, para não depender só da cor. */
+  const face = c => uma(`face:${c}`, () => {
+    const e = document.createElement('canvas'), x = e.getContext('2d'); e.width = e.height = 128; x.fillStyle = MANA[c]; x.fillRect(0, 0, 128, 128); x.fillStyle = x.strokeStyle = { white: '#8b8f9c', gold: '#7a5a08', black: '#b9b9d0' }[c] ?? '#fff'; x.lineWidth = 9; x.lineCap = 'round'; x.translate(64, 64); x.beginPath();
+    if (c === 'red') { x.moveTo(0, -40); x.bezierCurveTo(8, -14, 32, -4, 27, 18); x.bezierCurveTo(24, 40, -24, 40, -27, 18); x.bezierCurveTo(-29, 2, -14, -4, -12, -18); x.bezierCurveTo(-6, -14, -2, -22, 0, -40); x.fill(); }
+    if (c === 'blue') { for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.moveTo(0, 0); x.lineTo(0, -38); x.moveTo(-10, -32); x.lineTo(0, -22); x.lineTo(10, -32); } x.stroke(); }
+    if (c === 'green') { x.moveTo(-28, 30); x.bezierCurveTo(-40, -22, 4, -40, 34, -34); x.bezierCurveTo(38, 4, 18, 36, -28, 30); x.fill(); x.beginPath(); x.strokeStyle = MANA.green; x.lineWidth = 6; x.moveTo(-34, 36); x.lineTo(16, -16); x.stroke(); }
+    if (c === 'white') { for (let i = 0; i < 8; i++) { const r = i % 2 ? 12 : 40, a = i * Math.PI / 4; x.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } x.fill(); }
+    if (c === 'gold') { x.arc(0, 0, 18, 0, 7); x.fill(); x.beginPath(); for (let i = 0; i < 8; i++) { x.rotate(Math.PI / 4); x.moveTo(0, -28); x.lineTo(0, -40); } x.stroke(); }
+    if (c === 'black') { x.arc(0, 0, 34, .7, 5.6); x.bezierCurveTo(-6, -24, -6, 18, 26, 22); x.fill(); }
+    const t = new T.CanvasTexture(e); t.colorSpace = T.SRGBColorSpace; return t;
+  });
+  const EIXOS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(n => { const u = n[1] ? [0, 0, -n[1]] : [0, 1, 0]; return { n, u, r: [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]] }; });
+  /** Cubo de lado 1 com cantos redondos: cada face é uma grade puxada para a borda arredondada. */
+  const cubo = () => uma('cubo', () => {
+    const P = [], N = [], U = [], I = [], g = new T.BufferGeometry(), n = 10, raio = .13, dentro = .5 - raio;
+    EIXOS.forEach((f, c) => { const b = P.length / 3; g.addGroup(I.length, n * n * 6, c); for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const a = i / n - .5, d = j / n - .5, p = [0, 1, 2].map(e => f.n[e] * .5 + f.r[e] * a + f.u[e] * d), q = p.map(v => Math.max(-dentro, Math.min(dentro, v))), v = p.map((x, e) => x - q[e]), h = Math.hypot(...v); P.push(...q.map((x, e) => x + v[e] / h * raio)); N.push(...v.map(x => x / h)); U.push(a + .5, d + .5); }
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = b + i * (n + 1) + j, d = a + n + 1; I.push(a, d, d + 1, a, d + 1, a + 1); } });
+    g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); return g;
+  });
+  const materiais = gasto => uma(`dado:${gasto}`, () => FACES.map(c => new T.MeshStandardMaterial({ map: face(c), color: gasto ? '#858585' : '#fff', roughness: .35 })));
+  /** Giro que deixa a face da cor para cima. */
+  const giroDe = c => uma(`giro:${c}`, () => { const { n, u, r } = EIXOS[FACES.indexOf(c)], g = new T.Group(); g.quaternion.setFromRotationMatrix(g.matrix.clone().set(...r, 0, ...n, 0, ...u.map(x => -x), 0, 0, 0, 0, 1)); return g.quaternion.clone(); });
+  function dado(c, lado, x, y, gasto) {
+    const fora = new T.Group(), m = new T.Mesh(cubo(), materiais(!!gasto)); fora.rotation.x = 1.27; fora.scale.setScalar(lado); fora.position.set(x, y, 0); m.quaternion.copy(giroDe(c)); fora.add(m); fora.userData = { m, x, y, lado, c }; cenaD.add(fora); mesaD.push(fora); return fora;
+  }
+  let mesaD = []; const giroX = new T.Group().quaternion.clone(), eixo = new T.Vector3();
+  /** O dado rola de `era` até a cor certa, quicando; `vx` é de onde ele vem, em pixels. */
+  function rola(g, i, era, v, vx, alto) {
+    const { m, x, y, c } = g.userData, e = 1 - (1 - v) ** 3; m.quaternion.slerpQuaternions(giroDe(era ?? c), giroDe(c), Math.min(1, e * 1.4)); eixo.set(1, .35 + .2 * (i % 3), i % 2 ? .6 : -.6).normalize(); m.quaternion.premultiply(giroX.setFromAxisAngle(eixo, (1 - e) * Math.PI * (4 + i % 3)));
+    g.position.set(x + vx * (1 - e), y + alto * Math.abs(Math.cos(Math.PI * 2.5 * v)) * (1 - v) ** 1.5, 30 * (1 - v));
+  }
+  const fundoD = (w, h) => uma(`bandeja:${w}`, () => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w * 2; c.height = h * 2; x.fillStyle = '#0c0d11c0'; x.strokeStyle = '#ffffff30'; x.lineWidth = 2; x.beginPath(); x.roundRect(2, 2, w * 2 - 4, h * 2 - 4, 22); x.fill(); x.stroke(); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); });
+  /** Monta a bandeja e os dados rolados; `de` é quando os do meio entram. Os que mudaram rolam. */
+  function pintaDados(E, de) {
+    for (const g of mesaD) cenaD.remove(g); mesaD = []; mao = null; const l = E.J.fonte, A = E.antes, w = alvo.clientWidth, h = alvo.clientHeight; if (!w) return; if (l.length) {
+      const W = l.length * PASSO + 12, H = 42, x0 = 8 - w / 2, y0 = h / 2 - 8 - H / 2, b = new T.Mesh(uma('chapa', () => new T.PlaneGeometry(1, 1)), fundoD(W, H)); b.scale.set(W, H, 1); b.position.set(x0 + W / 2, y0, -60); cenaD.add(b); mesaD.push(b); mao = { w: W + 8, h: H + 8 };
+      l.forEach((d, i) => {
+        const x = x0 + 6 + PASSO * (i + .5), a = A?.fonte?.find(o => o.id === d.id), g = dado(d.cor, d.usado ? LADO * .74 : LADO, x, y0, d.usado); if (!A?.fonte) return; const rolou = !a || d.n > a.n;
+        if (rolou) cena1(90 * i, 1000, v => { rola(g, i, a?.cor, v, a ? 0 : -90, 7); g.scale.setScalar(g.userData.lado * (1 + .3 * Math.sin(Math.PI * v))); }); else if (a.cor !== d.cor) cena1(0, 500, v => g.userData.m.quaternion.slerpQuaternions(giroDe(a.cor), giroDe(d.cor), suave(v))); else if (!!a.usado !== !!d.usado) cena1(0, 420, v => { const e = suave(v); g.scale.setScalar(mistura(a.usado ? LADO * .74 : LADO, g.userData.lado, e)); g.position.y = y0 + 14 * Math.sin(Math.PI * e); });
+      }); }
+    const novos = A?.rolagens === undefined ? [] : (E.rolagens ?? []).slice(A.rolagens).slice(-6), L = Math.min(58, (w - 40) / Math.max(1, novos.length) / 1.35);
+    novos.forEach((c, i) => { const g = dado(c, L, (i - (novos.length - 1) / 2) * L * 1.35, h * .1, false); g.visible = false; cena1(de + 130 * i, 2300, v => { g.visible = v > 0 && v < 1; rola(g, i, null, Math.min(1, v / .48), w * .7, 90); g.scale.setScalar(L * (v > .88 ? Math.max(.01, 1 - (v - .88) / .12) : 1)); }); });
+  }
+  function desenhaDados() {
+    if (!mesaD.length) return; const w = alvo.clientWidth, h = alvo.clientHeight, d = 2600; if (!w || !h) return; olhoD.fov = Math.atan(h / 2 / d) * 360 / Math.PI; olhoD.aspect = w / h; olhoD.near = d - 400; olhoD.far = d + 400; olhoD.position.set(0, 0, d); olhoD.updateProjectionMatrix();
+    R.autoClear = false; R.clearDepth(); R.render(cenaD, olhoD); R.autoClear = true;
+  }
+
+  // ---------- combate ----------
+  const ELEM = { physical: '#ffe9b0', fire: '#ff7a2e', ice: '#8fdcff', cold_fire: '#b98cff' };
+  /** Figuras de luz que sempre olham para a câmera. */
+  const brilho = tipo => uma(`brilho:${tipo}`, () => {
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 128; x.translate(64, 64); x.fillStyle = x.strokeStyle = '#fff';
+    if (tipo === 'bola') { const g = x.createRadialGradient(0, 0, 0, 0, 0, 62); g.addColorStop(0, '#fff'); g.addColorStop(.35, '#ffffffd0'); g.addColorStop(1, '#fff0'); x.fillStyle = g; x.fillRect(-64, -64, 128, 128); }
+    if (tipo === 'estouro') { x.beginPath(); for (let i = 0; i < 20; i++) { const r = i % 2 ? 22 : i % 4 ? 46 : 62, a = i * Math.PI / 10; x.lineTo(Math.sin(a) * r, Math.cos(a) * r); } x.fill(); }
+    if (tipo === 'escudo') { x.beginPath(); x.moveTo(0, -56); x.quadraticCurveTo(24, -42, 46, -42); x.bezierCurveTo(48, 10, 30, 42, 0, 58); x.bezierCurveTo(-30, 42, -48, 10, -46, -42); x.quadraticCurveTo(-24, -42, 0, -56); x.globalAlpha = .55; x.fill(); x.globalAlpha = 1; x.lineWidth = 7; x.stroke(); }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  });
+  function luzinha(tipo, c, n) { const m = uma(`fx:${tipo}:${n}`, () => new T.SpriteMaterial({ map: brilho(tipo), depthTest: false, depthWrite: false, transparent: true })); m.color.set(c); const s = new T.Sprite(m); s.renderOrder = 12; s.visible = false; vivos.add(s); return s; }
+  /** Dá a hora de cada lance. `cai` diz quando cada derrotado leva o golpe. */
+  function planeja(lances, de) { const cai = new Map(), l = []; let t = de; for (const e of (lances ?? []).slice(-8)) { const bate = e.t === 'golpe' ? { melee: 320, ranged: 460, siege: 720 }[e.kind] : 300; l.push({ ...e, de: t, bate: t + bate }); if (e.t === 'golpe') for (const a of e.alvos) cai.set(a.id, t + bate); t += bate + { golpe: 420, bloqueio: 460, dano: 520, ferida: 300, inicio: 140 }[e.t]; } return { l, cai, fim: t }; }
+  function encena(l, fichas, corpos) {
+    let n = 0; const vaivem = v => v < .42 ? suave(v / .42) : v < .55 ? 1 : 1 - suave((v - .55) / .45);
+    const investe = (o, x, z, X, Z, de, dura, quanto) => cena1(de, dura, v => { if (v <= 0) return; const e = v < 1 ? vaivem(v) * Math.min(quanto, 1.5 / Math.max(.1, Math.hypot(X - x, Z - z))) : 0; o.position.x = mistura(x, X, e); o.position.z = mistura(z, Z, e); });
+    const estoura = (x, z, c, de, tam = 1.5) => { const s = luzinha('estouro', c, n++); s.position.set(x, ALTO + .55, z); cena1(de, 380, v => { s.visible = v > 0 && v < 1; s.scale.setScalar(Math.max(.01, tam * (1 - (1 - v) ** 3))); s.material.opacity = 1 - v * v; }); };
+    for (const e of l) {
+      const h = corpos.get(e.h), alvos = e.alvos.map(a => fichas.get(a.id)).filter(Boolean); if (!h) continue; const [hx, hz] = [h.x, h.z], c = ELEM[e.el] ?? ELEM.physical;
+      if (e.t === 'inicio') for (const a of alvos) cena1(e.de, 420, v => { if (v > 0) a.g.position.y = ALTO + .4 * Math.sin(Math.PI * v); });
+      if (e.t === 'golpe' && alvos.length) {
+        if (e.kind === 'melee') { const X = alvos.reduce((s, a) => s + a.x, 0) / alvos.length, Z = alvos.reduce((s, a) => s + a.z, 0) / alvos.length; investe(h.o, hx, hz, X, Z, e.de, 760, .62); cena1(e.de, 760, v => { if (v > 0) h.o.position.y = h.y + .35 * Math.sin(Math.PI * v); }); }
+        else for (const a of alvos) { const s = luzinha('bola', c, n++), alto = e.kind === 'siege' ? 2.4 : .35, tam = e.kind === 'siege' ? .85 : .55; cena1(e.de, e.bate - e.de, v => { s.visible = v > 0 && v < 1; s.position.set(mistura(hx, a.x, v), ALTO + .6 + alto * Math.sin(Math.PI * v), mistura(hz, a.z, v)); s.scale.setScalar(tam); }); }
+        for (const a of alvos) estoura(a.x, a.z, c, e.bate, e.kind === 'siege' ? 2.1 : 1.5);
+      }
+      const a = alvos[0]; if ((e.t === 'bloqueio' || e.t === 'dano') && a) investe(a.g, a.x, a.z, hx, hz, e.de, 700, .6);
+      if (e.t === 'bloqueio') { const s = luzinha('escudo', c, n++), k = a ? .3 : 0; s.position.set(mistura(hx, a?.x ?? hx, k), ALTO + .75, mistura(hz, a?.z ?? hz, k)); cena1(e.bate - 160, 760, v => { s.visible = v > 0 && v < 1; s.scale.setScalar(Math.max(.01, 1.15 * quica(Math.min(1, v / .35)))); s.material.opacity = v > .6 ? 1 - (v - .6) / .4 : 1; }); }
+      if (e.t === 'dano' || e.t === 'ferida') {
+        cena1(e.bate, 460, v => { if (v > 0) h.o.position.x = hx + .14 * Math.sin(v * 22) * (1 - v); }); if (e.n || e.t === 'dano') estoura(hx, hz, e.n ? '#ff4a3d' : '#c9ccd4', e.bate, e.n ? 1.6 : 1);
+        if (e.texto) { const m = etiqueta(e.texto, '#b3261ef0'), s = new T.Sprite(m.m); s.renderOrder = 13; s.scale.set(.5 * m.r, .5, 1); vivos.add(s); cena1(e.bate, 1500, v => { s.visible = v > 0 && v < 1; s.position.set(hx, ALTO + 1.2 + .7 * suave(Math.min(1, v * 1.5)), hz); }); }
+      }
+    }
+  }
 
   // ---------- tiles ----------
   const FLOR = [[0, 0], ...Object.values(DIR)], geoTile = (() => {
@@ -99,7 +185,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   function bandeira(c, x, z) { const m = new T.Mesh(uma('mastro', () => new T.CylinderGeometry(.025, .025, .85, 8)), liso('#d8cfbd')), b = new T.Mesh(uma('pano', () => new T.PlaneGeometry(.42, .27)), liso(c, { side: T.DoubleSide })), g = new T.Group(); m.position.y = .42; b.position.set(.22, .7, 0); g.add(m, b); g.position.set(x, ALTO, z); emPe.push(g); vivos.add(sombra(g)); return g; }
 
   const meioDe = new Map(), fichasEm = new Map(); // onde cada herói aparece agora e onde cada ficha ficou na última pintura
-  const vagaFicha = (p, i, n, J, comHeroi) => { const [x, z] = pos(p), alto = J.mapa[p].local === 'city' ? .62 : 0; return [x + (n > 1 ? (i - (n - 1) / 2) * Math.min(.5, 1.3 / n) : 0), z + (alto || (comHeroi ? -.35 : 0)) + i * .07]; };
+  const vagaFicha = (p, i, n, J, comHeroi) => { const [x, z] = pos(p), alto = J.mapa[p].local === 'city' ? .62 : 0; return [x + (comHeroi && !alto ? .4 : 0) + (n > 1 ? (i - (n - 1) / 2) * Math.min(.5, 1.3 / n) : 0), z + (alto || (comHeroi ? -.3 : 0)) + i * .07]; };
   /** `E.antes` é o retrato da pintura anterior e `E.rastro`, por herói, os espaços por onde ele passou desde então. Sem `antes`, nada se mexe. */
   function pinta(E) {
     const nova = E !== atual, J = E.J, A = E.antes; atual = E; vivos.clear(); avisos.clear(); avisos.visible = true; emPe.length = 0; filme = [];
@@ -108,13 +194,13 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
     for (const [ab, key] of Object.entries(J.tiles)) if (!fixos.children.some(g => g.userData.ab === ab)) fixos.add(tile(ab, key, J));
     // 1. os heróis andam
     let fim = 0; const andam = E.herois.map(h => {
-      const [x, z] = pos(h.p), fimH = [x + h.lado * .7, z + (J.mapa[h.p].local === 'city' ? .62 : .12)], era = A?.herois[h.key]; if (!era) return { h, l: [fimH] };
+      const [x, z] = pos(h.p), fimH = [x + h.lado * .7 - (J.mapa[h.p].inimigos.length && J.mapa[h.p].local !== 'city' ? .4 : 0), z + (J.mapa[h.p].local === 'city' ? .62 : .12)], era = A?.herois[h.key]; if (!era) return { h, l: [fimH] };
       const s = E.saida.get(h.key), ini = s ? [s.x, s.z] : [pos(era)[0], pos(era)[1] + .12], meio = (E.rastro?.[h.key] ?? []).slice(0, -1).map(p => [pos(p)[0], pos(p)[1] + .12]), l = [ini, ...s?.resto ?? [], ...meio, fimH].filter((a, i, t) => !i || Math.hypot(a[0] - t[i - 1][0], a[1] - t[i - 1][1]) > .02);
-      if (l.length > 1) fim = Math.max(fim, Math.min(2400, 380 * (l.length - 1))); return { h, l };
+      const ajeita = era === h.p && !meio.length; if (l.length > 1 && !ajeita) fim = Math.max(fim, Math.min(2400, 380 * (l.length - 1))); return { h, l, ajeita };
     });
     // 2. os tiles novos viram
     const chega = new Map(); let n = 0; if (A) for (const g of fixos.children) if (!A.tiles[g.userData.ab]) { const f = viraTile(g, fim + 260 * n++), c = xy(centro(...xy(g.userData.ab))); for (const [q, r] of FLOR) chega.set(k(c[0] + q, c[1] + r), f); }
-    const pousou = Math.max(fim, ...chega.values()); let virou = pousou, caiu = 0; n = 0;
+    const pousou = Math.max(fim, ...chega.values()); let virou = pousou, caiu = 0; n = 0; const fichas = new Map(), corpos = new Map();
     // 3. o que está nos espaços: vira ao ser revelado, cai ao ser derrotado
     for (const [p, h] of Object.entries(J.mapa)) {
       const [x, z] = pos(p), a = A?.mapa[p], novo = chega.get(p);
@@ -125,26 +211,31 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
       }
       const comHeroi = E.herois.some(o => o.p === p), livres = (a?.inimigos ?? []).map((f, i) => ({ ...f, i }));
       h.inimigos.forEach((f, i) => {
-        const [X, Z] = vagaFicha(p, i, h.inimigos.length, J, comHeroi), q = livres.findIndex(o => o.key === f.key), o = q < 0 ? null : livres.splice(q, 1)[0], vira = !!o && !o.visivel && f.visivel, g = inimigo(f, p, X, Z, vira), v0 = o && E.fichas.get(`${p}:${o.i}`); fichasEm.set(`${p}:${i}`, [X, Z]);
+        const [X, Z] = vagaFicha(p, i, h.inimigos.length, J, comHeroi), q = livres.findIndex(o => o.id === f.id && o.key === f.key), o = q < 0 ? null : livres.splice(q, 1)[0], vira = !!o && !o.visivel && f.visivel, g = inimigo(f, p, X, Z, vira), v0 = o && E.fichas.get(`${p}:${o.i}`); fichasEm.set(`${p}:${i}`, [X, Z]); fichas.set(f.id, { g, x: X, z: Z });
         if (v0 && Math.hypot(v0[0] - X, v0[1] - Z) > .02) cena1(0, 300, v => { g.position.x = mistura(v0[0], X, suave(v)); g.position.z = mistura(v0[1], Z, suave(v)); });
         if (vira) virou = Math.max(virou, viraFicha(g, pousou + 140 * n++)); else if (A && !o) surge(g, novo ?? pousou);
       });
       for (const o of livres) caiu = Math.max(caiu, 1), E.caem = [...(E.caem ?? []).filter(c => c.id !== `${p}:${o.i}`), { id: `${p}:${o.i}`, o, p, em: E.fichas.get(`${p}:${o.i}`) ?? vagaFicha(p, o.i, a.inimigos.length, J, false) }];
       if (h.escudo) { const b = bandeira(E.corDono(h), x + .5, z - .45); if (a && !a.escudo) (E.hasteia ??= new Set()).add(p); b.userData.de = p; }
     }
-    n = 0; for (const { o, em } of E.caem ?? []) caiu = Math.max(caiu, derruba(inimigo(o, undefined, ...em), virou + 120 * n++)); // caídos não respondem ao toque
+    // 4. o combate: cada lance na sua hora; quem perde só cai depois de levar o golpe
+    const luta = planeja(A ? E.rastro?.lances : null, virou); n = 0;
+    for (const { o, em } of E.caem ?? []) { const g = inimigo(o, undefined, ...em); fichas.set(o.id, { g, x: em[0], z: em[1] }); caiu = Math.max(caiu, derruba(g, (luta.cai.get(o.id) ?? luta.fim + 120 * n++) + 60)); } // caídos não respondem ao toque
+    for (const id of E.luta ?? []) { const f = fichas.get(id); if (!f) continue; const m = new T.Mesh(uma('emLuta', () => new T.CylinderGeometry(.46, .46, .02, 36)), luz('#ff4a3d', .85)); m.position.y = .02; f.g.add(m); }
+    for (const { de, f } of E.invocados ?? []) { const i = fichas.get(de); if (!i) continue; const g = inimigo({ ...f, visivel: true }, undefined, i.x + .5, i.z + .28); g.scale.setScalar(.72); fichas.set(`${de}+`, { g, x: i.x + .5, z: i.z + .28 }); if (A && !A.invocados?.some(o => o.de === de && o.f.key === f.key)) surge(g, luta.fim); }
+    const acerta = luta.l.some(e => e.t !== 'inicio') ? Math.max(luta.fim, caiu - 150) : 0; // no mesmo espaço, o herói só se ajeita depois da luta
     if (E.hasteia) for (const b of vivos.children) if (E.hasteia.has(b.userData.de)) surge(b, Math.max(virou, caiu - 250));
     for (const [p, m] of E.marcas) { const [x, z] = pos(p), y = m.novo ? .02 : ALTO + .02; if (m.fundo) marca(x, z, y, m.fundo, m.novo ? .12 : .34, m.borda, m.forte ? .13 : .07); if (m.texto) escreve(m.texto, x, m.novo ? .2 : ALTO + .12, z + (m.novo ? 0 : .52), m.luta ? '#b3261ee6' : '#000c', m.novo ? .5 : .42); }
     if (pousou) cena1(0, pousou, v => { avisos.visible = v === 1; });
-    for (const { h, l } of andam) {
+    for (const { h, l, ajeita } of andam) {
       const [X, Z] = l.at(-1), g = modelo(h.key), disco = (c, r, a, y, cor) => { const m = new T.Mesh(uma(c, () => new T.CylinderGeometry(r, r, a, 40)), liso(cor)); m.position.set(X, ALTO + y, Z); vivos.add(m); return m; }, corpo = g ? mini(g, comFoto(`heroi:${h.key}`, h.cor, urlDe(h.key), { roughness: .6 }), .5, X, Z) : sombra(new T.Mesh(uma('peao', () => new T.ConeGeometry(.3, .9, 20)), liso(h.cor)));
-      const base = g ? ALTO : ALTO + .45, bases = [disco('anel', .57, .03, .015, h.cor), h.eu ? disco('anelEu', .63, .02, .01, '#fff') : null].filter(Boolean); corpo.position.set(X, base, Z); if (g) emPe.push(corpo); vivos.add(corpo); const m = { x: X, z: Z, resto: [] }; meioDe.set(h.key, m); if (l.length < 2) continue;
-      const passos = l.length - 1; cena1(0, Math.min(2400, 380 * passos), v => {
+      const base = g ? ALTO : ALTO + .45, bases = [disco('anel', .57, .03, .015, h.cor), h.eu ? disco('anelEu', .63, .02, .01, '#fff') : null].filter(Boolean); corpo.position.set(X, base, Z); if (g) emPe.push(corpo); vivos.add(corpo); corpos.set(h.key, { o: corpo, x: ajeita ? l[0][0] : X, y: base, z: ajeita ? l[0][1] : Z }); const m = { x: X, z: Z, resto: [] }; meioDe.set(h.key, m); if (l.length < 2) continue;
+      const passos = l.length - 1; cena1(ajeita ? acerta : 0, Math.min(2400, 380 * passos), v => {
         const u = v * passos, i = Math.min(passos - 1, Math.floor(u)), e = suave(u - i), [a, b] = [l[i], l[i + 1]], d = Math.hypot(b[0] - a[0], b[1] - a[1]); m.x = mistura(a[0], b[0], e); m.z = mistura(a[1], b[1], e); m.resto = v < 1 ? l.slice(i + 1, -1) : [];
         corpo.position.set(m.x, base + Math.min(1.3, .28 * d) * Math.sin(Math.PI * e), m.z); for (const o of bases) { o.position.x = m.x; o.position.z = m.z; }
       });
     }
-    for (const c of filme) c.f(0); if (filme.length && !E.t0) { if (!faltam) comeca(E); else setTimeout(comeca, E.espera ?? 1200, E); }
+    encena(luta.l, fichas, corpos); pintaDados(E, Math.max(luta.fim, caiu - 400)); for (const c of filme) c.f(0); if (filme.length && !E.t0) { if (!faltam) comeca(E); else setTimeout(comeca, E.espera ?? 1200, E); }
     sol.color.set(J.noite ? '#b9ccff' : '#fff3dc'); sol.intensity = J.noite ? 2.4 : 3.2; ceu.color.set(J.noite ? '#c3d0ff' : '#fff'); ceu.intensity = J.noite ? 2 : 2.6; if (cam) aponta(cam, cam.escala); pede();
   }
 
@@ -162,7 +253,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   const raio = new T.Raycaster(), chao = new T.Plane(new T.Vector3(0, 1, 0), -ALTO), ponto = new T.Vector3();
   /** Espaço do mapa que está no ponto (x, y) da página: primeiro as peças em pé, depois o chão. */
   function acha(x, y) {
-    const r = tela.getBoundingClientRect(); raio.setFromCamera(new T.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), olho);
+    const r = tela.getBoundingClientRect(); if (mao && x - r.left < mao.w && y - r.top < mao.h) return null; raio.setFromCamera(new T.Vector2((x - r.left) / r.width * 2 - 1, 1 - (y - r.top) / r.height * 2), olho);
     const o = raio.intersectObjects(vivos.children, true).find(i => i.object.userData.p); if (o) return o.object.userData.p; if (!raio.ray.intersectPlane(chao, ponto)) return null;
     const r2 = ponto.z / 1.5, q2 = ponto.x / RQ - r2 / 2; let q = Math.round(q2), s = Math.round(r2), u = Math.round(-q2 - r2); const a = Math.abs(q - q2), b = Math.abs(s - r2), c = Math.abs(u + q2 + r2); if (a > b && a > c) q = -s - u; else if (b > c) s = -q - u; return k(q, s);
   }

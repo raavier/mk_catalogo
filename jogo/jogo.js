@@ -1,9 +1,9 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { Partida } from './motor/partida.js?v=14';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=14';
-import { COR, COR_M, golpe } from './motor/efeitos.js?v=14';
-import * as O from './online.js?v=14';
-import { faltas, frase, idioma, nome, tabela, textoCarta, tx, usaIdioma } from './idioma.js?v=14';
+import { Partida } from './motor/partida.js?v=15';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=15';
+import { COR, COR_M, golpe } from './motor/efeitos.js?v=15';
+import * as O from './online.js?v=15';
+import { faltas, frase, idioma, nome, tabela, textoCarta, tx, usaIdioma } from './idioma.js?v=15';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 9, motorDe = async v => !v || v === REGRAS ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -130,7 +130,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = localStorage.mk_jogo_mapa = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** O 3D só é baixado quando alguém o escolhe. Se o aparelho não conseguir, volta para as fotos. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=14').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=15').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** O que cada espaço mostra e o que o toque nele faz: vale igual para os três mapas. */
@@ -148,19 +148,35 @@ function leMapa() {
 }
 // Para o 3D animar: como o mapa estava na última pintura e por onde cada herói passou desde então.
 let antes = null, rastro = {}; const parado = matchMedia('(prefers-reduced-motion: reduce)');
-const retrato = () => ({ tiles: { ...P.J.tiles }, herois: Object.fromEntries(P.J.herois.map((h, i) => [P.config.herois[i], h.pos])), mapa: Object.fromEntries(Object.entries(P.J.mapa).map(([p, h]) => [p, { escudo: !!h.escudo, ruina: h.ruina ? !!h.ruina.visivel : null, inimigos: h.inimigos.map(({ key, cor, visivel }) => ({ key, cor, visivel: !!visivel })) }])) });
-/** Responde e anota o caminho dos heróis. */
-function joga(x) { P.responder(x); P.J.herois.forEach((h, i) => { const c = P.config.herois[i], l = rastro[c] ??= []; if (h.pos !== (l.at(-1) ?? antes?.herois[c])) l.push(h.pos); }); }
+/** Fichas invocadas que ainda ameaçam: ficam ao lado de quem as chamou. */
+const invocados = () => (P.C?.inimigos ?? []).filter(i => !i.derrotado).flatMap(i => i.ataques.filter(a => a.ficha && !a.bloqueado && !a.fora).map(a => ({ de: i.id, f: a.ficha })));
+const retrato = () => ({ invocados: invocados(), fonte: P.J.fonte.map(d => ({ ...d })), rolagens: P.rolagens?.length, tiles: { ...P.J.tiles }, herois: Object.fromEntries(P.J.herois.map((h, i) => [P.config.herois[i], h.pos])), mapa: Object.fromEntries(Object.entries(P.J.mapa).map(([p, h]) => [p, { escudo: !!h.escudo, ruina: h.ruina ? !!h.ruina.visivel : null, inimigos: h.inimigos.map(({ id, key, cor, visivel }) => ({ id, key, cor, visivel: !!visivel })) }])) });
+/** O que a tela precisa lembrar do combate para saber, depois da resposta, o que ela fez. */
+const cenaLuta = C => ({ C, fase: C.fase, feridas: C.feridas, l: C.inimigos.map(i => ({ i, morto: i.derrotado, at: i.ataques.map(a => [a.bloqueado, a.fora]) })) });
+/** Os lances de uma resposta: quem golpeou, bloqueou ou se feriu, para o 3D encenar. */
+function lancesDe(o, a, h, maior, el) {
+  const l = [], alvo = i => ({ id: i.id, p: i.errante ?? (a?.C ?? P.C).p }); if (a) {
+    const caiu = a.l.filter(x => x.i.derrotado && !x.morto).map(x => alvo(x.i)); if (caiu.length) l.push({ t: 'golpe', h, alvos: caiu, kind: o.alvos ? maior?.kind ?? 'melee' : 'siege', el: o.alvos ? maior?.element : 'cold_fire' });
+    const recebe = a.fase === 'damage' || (a.fase === 'block' && o.fim), n = a.C.feridas - a.feridas; for (const x of a.l) x.i.ataques.forEach((t, k) => { if (t.bloqueado && !x.at[k]?.[0]) l.push({ t: 'bloqueio', h, alvos: [alvo(x.i)], el }); else if (recebe && t.fora && !x.at[k]?.[1]) l.push({ t: 'dano', h, alvos: [alvo(x.i)], el: t.element }); });
+    if (n > 0) { let u = l.findLast(x => x.t === 'dano'); if (!u) l.push(u = { t: 'ferida', h, alvos: [] }); u.n = n; u.texto = `${n} ${nome('wound', 'Wound')}${n > 1 ? 's' : ''}`; }
+  }
+  if (P.C && P.C !== a?.C) l.push({ t: 'inicio', h, alvos: P.C.inimigos.map(i => ({ id: i.id, p: i.errante ?? P.C.p })) }); return l;
+}
+/** Responde e anota o caminho dos heróis e os lances do combate. */
+function joga(x) {
+  const o = P.pedido.opcoes[x], a = P.C && cenaLuta(P.C), h = P.config.herois[P.eu], maior = a && ['ranged', 'attack'].includes(a.fase) ? P.partes?.().sort((p, q) => q.value - p.value)[0] : null, el = P.T?.bloqueio?.at(-1)?.element; P.responder(x); (rastro.lances ??= []).push(...lancesDe(o, a, h, maior, el));
+  P.J.herois.forEach((h, i) => { const c = P.config.herois[i], l = rastro[c] ??= []; if (h.pos !== (l.at(-1) ?? antes?.herois[c])) l.push(h.pos); });
+}
 /** Entrega ao mapa 3D a mesma leitura, já com as cores. */
 function pinta3d() {
   const J = P.J, marcas = new Map(); for (const p of lido.espacos) { const d = lido.de(p), novo = !J.mapa[p]; if (!novo && !d.direto && !d.lv && !d.lt) continue; const luta = !!d.lt && !d.lv, c = novo ? '#e8c35a' : luta ? '#ff5a4a' : '#5fb4ff'; marcas.set(p, { novo, luta, texto: d.marca, fundo: c, borda: d.direto && !luta && !novo ? '#e0a83a' : c, forte: d.direto }); }
   const herois = J.herois.map((h, i) => { const juntos = J.herois.filter(o => o.pos === h.pos); return { p: h.pos, key: P.config.herois[i], cor: corH(i), eu: i === ON.eu, lado: juntos.indexOf(h) - (juntos.length - 1) / 2 }; });
-  M3.pinta({ J, marcas, herois, antes: parado.matches ? null : antes, rastro, espera: M3.vista() ? 1200 : 5000, corDono: h => corH(h.fichas?.length ? P.lider(h) : h.dono ?? 0) });
+  M3.pinta({ J, marcas, herois, antes: parado.matches ? null : antes, rastro, rolagens: P.rolagens, invocados: invocados(), luta: P.C ? P.C.inimigos.filter(i => !i.derrotado).map(i => i.id) : [], espera: M3.vista() ? 1200 : 5000, corDono: h => corH(h.fichas?.length ? P.lider(h) : h.dono ?? 0) });
 }
 function enquadra(centra) { const de = em3d() && centra === true && M3.vista(), n = Object.keys(P.J.tiles).length; if (centra === 'tudo' || n !== tilesVistos) { tilesVistos = n; centraliza(); } else if (centra && !heroiVisivel()) [cam.x, cam.y] = px(EU().pos); aplica(); if (de && !parado.matches) M3.chegaDe(de); }
 function pintaMapa(centra) { if (modo === '3d' && !M3?.pinta) return desenhaMapa(centra); desenhaMapa(centra); if (modo !== '3d') M3?.esquece?.(); antes = retrato(); rastro = {}; }
 function desenhaMapa(centra) {
-  const J = P.J; lido = leMapa(); const { alc } = lido, lg = $('#legenda'); lg.hidden = !alc; if (alc) troca(lg, el('b', {}, tx`Move ${P.T.move}`), el('i', { class: 'livre' }), 'chega', alc.lutas.size ? [el('i', { class: 'perigo' }), tx('começa luta')] : null, alc.exploras.size ? [el('i', { class: 'novo' }), 'explora'] : null, el('span', {}, tx('O número é o custo total.')));
+  const J = P.J; lido = leMapa(); const { alc } = lido, lg = $('#legenda'); lg.hidden = !alc; if (alc) troca(lg, el('b', {}, tx`Move ${P.T.move}`), el('i', { class: 'livre' }), tx('chega'), alc.lutas.size ? [el('i', { class: 'perigo' }), tx('começa luta')] : null, alc.exploras.size ? [el('i', { class: 'novo' }), tx('explora')] : null, el('span', {}, tx('O número é o custo total.')));
   $('#troca').textContent = tx`Ver ${NOME_MODO[proximo()]}`; $('[data-c=inclina]').hidden = modo !== '3d'; if (modo === '3d') { if (!M3?.pinta) { if (!raiz) troca($('#mapa'), el('p', { class: 'peq carga3d' }, tx('Montando a mesa em 3D…'))); abre3d(); return; } if (M3.tela.parentNode !== $('#mapa')) { troca($('#mapa'), M3.tela); raiz = null; } pinta3d(); enquadra(centra); return; }
   const comFotos = modo === 'fotos', s = sv('svg'), defs = sv('defs'), topo = []; raiz = sv('g'); s.append(defs, raiz);
   defs.append(sv('clipPath', { id: 'bola', clipPathUnits: 'objectBoundingBox' }, sv('circle', { cx: .5, cy: .5, r: .5 }))); $('#mapa').classList.toggle('fotos', comFotos);
