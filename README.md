@@ -40,5 +40,14 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 - Cada partida é um arquivo `partidas/<id>.json` no repositório privado, com a configuração, os jogadores e a lista de respostas. Refazer as respostas refaz a partida, então qualquer aparelho com o login continua de onde parou.
 - As jogadas são enviadas alguns segundos depois da última, e na hora em que a vez passa. Sem conexão, ficam no aparelho e são enviadas depois.
 - Modos: solo, cooperativo (Full e Blitz Cooperation) e competitivo (First Reconnaissance, Full e Blitz Conquest). Ainda não há combate entre jogadores.
-- **Antes de mudar uma regra no motor** que altere partidas em andamento: copie `jogo/motor/` para `jogo/motores/<REGRAS atual>/` e some 1 em `REGRAS`, no `jogo.js`. Cada partida continua com as regras e os dados (`logica.json`) com que começou.
+- **Antes de mudar uma regra no motor** que altere partidas em andamento: copie `jogo/motor/` para `jogo/motores/<REGRAS atual>/` e some 1 em `REGRAS`, no `jogo.js`. Cada partida continua com as regras e os dados (`logica.json`) com que começou. Na cópia, troque `../idioma.js` por `../../idioma.js`.
 - O jogo confia em quem tem login: o aparelho de cada um conhece a semente da partida, e só a tela esconde a mão do outro.
+
+### Idiomas (português e inglês)
+
+Só o jogo tem as duas línguas; o catálogo continua em português. A escolha é de cada aparelho (`localStorage mk_jogo_idioma`), então cada jogador pode usar uma língua na mesma partida.
+
+- Todo texto novo da tela ou do motor passa por `` tx`...` `` ou `tx('...')`. O texto do código é a chave em `jogo/idioma_textos.js`, que traz `[português, inglês]`. O português segue as palavras do manual oficial.
+- Nomes de cartas e locais, textos revistos das cartas e frases das regras vêm de `idiomas.json`, no repositório privado, gerado por `idiomas.py` no catalogador.
+- A troca refaz a partida no idioma novo, porque o texto das jogadas fica pronto nela. Nenhuma regra pode depender de texto traduzido.
+- `testes/idioma.test.js` joga as mesmas partidas nas duas línguas e acusa texto sem tradução, língua misturada ou diferença no estado. Sem idioma escolhido, os textos saem como estão no código; é assim que os outros testes rodam.

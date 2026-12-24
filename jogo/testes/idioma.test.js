@@ -1,0 +1,32 @@
+// O jogo nas duas línguas: a mesma partida, sem texto faltando e sem uma língua dentro da outra.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
+import { Partida } from '../motor/partida.js'; import { TEXTOS } from '../idioma_textos.js?v=14'; import { faltas, frase, nome, textoCarta, usaIdioma } from '../idioma.js?v=14'; import { dados } from './dados.js'; import { robo } from './joga.js';
+const I = JSON.parse(readFileSync(process.env.MK_IDIOMAS ?? new URL('../../../mk_catalogo_dados/idiomas.json', import.meta.url), 'utf8'));
+// Palavras do jogo que são só de uma das línguas. Nomes de heróis e "Draconum", "Brutal", "Portal" valem nas duas.
+const SO_EN = /\b(Rounds?|Moves?|Fame|Skills?|Spells?|tiles?|tokens?|Wounds?|Units?|city|cities|[Ll]evels?|[Kk]eep|Influence|Reputation|Block|Attack|Armor|Heal|[Dd]eck|Core|Greatest|Dummy|Artifacts?|Tactics?|offer|[Vv]illage|[Mm]onastery|Source|Ready|Spent|Swift|Poison|Paralyze|Fire|Ice|Cold|Ranged|Siege|Resistance|rampaging|the|The|of|with|your)\b/;
+const SO_PT = /[ãõçáéíóúâêôà]|\b([Dd]e|[Dd]a|com|que|uma?|[Rr]odadas?|[Pp]oder(es)?|[Ff]ama|[Aa]taque|[Bb]loqueio|[Cc]arta|[Mm]ovimento|[Cc]ura|[Ff]erimentos?|[Uu]nidades?|[Ff]orte|[Cc]idade|[Ff]onte|ou|para|sem|seu|sua)\b/;
+const limpo = { pt: t => t.replace(/Mana Pull/g, ''), en: t => t };
+function confere(l, x, onde) { const re = l === 'pt' ? SO_EN : SO_PT, ruins = [...new Set(x)].filter(t => re.test(limpo[l](t))); assert.deepEqual(ruins.slice(0, 12), [], `${onde}: ${ruins.length} textos com a outra língua no meio (${l})`); }
+const lados = v => typeof v === 'string' ? [v] : v;
+test('dicionário: as duas línguas, sem mistura e com as mesmas marcas', () => {
+  const m = t => [...t.matchAll(/\{\d\}/g)].map(x => x[0]).sort().join(); for (const [k, [p, e]] of Object.entries(TEXTOS)) assert.ok(m(k) === m(p) && m(k) === m(e), k);
+  confere('pt', Object.values(TEXTOS).map(x => x[0]), 'dicionário'); confere('en', Object.values(TEXTOS).map(x => x[1]), 'dicionário'); confere('pt', Object.values(I.frases).map(x => x[0]), 'regras'); confere('en', Object.values(I.frases).map(x => x[1]), 'regras');
+});
+test('nomes e textos das cartas do jogo base', () => {
+  const base = dados.cartas.filter(c => c.conjunto === 'Jogo base' && c.grupo === 'Cartas'); assert.ok(base.length > 150);
+  for (const c of base) { assert.ok(I.nomes[c.key], `sem nome: ${c.key}`); usaIdioma('pt', I); const p = c.modos.map((m, i) => m.texto ? textoCarta(c.key, i, m) : '').join(' '); confere('pt', [p, nome(c.key, c.estrutura.name)], c.key); usaIdioma('en', I); confere('en', c.modos.map((m, i) => m.texto ? textoCarta(c.key, i, m) : ''), c.key); usaIdioma(null); }
+});
+const estado = p => JSON.stringify([p.J, p.C, p.T], (k, v) => ['nome', 'exec', 'fora'].includes(k) || typeof v === 'function' || typeof v === 'string' && k !== 'key' ? undefined : v);
+test('a mesma partida em qualquer língua, sem texto faltando nem misturado', () => {
+  const cfgs = [['first_reconnaissance', ['arythea']], ['solo_conquest', ['tovak']], ['solo_conquest', ['norowas']], ['solo_conquest', ['goldyx']], ['full_conquest', ['goldyx', 'tovak']], ['blitz_conquest', ['arythea', 'norowas', 'goldyx']], ['full_cooperation', ['tovak', 'norowas']], ['blitz_cooperation', ['arythea', 'goldyx']]];
+  const vistos = { pt: new Set(), en: new Set() };
+  for (const [n, [cenario, herois]] of cfgs.entries()) for (let s = 1; s <= +(process.env.PARTIDAS ?? 4); s++) {
+    const cfg = { cenario, herois, semente: 40 * n + s, v: 9, treino: s % 2 > 0 }; usaIdioma(null); const a = new Partida(dados, cfg); robo(a, s * 7919 + n, 20000);
+    for (const l of ['pt', 'en']) {
+      usaIdioma(l, I); const b = new Partida(dados, cfg), v = vistos[l];
+      for (const r of a.respostas) { v.add(b.pedido.texto); for (const o of b.pedido.opcoes) { v.add(o.texto); if (o.detalhe) v.add(o.detalhe); } if (b.motivo) v.add(b.motivo); b.responder(r); }
+      assert.equal(b.pedido, null, 'a partida tem de acabar no mesmo ponto'); assert.equal(estado(b), estado(a), `${cenario} ${s} em ${l}`); for (const x of b.log) v.add(x); for (const x of b.fim.placar?.flatMap(y => y.pontos) ?? b.fim.pontos) v.add(x[0]);
+    }
+  }
+  usaIdioma(null); assert.ok(vistos.pt.size > 1500); assert.deepEqual([...faltas], []); confere('pt', vistos.pt, 'partidas'); confere('en', vistos.en, 'partidas');
+});

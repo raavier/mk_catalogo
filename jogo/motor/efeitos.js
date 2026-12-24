@@ -1,10 +1,18 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=13';
+import { distancia, vizinhos } from './mapa.js?v=14';
+import { idioma, tabela, tx } from '../idioma.js?v=14';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
-export const COR = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
-export const COR_M = { ...COR, red: 'vermelho', white: 'branco', gold: 'dourado', black: 'preto' };
-export const ELEM = { physical: '', fire: ' de Fogo', ice: ' de Gelo', cold_fire: ' de Fogo Frio' };
-export const TIPO = { melee: 'Ataque', ranged: 'Ataque à Distância', siege: 'Ataque de Cerco' };
+const CORES = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
+export const COR = tabela(CORES);
+export const COR_M = tabela({ ...CORES, red: 'vermelho', white: 'branco', gold: 'dourado', black: 'preto' });
+const ELEM = tabela({ physical: '', fire: ' de Fogo', ice: ' de Gelo', cold_fire: ' de Fogo Frio' });
+const TIPO = tabela({ block: 'Bloqueio', melee: 'Ataque', ranged: 'Ataque à Distância', siege: 'Ataque de Cerco' });
+/** “Ataque de Fogo à Distância”, “Ranged Fire Attack”… com o valor junto, se houver. */
+export function golpe(tipo, elemento, n) {
+  const e = ELEM[elemento], v = n === undefined ? '' : ` ${n}`, i = idioma(); if (!i) return tipo === 'melee' && n !== undefined ? `Ataque${v}${e}` : `${TIPO[tipo]}${e}${v}`;
+  if (i === 'en') return `${{ ranged: 'Ranged ', siege: 'Siege ' }[tipo] ?? ''}${e}${tipo === 'block' ? 'Block' : 'Attack'}${v}`;
+  return `${tipo === 'block' ? 'Bloqueio' : 'Ataque'}${e}${{ ranged: ' à Distância', siege: ' de Cerco' }[tipo] ?? ''}${v}`;
+}
 const OPOSTA = { red: 'blue', blue: 'red', green: 'white', white: 'green', gold: 'black', black: 'gold' };
 
 /** Nomes dos verbos que o motor sabe executar; o teste de cobertura compara com os que as cartas usam. */
@@ -20,7 +28,7 @@ export const FEITOS = {
   *take_wound(e) { if (e.to === 'hand' || !e.to) yield* this.ferir(1); else this.H.descarte.push(this.nova('wound')); },
   *choose_one(e, c) {
     const uteis = e.options.filter(o => this.util(o, c)), l = uteis.length ? uteis : e.options;
-    yield* this.fazer((yield* this.escolhe('Escolha um efeito', l.map(o => ({ texto: this.frase(o, c), v: o })))).v, c);
+    yield* this.fazer((yield* this.escolhe(tx('Escolha um efeito'), l.map(o => ({ texto: this.frase(o, c), v: o })))).v, c);
   },
   *by_time(e, c) { yield* this.fazer(this.noite ? e.night : e.day, c); },
   *if(e, c) { yield* this.fazer((this.condicao(e.condition, c) ? e.effects : e.otherwise) ?? [], c); },
@@ -33,13 +41,13 @@ export const FEITOS = {
     if (cores === 'chosen') cores = [c.cor]; if (cores === 'claimed_die' && !this.H.dadoTomado) return; if (cores === 'claimed_die') cores = [this.H.dadoTomado.cor];
     if (cores === 'each_basic') { for (const x of BASICAS) this.H.manas[x] += n; return; }
     let cor = null;
-    for (let i = 0; i < n; i++) { if (!cor || e.each_may_differ) cor = yield* this.escolheCor('Qual mana você ganha?', cores); this.H.manas[cor]++; }
+    for (let i = 0; i < n; i++) { if (!cor || e.each_may_differ) cor = yield* this.escolheCor(tx('Qual mana você ganha?'), cores); this.H.manas[cor]++; }
   },
   *pay_mana_then(e, c) {
     const da = e.colors.filter(x => this.podePagar([x]));
     if (!da.length) return;
-    const ops = da.map(x => ({ texto: `Pagar mana ${COR[x]}`, v: x })); if (e.optional) ops.push({ texto: 'Não pagar', v: null });
-    const cor = (yield* this.escolhe('Pagar 1 mana?', ops)).v; if (!cor) return;
+    const ops = da.map(x => ({ texto: tx`Pagar mana ${COR_M[x]}`, v: x })); if (e.optional) ops.push({ texto: tx('Não pagar'), v: null });
+    const cor = (yield* this.escolhe(tx('Pagar 1 mana?'), ops)).v; if (!cor) return;
     yield* this.pagar([cor]); yield* this.fazer(e.effects, { ...c, cor });
   },
   *pay_all_mana_then(e, c) { if (this.podePagar(e.colors)) { yield* this.pagar(e.colors); yield* this.fazer(e.effects, c); } },
@@ -54,7 +62,7 @@ export const FEITOS = {
   *gain_card(e, c) {
     const spell = e.from === 'spell_offer', of = spell ? this.J.ofertaSpells : this.J.ofertaAcoes;
     const cor = e.color === 'any' ? null : [].concat(c.cor), l = of.filter(x => !cor || this.def(x).color.some(y => cor.includes(y)));
-    if (!l.length) return; const x = (yield* this.escolhe('Pegue uma carta da oferta', l.map(x => ({ texto: this.def(x).name, carta: x, v: x })))).v;
+    if (!l.length) return; const x = (yield* this.escolhe(tx('Pegue uma carta da oferta'), l.map(x => ({ texto: this.nm(x), carta: x, v: x })))).v;
     this.tiraOferta(spell ? 'spell' : 'acao', x); this.H[{ hand: 'mao', discard_pile: 'descarte' }[e.to]].push(this.nova(x)); this.trava();
   },
   *extra_source_dice(e) {
@@ -64,36 +72,36 @@ export const FEITOS = {
   *set_source_dice(e) {
     for (let n = 0; n < e.dice; n++) {
       const l = this.J.fonte.filter(d => !d.usado); if (!l.length) return;
-      const d = (yield* this.escolhe('Pegue um dado da Source', l.map(d => ({ texto: `Dado ${COR_M[d.cor]}`, v: d })))).v;
-      d.cor = yield* this.escolheCor('Vire o dado para qual cor?', e.colors); d.usado = 'fixo'; this.H.manas[d.cor] += e.tokens_per_die;
+      const d = (yield* this.escolhe(tx('Pegue um dado da Source'), l.map(d => ({ texto: tx`Dado ${COR_M[d.cor]}`, v: d })))).v;
+      d.cor = yield* this.escolheCor(tx('Vire o dado para qual cor?'), e.colors); d.usado = 'fixo'; this.H.manas[d.cor] += e.tokens_per_die;
     }
   },
   *reroll_source() { for (const d of this.J.fonte) if (!d.usado) d.cor = this.rolaDado(); this.trava(); },
   *reroll_source_dice(e) {
     for (let n = 0; n < e.max; n++) {
       let l = this.J.fonte.filter(d => !d.usado && !d.rolado); if (e.gold_first && l.some(d => d.cor === 'gold')) l = l.filter(d => d.cor === 'gold');
-      const d = (yield* this.escolhe('Rolar de novo um dado da Source?', [...l.map(d => ({ texto: `Dado ${COR_M[d.cor]}`, v: d })), { texto: 'Nenhum', v: null }])).v;
+      const d = (yield* this.escolhe(tx('Rolar de novo um dado da Source?'), [...l.map(d => ({ texto: tx`Dado ${COR_M[d.cor]}`, v: d })), { texto: tx('Nenhum'), v: null }])).v;
       if (!d) break; d.cor = this.rolaDado(); d.rolado = true; this.trava();
     }
     for (const d of this.J.fonte) delete d.rolado;
   },
   *crystal_from_source_die() {
     const l = this.J.fonte.filter(d => !d.usado && BASICAS.includes(d.cor)); if (!l.length) return;
-    const d = (yield* this.escolhe('Pegue um dado: você ganha um cristal da cor dele', l.map(d => ({ texto: `Dado ${COR_M[d.cor]}`, v: d })))).v; d.usado = true; this.cristal(d.cor);
+    const d = (yield* this.escolhe(tx('Pegue um dado: você ganha um cristal da cor dele'), l.map(d => ({ texto: tx`Dado ${COR_M[d.cor]}`, v: d })))).v; d.usado = true; this.cristal(d.cor);
   },
   *store_source_die(e) { yield* FEITOS.claim_source_die.call(this, e, null, 'dadoGuardado'); },
   *claim_source_die(e, c, onde = 'dadoTomado') {
     const l = this.J.fonte.filter(d => !d.usado && e.colors.includes(d.cor)); if (!l.length || this.H[onde]) return;
-    const d = (yield* this.escolhe('Tome um dado da Source', l.map(d => ({ texto: `Dado ${COR_M[d.cor]}`, v: d })))).v; this.J.fonte.splice(this.J.fonte.indexOf(d), 1); this.H[onde] = d;
+    const d = (yield* this.escolhe(tx('Tome um dado da Source'), l.map(d => ({ texto: tx`Dado ${COR_M[d.cor]}`, v: d })))).v; this.J.fonte.splice(this.J.fonte.indexOf(d), 1); this.H[onde] = d;
   },
   *endless_mana(e) { this.T.infinita.push(...e.colors); },
   *mana_usable(e) { this.T.utilizavel.push(e.color); },
   *opposite_mana() {
     const l = this.fontes().filter(f => f.tipo !== 'infinita' && !f.curinga);
-    if (!l.length) return; const f = (yield* this.escolhe('Qual mana vira a cor oposta?', l.map(f => ({ texto: `${this.nomeFonte(f)} → ${COR[OPOSTA[f.cor]]}`, v: f })))).v;
+    if (!l.length) return; const f = (yield* this.escolhe(tx('Qual mana vira a cor oposta?'), l.map(f => ({ texto: `${this.nomeFonte(f)} → ${COR_M[OPOSTA[f.cor]]}`, v: f })))).v;
     this.gasta(f); const cor = OPOSTA[f.cor]; this.H.manas[cor]++; if (['gold', 'black'].includes(cor)) this.T.utilizavel.push(cor);
   },
-  *choose_color(e, c) { const cor = yield* this.escolheCor('Escolha uma cor', e.colors); yield* this.fazer(e.effects, { ...c, cor }); },
+  *choose_color(e, c) { const cor = yield* this.escolheCor(tx('Escolha uma cor'), e.colors); yield* this.fazer(e.effects, { ...c, cor }); },
   *throw_away_that_wound() { for (const z of ['mao', 'descarte']) this.tira(z, this.T.feridas.at(-1)); },
   *spend_attached_unit(e, c) { c.unit.gasta = true; },
   *move_cost(e) { this.T.custos.push(e); },
@@ -106,7 +114,7 @@ export const FEITOS = {
     while (fila.length) { const p = fila.shift(); if (d[p] < e.spaces) for (const v of vizinhos(p)) if (!(v in d) && livre(v)) { d[v] = d[p] + 1; fila.push(v); } }
     const custo = p => (e.cost_per_space ?? 0) * d[p] + (e.cost_total ?? 0), assalto = e.end === 'fortified_site_or_player';
     const l = Object.keys(d).filter(p => p !== ini && custo(p) <= this.T.move && (assalto ? this.fortificado(p) : this.seguro(p)));
-    if (!l.length) return; const p = (yield* this.escolhe('Mover direto para onde?', [...l.map(p => ({ texto: this.nomeEspaco(p), espaco: p, v: p })), { texto: 'Não mover', v: null }])).v; if (!p) return;
+    if (!l.length) return; const p = (yield* this.escolhe(tx('Mover direto para onde?'), [...l.map(p => ({ texto: this.nomeEspaco(p), espaco: p, v: p })), { texto: tx('Não mover'), v: null }])).v; if (!p) return;
     this.T.move -= custo(p); if (assalto) { this.T.assaltoDireto = ini; } yield* this.entra(p, !assalto);
   },
   *start_assault() { if (this.T.assaltoDireto) this.T.assaltar = true; },
@@ -122,11 +130,11 @@ export const FEITOS = {
   *gain_resistance(e) { if (e.target === 'all_own_units') this.T.resUnits.push(...(e.element === 'all' ? ['physical', 'fire', 'ice'] : [e.element])); },
   *enemy_does_not_attack(e, c) { for (const i of yield* this.alvos(e.target, c)) for (const a of i.ataques) a.fora = true; },
   *attack_loses_abilities(e, c) { for (const i of yield* this.alvos(e.target, c)) { i.hab = i.hab.filter(x => !['swift', 'brutal', 'poison', 'paralyze', 'assassination', 'vampiric', 'cumbersome'].includes(x)); for (const a of i.ataques) if (a.hab) a.hab = []; } },
-  *cancel_attack() { const l = this.ataquesAbertos(); if (l.length) (yield* this.escolhe('Cancelar qual ataque?', l.map(a => ({ texto: this.nomeAtaque(a), v: a })))).v.a.fora = true; },
+  *cancel_attack() { const l = this.ataquesAbertos(); if (l.length) (yield* this.escolhe(tx('Cancelar qual ataque?'), l.map(a => ({ texto: this.nomeAtaque(a), v: a })))).v.a.fora = true; },
   *target_more_enemies(e, c) {
     for (let custo = e.first_cost; custo <= this.T.move; custo += e.increase) {
       const l = this.vivos().filter(i => i.ataques.some(a => !a.fora) && !this.imune(i, c)); if (!l.length) return;
-      const i = (yield* this.escolhe(`Pagar ${custo} de Move para outro inimigo não atacar?`, [...l.map(i => ({ texto: i.nome, v: i })), { texto: 'Parar', v: null }])).v; if (!i) return;
+      const i = (yield* this.escolhe(tx`Pagar ${custo} de Move para outro inimigo não atacar?`, [...l.map(i => ({ texto: i.nome, v: i })), { texto: tx('Parar'), v: null }])).v; if (!i) return;
       this.T.move -= custo; for (const a of i.ataques) a.fora = true;
     }
   },
@@ -164,54 +172,54 @@ export const FEITOS = {
     if (e.target === 'all_own_units') { for (const u of this.H.units) u.gasta = false; return; }
     if (e.target === 'attached_unit') { c.unit.gasta = false; return; }
     const l = this.H.units.filter(u => u.gasta && u !== c.unit && this.def(u.key).level <= (e.max_level ?? 9)); if (!l.length) return;
-    const u = (yield* this.escolhe('Deixar qual Unit Ready?', l.map(u => ({ texto: this.nomeUnit(u), v: u })))).v; u.gasta = false; c.prontaUnit = u;
+    const u = (yield* this.escolhe(tx('Deixar qual Unit Ready?'), l.map(u => ({ texto: this.nomeUnit(u), v: u })))).v; u.gasta = false; c.prontaUnit = u;
   },
   *ready_levels(e) {
     let n = e.levels;
-    for (;;) { const l = this.H.units.filter(u => u.gasta && this.def(u.key).level <= n); if (!l.length) return; const u = (yield* this.escolhe(`Deixar Units Ready (restam ${n} Levels)`, [...l.map(u => ({ texto: this.nomeUnit(u), v: u })), { texto: 'Parar', v: null }])).v; if (!u) return; u.gasta = false; n -= this.def(u.key).level; }
+    for (;;) { const l = this.H.units.filter(u => u.gasta && this.def(u.key).level <= n); if (!l.length) return; const u = (yield* this.escolhe(tx`Deixar Units Ready (restam ${n} Levels)`, [...l.map(u => ({ texto: this.nomeUnit(u), v: u })), { texto: tx('Parar'), v: null }])).v; if (!u) return; u.gasta = false; n -= this.def(u.key).level; }
   },
   *heal_unit(e, c) {
     const l = e.target === 'that_unit' ? [c.prontaUnit].filter(u => u?.feridas) : this.H.units.filter(u => u.feridas); if (!l.length) return;
-    (yield* this.escolhe('Curar 1 Wound de qual Unit?', l.map(u => ({ texto: this.nomeUnit(u), v: u })))).v.feridas--;
+    (yield* this.escolhe(tx('Curar 1 Wound de qual Unit?'), l.map(u => ({ texto: this.nomeUnit(u), v: u })))).v.feridas--;
   },
   *wound_this_unit(e, c) { c.unit.feridas++; },
   *recover_cards(e) {
     const n = Math.min(e.count, this.H.descarte.length), l = [];
-    for (let i = 0; i < n; i++) l.push(...this.H.descarte.splice(e.pick === 'choose' ? (yield* this.escolhe('Recupere uma carta do descarte', this.H.descarte.map((x, j) => ({ texto: this.nome(x), carta: x.key, v: j })))).v : this.sorteia(this.H.descarte.length), 1));
+    for (let i = 0; i < n; i++) l.push(...this.H.descarte.splice(e.pick === 'choose' ? (yield* this.escolhe(tx('Recupere uma carta do descarte'), this.H.descarte.map((x, j) => ({ texto: this.nome(x), carta: x.key, v: j })))).v : this.sorteia(this.H.descarte.length), 1));
     if (e.pick !== 'choose' && n) this.trava();
     if (e.to === 'deck_shuffled') this.embaralha(this.H.deck.splice(0, 0, ...l) && this.H.deck);
-    else if (l.length) (yield* this.escolhe('Pôr as cartas onde?', [{ texto: 'Em cima do Deed deck', v: 1 }, { texto: 'Embaixo do Deed deck', v: 0 }])).v ? this.H.deck.unshift(...l) : this.H.deck.push(...l);
+    else if (l.length) (yield* this.escolhe(tx('Pôr as cartas onde?'), [{ texto: tx('Em cima do Deed deck'), v: 1 }, { texto: tx('Embaixo do Deed deck'), v: 0 }])).v ? this.H.deck.unshift(...l) : this.H.deck.push(...l);
   },
   *shuffle_discard_into_deck() { this.H.deck.push(...this.H.descarte.splice(0)); this.embaralha(this.H.deck); },
   *shuffle_hand_then_draw(e) {
     let n = 0;
-    while (n < e.max && this.H.mao.length) { const x = (yield* this.escolhe('Devolver qual carta ao Deed deck?', [...this.H.mao.map(x => ({ texto: this.nome(x), carta: x.key, v: x })), { texto: 'Pronto', v: null }])).v; if (!x) break; this.tira('mao', x.id); this.H.deck.push(x); n++; }
+    while (n < e.max && this.H.mao.length) { const x = (yield* this.escolhe(tx('Devolver qual carta ao Deed deck?'), [...this.H.mao.map(x => ({ texto: this.nome(x), carta: x.key, v: x })), { texto: tx('Pronto'), v: null }])).v; if (!x) break; this.tira('mao', x.id); this.H.deck.push(x); n++; }
     this.embaralha(this.H.deck); this.compra(n);
   },
-  *search_deck() { if (!this.H.deck.length) return; this.trava('você viu o seu Deed deck'); const x = (yield* this.escolhe('Pegue uma carta do seu Deed deck', this.H.deck.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; this.tira('deck', x.id); this.H.mao.push(x); this.embaralha(this.H.deck); this.trava(); },
+  *search_deck() { if (!this.H.deck.length) return; this.trava(tx('você viu o seu Deed deck')); const x = (yield* this.escolhe(tx('Pegue uma carta do seu Deed deck'), this.H.deck.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; this.tira('deck', x.id); this.H.mao.push(x); this.embaralha(this.H.deck); this.trava(); },
   *stash_top_card() { const x = this.H.deck.shift(); if (x) this.H.guardadas.push(x); }, *take_stash() { this.H.mao.push(...this.H.guardadas.splice(0)); this.H.tatica.virada = true; this.trava(); },
   *flip_this_card() {},
   *play_another_card(e, c) {
     const l = this.H.mao.filter(x => /action/.test(this.def(x.key).type ?? '') && x !== c.carta); if (!l.length) return;
-    const x = (yield* this.escolhe('Jogue outra carta de Ação com ela', l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v;
+    const x = (yield* this.escolhe(tx('Jogue outra carta de Ação com ela'), l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v;
     this.tira('mao', x.id); this.H.jogo.push(x); yield* this.fazer(this.def(x.key).modes.find(m => m.mode === e.use).effects, { carta: x, cores: this.def(x.key).color, bonus: e.bonus });
   },
   *use_that_card(e, c) { for (let n = 0; n < e.times; n++) yield* this.fazer(this.def(c.largada.key).modes.find(m => m.mode === e.use).effects, { ...c, cores: this.def(c.largada.key).color, bonus: null }); },
   *use_offer_card(e, c) {
     const l = this.J.ofertaSpells.filter(x => this.def(x).color.some(y => [].concat(c.cor).includes(y))).flatMap(x => this.def(x).modes.filter(m => this.podePagar(m.cost.mana) && this.naHora(m) && this.util(m.effects, { cores: this.def(x).color })).map(m => ({ x, m }))); if (!l.length) return;
-    const { x, m } = (yield* this.escolhe('Lance uma Spell da oferta', l.map(o => ({ texto: o.m.name ?? this.def(o.x).name, carta: o.x, v: o })))).v; yield* this.pagar(m.cost.mana); this.contaSpell(x); yield* this.fazer(m.effects, { ...c, cores: this.def(x).color });
+    const { x, m } = (yield* this.escolhe(tx('Lance uma Spell da oferta'), l.map(o => ({ texto: this.nm(o.x, this.def(o.x).modes.indexOf(o.m)), carta: o.x, v: o })))).v; yield* this.pagar(m.cost.mana); this.contaSpell(x); yield* this.fazer(m.effects, { ...c, cores: this.def(x).color });
   },
   *use_offer_unit() {
     const l = this.J.ofertaUnits.filter(x => this.def(x).type === 'unit').flatMap(x => this.def(x).modes.filter(m => this.pagaModo(m) && this.naHora(m) && this.util(m.effects, {})).map(m => ({ x, m }))); if (!l.length) return;
-    const { x, m } = (yield* this.escolhe('Use uma habilidade de Unit da oferta', l.map(o => ({ texto: `${this.def(o.x).name}: ${this.frase(o.m.effects)}`, carta: o.x, v: o })))).v;
+    const { x, m } = (yield* this.escolhe(tx('Use uma habilidade de Unit da oferta'), l.map(o => ({ texto: `${this.nm(o.x)}: ${this.frase(o.m.effects)}`, carta: o.x, v: o })))).v;
     if (m.cost.spend_unit_and_mana) yield* this.pagar(m.cost.spend_unit_and_mana); yield* this.fazer(m.effects, { cores: m.cost.spend_unit_and_mana ?? [], unit: { key: x, feridas: 0 } });
   },
   *recruit_free() { yield* this.recrutaGratis(); },
   *spend_influence(e, c) { this.T.compraExtra.push({ e, c }); },
   *sideways_bonus(e, c) { this.T.lado = { ...e, cor: c.cor }; }, *wound_sideways(e) { this.T.feridaDeLado = e.value; },
-  *roll_mana_dice(e, c) { for (let n = 0; n < e.count; n++) { const cor = this.rolaDado(); this.diz(`Dado: ${COR_M[cor]}`); this.trava(); for (const r of e.results) if (r.colors.includes(cor)) yield* this.fazer(r.effects, { ...c, cor }); } },
+  *roll_mana_dice(e, c) { for (let n = 0; n < e.count; n++) { const cor = this.rolaDado(); this.diz(tx`Dado: ${COR_M[cor]}`); this.trava(); for (const r of e.results) if (r.colors.includes(cor)) yield* this.fazer(r.effects, { ...c, cor }); } },
   *push_attack(e, c) {
-    const alvo = this.T.ataque.at(-1), n = (yield* this.escolhe('Aumentar o Ataque em quanto? (1 dado para cada +1)', [0, 1, 2, 3, 4, 5].filter(x => x <= e.max).map(x => ({ texto: `+${x}`, v: x })))).v;
+    const alvo = this.T.ataque.at(-1), n = (yield* this.escolhe(tx('Aumentar o Ataque em quanto? (1 dado para cada +1)'), [0, 1, 2, 3, 4, 5].filter(x => x <= e.max).map(x => ({ texto: `+${x}`, v: x })))).v;
     if (alvo) alvo.value += n; yield* FEITOS.roll_mana_dice.call(this, { count: n, results: e.results }, c);
   },
   *all_wounds_per_crystal(e, c) { const n = this.H.cristais[c.cor]; for (const o of this.outros) for (let i = o.cristais[c.cor]; i > 0; i--) this.fereOutro(o); yield* this.ferir(n); },
@@ -221,24 +229,24 @@ export const FEITOS = {
   *add_units_to_offer(e) { for (let n = 0; n < e.count; n++) this.poeUnit('regular'); this.trava(); }, *bonds_token() {},
   // ---------- efeitos sobre os outros jogadores ----------
   *others_lose_crystal() {
-    const perdidos = []; for (const o of this.outros) { const l = BASICAS.flatMap(x => Array(o.cristais[x]).fill(x)); if (!l.length) { this.fereOutro(o); continue; } const cor = l[this.sorteia(l.length)]; o.cristais[cor]--; perdidos.push(cor); this.diz(`${o.nome} perdeu 1 cristal ${COR_M[cor]}`, true); }
-    this.trava(); if (perdidos.length) { const cor = (yield* this.escolhe('Ficar com um dos cristais perdidos?', [...[...new Set(perdidos)].map(x => ({ texto: `Cristal ${COR_M[x]}`, v: x })), { texto: 'Nenhum', v: null }])).v; if (cor) this.cristal(cor); }
+    const perdidos = []; for (const o of this.outros) { const l = BASICAS.flatMap(x => Array(o.cristais[x]).fill(x)); if (!l.length) { this.fereOutro(o); continue; } const cor = l[this.sorteia(l.length)]; o.cristais[cor]--; perdidos.push(cor); this.diz(tx`${o.nome} perdeu 1 cristal ${COR_M[cor]}`, true); }
+    this.trava(); if (perdidos.length) { const cor = (yield* this.escolhe(tx('Ficar com um dos cristais perdidos?'), [...[...new Set(perdidos)].map(x => ({ texto: tx`Cristal ${COR_M[x]}`, v: x })), { texto: tx('Nenhum'), v: null }])).v; if (cor) this.cristal(cor); }
   },
   *others_discard_chosen(e, c) {
     for (const o of this.outros) {
-      const l = o.mao.filter(x => { const d = this.def(x.key); return (d.type === 'spell' || /action/.test(d.type)) && d.color.includes(c.cor); }); if (!l.length) { this.diz(`${o.nome} não tem carta ${COR[c.cor]}`, true); continue; }
-      const x = yield* this.noLugarDe(o, function* () { return (yield* this.escolhe(`Descarte uma carta ${COR[c.cor]} da sua mão (Mind Read)`, l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; }); o.mao.splice(o.mao.indexOf(x), 1); o.descarte.push(x); this.T.roubaveis.push({ o, x }); this.diz(`${o.nome} descartou ${this.nome(x)}`, true);
+      const l = o.mao.filter(x => { const d = this.def(x.key); return (d.type === 'spell' || /action/.test(d.type)) && d.color.includes(c.cor); }); if (!l.length) { this.diz(tx`${o.nome} não tem carta ${COR[c.cor]}`, true); continue; }
+      const x = yield* this.noLugarDe(o, function* () { return (yield* this.escolhe(tx`Descarte uma carta ${COR[c.cor]} da sua mão (Mind Read)`, l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; }); o.mao.splice(o.mao.indexOf(x), 1); o.descarte.push(x); this.T.roubaveis.push({ o, x }); this.diz(tx`${o.nome} descartou ${this.nome(x)}`, true);
     }
     this.trava();
   },
   *steal_discarded_action() {
     const l = this.T.roubaveis.splice(0).filter(({ x }) => /action/.test(this.def(x.key).type)); if (!l.length) return;
-    const v = (yield* this.escolhe('Ficar com uma das cartas descartadas?', [...l.map(v => ({ texto: `${this.nome(v.x)}, de ${v.o.nome}`, carta: v.x.key, v })), { texto: 'Nenhuma', v: null }])).v; if (v) { v.o.descarte.splice(v.o.descarte.indexOf(v.x), 1); this.H.mao.push(v.x); this.diz(`Ficou com ${this.nome(v.x)}`); }
+    const v = (yield* this.escolhe(tx('Ficar com uma das cartas descartadas?'), [...l.map(v => ({ texto: tx`${this.nome(v.x)}, de ${v.o.nome}`, carta: v.x.key, v })), { texto: tx('Nenhuma'), v: null }])).v; if (v) { v.o.descarte.splice(v.o.descarte.indexOf(v.x), 1); this.H.mao.push(v.x); this.diz(tx`Ficou com ${this.nome(v.x)}`); }
   },
   *spend_others_units(e) {
-    for (const o of this.outros) { const l = o.units.filter(u => !u.gasta && this.def(u.key).level <= e.max_level); if (!l.length) continue; const u = (yield* this.escolhe(`Deixar Spent qual Unit de ${o.nome}?`, [...l.map(u => ({ texto: this.nomeUnit(u), v: u })), { texto: 'Nenhuma', v: null }])).v; if (u) { u.gasta = true; this.diz(`${this.def(u.key).name}, de ${o.nome}, ficou Spent`); } }
+    for (const o of this.outros) { const l = o.units.filter(u => !u.gasta && this.def(u.key).level <= e.max_level); if (!l.length) continue; const u = (yield* this.escolhe(tx`Deixar Spent qual Unit de ${o.nome}?`, [...l.map(u => ({ texto: this.nomeUnit(u), v: u })), { texto: tx('Nenhuma'), v: null }])).v; if (u) { u.gasta = true; this.diz(tx`${this.nm(u.key)}, de ${o.nome}, ficou Spent`); } }
   },
   *wound_to_closest_hero(e, c) {
-    if (!c.feridasFora) return; const d = this.outros.map(o => distancia(o.pos, this.H.pos)), m = Math.min(...d), l = this.outros.filter((_, i) => d[i] === m); if (l.length) this.fereOutro((yield* this.escolhe('Qual herói recebe o Wound?', l.map(o => ({ texto: o.nome, v: o })))).v);
+    if (!c.feridasFora) return; const d = this.outros.map(o => distancia(o.pos, this.H.pos)), m = Math.min(...d), l = this.outros.filter((_, i) => d[i] === m); if (l.length) this.fereOutro((yield* this.escolhe(tx('Qual herói recebe o Wound?'), l.map(o => ({ texto: o.nome, v: o })))).v);
   },
 };
