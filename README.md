@@ -6,6 +6,12 @@ App pessoal, de acesso restrito. Este repositório tem só o código: os dados f
 - `conta.js`: criar conta, entrar, esperar a aprovação e, para quem administra, o painel Pessoas. Vale para o catálogo e para o jogo.
 - `firestore.rules`: as regras que valem no servidor.
 
+## Publicar
+
+- O app fica em https://cavaleiro-mago.web.app (Firebase Hosting). `./publicar.sh` publica o último commit, só com os arquivos do app.
+- O endereço antigo, no GitHub Pages, serve a `main`; `endereco.js` leva quem chega lá para a mesma página no endereço novo.
+- Mudou algum `.js` ou `.css`? Some 1 no `?v=` de todos: o navegador guarda esses arquivos por um dia.
+
 ## Contas e dados
 
 Firebase no plano grátis (Spark), pela API REST: login por e-mail e senha no Authentication, dados no Firestore. `conta.js` cuida disso, e **quem manda são as regras em `firestore.rules`**.

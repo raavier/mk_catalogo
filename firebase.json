@@ -1,4 +1,12 @@
 {
   "firestore": { "rules": "firestore.rules" },
-  "auth": { "providers": { "emailPassword": true } }
+  "hosting": {
+    "public": ".",
+    "trailingSlash": true,
+    "ignore": ["firebase.json", "firestore.rules", "**/.*", "jogo/testes/**", "jogo/package.json"],
+    "headers": [
+      { "source": "**", "headers": [{ "key": "Cache-Control", "value": "no-cache" }, { "key": "X-Frame-Options", "value": "DENY" }] },
+      { "source": "**/*.@(js|css)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }] }
+    ]
+  }
 }
