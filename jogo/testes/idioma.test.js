@@ -1,6 +1,6 @@
 // O jogo nas duas línguas: a mesma partida, sem texto faltando e sem uma língua dentro da outra.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { Partida } from '../motor/partida.js'; import { TEXTOS } from '../idioma_textos.js?v=20'; import { faltas, frase, nome, textoCarta, usaIdioma } from '../idioma.js?v=20'; import { dados } from './dados.js'; import { robo } from './joga.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=20';
+import { Partida } from '../motor/partida.js'; import { TEXTOS } from '../idioma_textos.js?v=21'; import { faltas, frase, nome, textoCarta, usaIdioma } from '../idioma.js?v=21'; import { dados } from './dados.js'; import { robo } from './joga.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=21';
 const I = JSON.parse(readFileSync(process.env.MK_IDIOMAS ?? new URL('../../../mk_catalogo_dados/idiomas.json', import.meta.url), 'utf8'));
 // Palavras do jogo que são só de uma das línguas. Nomes de heróis e "Draconum", "Brutal", "Portal" valem nas duas.
 const SO_EN = /\b(Rounds?|Moves?|Fame|Skills?|Spells?|tiles?|tokens?|Wounds?|Units?|city|cities|[Ll]evels?|[Kk]eep|Influence|Reputation|Block|Attack|Armor|Heal|[Dd]eck|Core|Greatest|Dummy|Artifacts?|Tactics?|offer|[Vv]illage|[Mm]onastery|Source|Ready|Spent|Swift|Poison|Paralyze|Fire|Ice|Cold|Ranged|Siege|Resistance|rampaging|the|The|of|with|your)\b/;

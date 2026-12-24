@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=20';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=20';
+import * as T from './vendor/three.js?v=21';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=21';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 const VER = 'm3d1_', cor = c => new T.Color(c);
@@ -34,7 +34,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   function passo() {
     const agora = performance.now();
     if (desliza) { const v = Math.min(1, (agora - desliza.t0) / 550), a = desliza.de, e = suave(v), dg = (cam.g - a.g + 540) % 360 - 180; if (v < 1) olha({ x: mistura(a.x, cam.x, e), y: mistura(a.y, cam.y, e), z: mistura(a.z, cam.z, e), g: a.g + dg * e, t: mistura(a.t, cam.t, e), escala: cam.escala }); else { desliza = null; olha(cam); } }
-    if (filme.length && atual.t0) { const ms = agora - atual.t0; for (const c of filme) c.f(Math.max(0, Math.min(1, (ms - c.de) / c.dura))); filme = filme.filter(c => ms < c.de + c.dura); }
+    if (filme.length && atual.t0) { const ms = (agora - atual.t0) * (atual.vel ?? 1); for (const c of filme) c.f(Math.max(0, Math.min(1, (ms - c.de) / c.dura))); filme = filme.filter(c => ms < c.de + c.dura); }
     return !!desliza || (filme.length > 0 && !!atual.t0);
   }
   /** O filme só começa quando as imagens e os modelos dele chegam, ou depois de um tempo. */

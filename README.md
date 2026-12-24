@@ -14,6 +14,12 @@ Partida solo no navegador, com o mesmo login. `jogo/motor/` lê a lógica das ca
 - Testes: `cd jogo && npm test` (precisa de `mk_catalogo_dados` ao lado, ou de `MK_DADOS` e `MK_PECAS`). `PARTIDAS=200 npm test` joga mais partidas ao acaso.
 - Ao mudar qualquer arquivo, suba o `?v=` em `index.html`, `jogo/index.html` e nos imports de `jogo/`.
 
+## Animações, pilhas e som
+
+- `jogo/cena.js`: compara a área do jogador antes e depois de cada resposta e transforma a diferença em lances (`lances`), que o `palco` mostra um de cada vez. Não altera a partida. O ritmo fica em `mk_jogo_ritmo` (`calmo`, `normal` ou `direto`).
+- Quando uma pergunta só tem uma opção, o motor escolhe sozinho e anota em `P.autos`; a tela avisa que foi automático.
+- `jogo/som.js`: efeitos e música gerados pelo aparelho (Web Audio), sem arquivo de áudio. A música começa desligada.
+
 ## Expansões (`jogo/motor/expansoes.js`)
 
 Em Nova partida, a pessoa escolhe quais pacotes entram (`config.extras`): `cartas`, `units`, `inimigos` e `tiles` (The Lost Legion), `tezla` (inimigos e fichas de facção) e `dragao` (tiles com oasis, ziggurat e pyramid, inimigos possuídos). Qualquer combinação vale em qualquer cenário. Os sete heróis estão sempre disponíveis.

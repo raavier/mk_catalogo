@@ -1,9 +1,9 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=20';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=20';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=20';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=20'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=20'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=20'; import { APOC, METODOS_APOC } from './apocalipse.js?v=20';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=20';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=21';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=21';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=21';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=21'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=21'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=21'; import { APOC, METODOS_APOC } from './apocalipse.js?v=21';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=21';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -21,7 +21,7 @@ export class Partida {
     this.C_ = new Map(dados.cartas.map(c => [c.key, c])); this.reinicia(respostas);
   }
   reinicia(respostas) {
-    this.respostas = []; this.passos = []; this.C = this.T = this.H = null; this.limite = 0; this.motivo = null; this.log = []; this.fim = null; this.pedido = undefined; this.s = this.config.semente >>> 0; this.ids = 0; this.nDado = 0; this.rolagens = [];
+    this.respostas = []; this.passos = []; this.autos = []; this.C = this.T = this.H = null; this.limite = 0; this.motivo = null; this.log = []; this.fim = null; this.pedido = undefined; this.s = this.config.semente >>> 0; this.ids = 0; this.nDado = 0; this.rolagens = [];
     this.gen = this.jogo(); this.avanca(); for (const r of respostas) this.responder(r);
   }
   avanca(v) { const r = this.gen.next(v); this.pedido = r.done ? null : r.value; }
@@ -63,7 +63,7 @@ export class Partida {
   tira(zona, id) { const l = this.H[zona], i = l.findIndex(x => x.id === id); return i >= 0 ? l.splice(i, 1)[0] : null; }
   nomeUnit(u) { return `${this.nm(u.key)}${u.feridas ? tx(' (ferida)') : ''}`; }
   nomeEspaco(p) { const h = this.J.mapa[p]; return `${TERR[h.terreno]}${h.local ? tx` com ${SITE[h.local]}` : ''}`; }
-  *escolhe(texto, opcoes) { if (!opcoes.length) throw new Error(`pergunta sem opções: ${texto}`); if (opcoes.length === 1 && !opcoes[0].confirma) return opcoes[0]; return opcoes[yield { texto, opcoes, quem: this.eu }]; }
+  *escolhe(texto, opcoes) { if (!opcoes.length) throw new Error(`pergunta sem opções: ${texto}`); if (opcoes.length === 1 && !opcoes[0].confirma) { this.autos.push({ n: this.respostas.length, quem: this.eu, texto, opcao: opcoes[0].texto, carta: opcoes[0].carta }); return opcoes[0]; } return opcoes[yield { texto, opcoes, quem: this.eu }]; }
   *escolheCor(texto, cores) { return (yield* this.escolhe(texto, cores.map(x => ({ texto: COR_M[x], cor: x, v: x })))).v; }
   *fazer(l, c) { for (const e of l) { const f = FEITOS[e.do]; if (!f) throw new Error(`efeito sem execução: ${e.do}`); yield* f.call(this, e, c); } }
   /** Partida criada depois das expansões (regras 10 em diante). */
