@@ -3,7 +3,7 @@
 // Nada aqui é segredo: a chave da API só identifica o projeto, e quem manda são as regras no servidor.
 /* global S:writable, falha, normLogin, sair */
 'use strict';
-const CONTA={projeto:'cavaleio-mago',chave:'AIzaSyAf-o74_clyOvbEmqWke0OX2KTTbXziPv4',admin:'',repo:'raavier/mk_catalogo_dados'};
+const CONTA={projeto:'cavaleiro-mago',chave:'AIzaSyDJPmP7fQ1RZ06CTLZDGrHUGMoggO32bT4',admin:'',repo:'raavier/mk_catalogo_dados'};
 const Conta=(()=>{
  const GUARDA='mk_conta',tx=s=>(globalThis.traduz||(x=>x))(s),$=s=>document.querySelector(s);
  const cria=(t,p,...f)=>{const e=document.createElement(t);for(const[k,v]of Object.entries(p||{}))if(k.startsWith('on'))e[k]=v;else if(v!==undefined&&v!==false)e.setAttribute(k,v===true?'':v);e.append(...f.flat(9).filter(x=>x!=null));return e};
