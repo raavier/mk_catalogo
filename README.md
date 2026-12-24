@@ -21,7 +21,8 @@ Em Nova partida, a pessoa escolhe quais pacotes entram (`config.extras`): `carta
 - `NOVOS` traz os efeitos que só as expansões usam e `METODOS`, as regras delas; os dois entram em `Partida` no fim de `partida.js`. Sem pacote e com herói do jogo base, a partida corre igual à versão 9 das regras.
 - First Reconnaissance usa os tiles em ordem de número. Com `tiles` ou `dragao`, eles são embaralhados, senão os novos nunca apareceriam.
 - Muralhas ficam em `J.muros` (`"espaço|espaço"`); caminhos e andares conquistados, em `h.marcas`.
-- Ainda não entram: o acampamento de Volkare no lugar de uma city, facções com líder, e os cenários de Shades of Tezla e do Apocalypse Dragon.
+- `acampamento`: o tile de Volkare entra no sorteio das cities. Conquistado, vale no espaço dele e nos vizinhos (recrutar, perseguir, Hand limit). Não tem efeito nos cenários sem city a conquistar nem nos do próprio Volkare.
+- Ainda não entram: facções com líder, e os cenários de Shades of Tezla e do Apocalypse Dragon.
 
 ### General Volkare (`jogo/motor/volkare.js`)
 

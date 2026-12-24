@@ -1,10 +1,10 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=17';
-import { danoTotal } from './contas.js?v=17';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=17';
-import { nome, tx } from '../idioma.js?v=17';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=18';
+import { danoTotal } from './contas.js?v=18';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=18';
+import { nome, tx } from '../idioma.js?v=18';
 
-export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao'];
+export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
 /** Facção de cada ficha, como no verso dela. */
 export const FACCOES = {
@@ -21,7 +21,7 @@ const ARMADILHAS = { blue: [2, 'ice', []], red: [2, 'fire', []], white: [3, 'phy
 const PREMIO_ANDAR = { ziggurat: [[{ item: 'crystal_random', count: 2 }], [{ item: 'spell', count: 1 }], [{ item: 'artifact', count: 1 }]], pyramid: [[{ item: 'crystal_choice', count: 2 }], [{ item: 'spell', count: 1 }, { item: 'crystal_choice', count: 2 }], [{ item: 'artifact', count: 1 }, { item: 'crystal_choice', count: 2 }]] };
 const PREMIO_CAMINHO = { 2: { item: 'crystal_choice', count: 2 }, 4: { item: 'spell', count: 1 }, 6: { item: 'artifact', count: 1 } };
 const PARES = { pair_green_red: ['green', 'red'], pair_green_blue: ['green', 'blue'], pair_white_red: ['white', 'red'], pair_white_blue: ['white', 'blue'] };
-const HABITADOS = ['village', 'monastery', 'keep', 'mage_tower', 'city', 'oasis', 'refugee_camp'];
+const HABITADOS = ['village', 'monastery', 'keep', 'mage_tower', 'city', 'oasis', 'refugee_camp', 'volkares_camp'];
 const COM = { physical: { fire: 'fire', ice: 'ice' }, fire: { fire: 'fire', ice: 'cold_fire' }, ice: { fire: 'cold_fire', ice: 'ice' }, cold_fire: { fire: 'cold_fire', ice: 'cold_fire' } };
 const soma = l => l.reduce((a, b) => a + b, 0), acao = d => /action/.test(d.type ?? '');
 
@@ -192,7 +192,7 @@ export const METODOS = {
   *fechaFase() { const T = this.T, g = this.C.derrotadosFase; for (const { e, c } of T.nestaFase.splice(0)) { if (e.do === 'gain_fame') this.fama(e.amount.each * g.length); else for (const i of g) this.cristal(yield* this.escolheCor(tx`${i.nome}: qual cristal você ganha?`, this.cristaisDe(i))); } T.porDerrota = []; },
   /** Token de cada inimigo derrotado: Reputation, ficha de facção e o que estava esperando por isso. */
   espolio(i) {
-    const d = this.C_.get(i.key)?.estrutura ?? {}, T = this.T; if (d.reputation) this.reputacao(d.reputation); if (d.faction) this.ganhaFicha(d.faction); if (i.f.posse) this.ganhaFicha('apocalypse_cult');
+    const d = this.C_.get(i.key)?.estrutura ?? {}, T = this.T; if (i.soFama) { this.C?.derrotadosFase.push(i); return; } if (d.reputation) this.reputacao(d.reputation); if (d.faction) this.ganhaFicha(d.faction); if (i.f.posse) this.ganhaFicha('apocalypse_cult');
     if (i.f.id === T.espiada) this.fama(1); if (i.duelo && !i.unitUsada) this.fama(i.duelo); T.fichasDerrotadas.push(i.f); this.C?.derrotadosFase.push(i);
   },
   ganhaFicha(f) { const p = this.J.pilhaFaccao ??= {}; if (!p[f]?.length) p[f] = this.embaralha([...FACCOES[f], ...FACCOES[f]]); const x = p[f].shift(); this.H.faccao.push(x); this.trava(tx('uma ficha de facção foi revelada')); this.diz(tx`Ganhou a ficha ${this.nm(x)}`); },
