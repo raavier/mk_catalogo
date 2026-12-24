@@ -1,6 +1,6 @@
 // O acampamento de Volkare no lugar de uma city, em cenários do jogo base.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=26'; import { DIR, distancia, vizinhos, xy } from '../motor/mapa.js?v=26'; import { dados } from './dados.js'; import { robo } from './joga.js';
+import { Partida } from '../motor/partida.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=27'; import { DIR, distancia, vizinhos, xy } from '../motor/mapa.js?v=27'; import { dados } from './dados.js'; import { robo } from './joga.js';
 const N = +(process.env.PARTIDAS ?? 3), nova = (o = {}) => { const p = new Partida(dados, { cenario: 'solo_conquest', herois: ['goldyx'], semente: 5, v: 10, extras: ['acampamento'], ...o }); while (!/^Seu turno/.test(p.pedido.texto)) p.responder(0); return p; };
 const cena = (p, g) => { p.gen = g.call(p); p.pedido = undefined; p.avanca(); return p; }, ficha = (p, key) => ({ id: ++p.ids, key: `inimigo:${key}`, cor: p.def(`inimigo:${key}`).color, visivel: false });
 const cor = c => dados.cartas.find(x => x.grupo === 'Inimigos' && x.conjunto === 'Jogo base' && x.estrutura.color === c).key.slice(8);

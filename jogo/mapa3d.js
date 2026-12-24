@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=26';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=26'; import { gira } from './motor/quests.js?v=26';
+import * as T from './vendor/three.js?v=27';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=27'; import { gira } from './motor/quests.js?v=27';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 const VER = 'm3d1_', cor = c => new T.Color(c);
@@ -222,7 +222,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
         if (vira) virou = Math.max(virou, viraFicha(g, pousou + 140 * n++)); else if (A && !o) surge(g, novo ?? pousou);
       });
       for (const o of livres) caiu = Math.max(caiu, 1), E.caem = [...(E.caem ?? []).filter(c => c.id !== `${p}:${o.i}`), { id: `${p}:${o.i}`, o, p, em: E.fichas.get(`${p}:${o.i}`) ?? vagaFicha(p, o.i, a.inimigos.length, J, false) }];
-      [...Object.values(h.marcas ?? {}), ...(h.amiga ? h.fichas : []), ...h.inimigos.filter(f => f.persegue != null).map(f => f.persegue), ...(h.perseguido != null ? [h.perseguido] : [])].forEach((i, n) => bandeira(E.corH(i), x + .5 - n * .3, z - .45 - n * .06));
+      [...Object.values(h.marcas ?? {}), ...(h.druidas ?? []), ...(h.amiga ? h.fichas : []), ...h.inimigos.filter(f => f.persegue != null).map(f => f.persegue), ...(h.perseguido != null ? [h.perseguido] : [])].forEach((i, n) => bandeira(E.corH(i), x + .5 - n * .3, z - .45 - n * .06));
       if (h.escudo && !h.amiga) { const b = bandeira(E.corDono(h), x + .5, z - .45); if (a && !a.escudo) (E.hasteia ??= new Set()).add(p); b.userData.de = p; }
     }
     for (const m of J.muros ?? []) { // muralha: um murinho com ameias na borda entre os dois espaços

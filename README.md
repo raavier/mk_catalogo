@@ -20,6 +20,14 @@ Partida solo no navegador, com o mesmo login. `jogo/motor/` lê a lógica das ca
 - Quando uma pergunta só tem uma opção, o motor escolhe sozinho e anota em `P.autos`; a tela avisa que foi automático.
 - `jogo/som.js`: efeitos e música gerados pelo aparelho (Web Audio), sem arquivo de áudio. A música começa desligada.
 
+## Cenários do jogo base com objetivo próprio (`jogo/motor/base.js`)
+
+Mines Liberation, Druid Nights e Dungeon Lords, para 2 a 4 pessoas. O estado fica em `J.ba`; `RESUMO_BASE` explica cada um na tela. `testes/base.test.js` confere regra por regra.
+
+- O manual não diz quem esconde as entradas secretas dos primeiros tiles em Dungeon Lords: escolhe quem saiu primeiro no sorteio inicial.
+- As variantes (Epic de Druid Nights e limite de Shields por glade) não entraram.
+- Conquer and Hold e One to Return dependem de combate entre jogadores, que ainda não existe.
+
 ## Expansões (`jogo/motor/expansoes.js`)
 
 Em Nova partida, a pessoa escolhe quais pacotes entram (`config.extras`): `cartas`, `units`, `inimigos` e `tiles` (The Lost Legion), `tezla` (inimigos e fichas de facção) e `dragao` (tiles com oasis, ziggurat e pyramid, inimigos possuídos). Qualquer combinação vale em qualquer cenário. Os sete heróis estão sempre disponíveis.
