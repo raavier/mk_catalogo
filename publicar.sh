@@ -4,6 +4,6 @@
 set -e
 cd "$(dirname "$0")"
 d=$(mktemp -d); trap 'rm -rf "$d"' EXIT
-git archive HEAD firebase.json index.html endereco.js nucleo.js conta.js app.js estilo.css icone.svg jogo | tar -x -C "$d"
+git archive HEAD firebase.json index.html endereco.js nucleo.js conta.js app.js estilo.css icone.svg icones manifest.webmanifest jogo | tar -x -C "$d"
 cd "$d"
 npx -y firebase-tools@14 deploy --only hosting --project cavaleiro-mago --non-interactive

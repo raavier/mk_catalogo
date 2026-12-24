@@ -10,6 +10,7 @@ App pessoal, de acesso restrito. Este repositório tem só o código: os dados f
 
 - O app fica em https://cavaleiro-mago.web.app (Firebase Hosting). `./publicar.sh` publica o último commit, só com os arquivos do app.
 - O endereço antigo, no GitHub Pages, serve a `main`; `endereco.js` leva quem chega lá para a mesma página no endereço novo.
+- Dá para instalar como app: `manifest.webmanifest`, `icones/` (gerados de `icone.svg`) e `jogo/instalar.js`, que mostra o botão na lista de partidas. Não há service worker; ele só será preciso para as notificações.
 - Mudou algum `.js` ou `.css`? Some 1 no `?v=` de todos: o navegador guarda esses arquivos por um dia.
 
 ## Contas e dados

@@ -1767,4 +1767,13 @@ export const TEXTOS = {
   'Quem cria a conta já pode jogar. Aqui você bloqueia alguém ou deixa a pessoa editar o catálogo.': ['Quem cria a conta já pode jogar. Aqui você bloqueia alguém ou deixa a pessoa editar o catálogo.', 'Whoever creates an account can play right away. Here you can block someone or let them edit the catalogue.'],
   'Desbloquear': ['Desbloquear', 'Unblock'],
   'Recusar': ['Recusar', 'Decline'],
+  // Contas abertas e dados no Firestore
+  'Instalar no celular': ['Instalar no celular', 'Install on your phone'],
+  'Abra esta página no Safari.': ['Abra esta página no Safari.', 'Open this page in Safari.'],
+  'Toque em Compartilhar, o quadrado com uma seta para cima.': ['Toque em Compartilhar, o quadrado com uma seta para cima.', 'Tap Share, the square with an arrow pointing up.'],
+  'Escolha "Adicionar à Tela de Início" e toque em Adicionar.': ['Escolha "Adicionar à Tela de Início" e toque em Adicionar.', 'Choose "Add to Home Screen" and tap Add.'],
+  'Abra pelo ícone novo e entre de novo na sua conta: é só na primeira vez.': ['Abra pelo ícone novo e entre de novo na sua conta: é só na primeira vez.', 'Open it from the new icon and log in to your account again: only the first time.'],
+  'Abra o menu do navegador, os três pontinhos.': ['Abra o menu do navegador, os três pontinhos.', 'Open the browser menu, the three dots.'],
+  'Escolha "Instalar app" ou "Adicionar à tela inicial".': ['Escolha "Instalar app" ou "Adicionar à tela inicial".', 'Choose "Install app" or "Add to Home screen".'],
+  'Confirme. O jogo aparece junto com os seus aplicativos.': ['Confirme. O jogo aparece junto com os seus aplicativos.', 'Confirm. The game shows up with your other apps.'],
 };

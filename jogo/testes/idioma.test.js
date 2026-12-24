@@ -1,7 +1,7 @@
 // O jogo nas duas línguas: a mesma partida, sem texto faltando e sem uma língua dentro da outra.
-import { avisoFim } from '../motor/aviso.js?v=32';
+import { avisoFim } from '../motor/aviso.js?v=33';
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { Partida } from '../motor/partida.js'; import { TEXTOS } from '../idioma_textos.js?v=32'; import { faltas, frase, nome, textoCarta, usaIdioma } from '../idioma.js?v=32'; import { dados } from './dados.js'; import { robo } from './joga.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=32';
+import { Partida } from '../motor/partida.js'; import { TEXTOS } from '../idioma_textos.js?v=33'; import { faltas, frase, nome, textoCarta, usaIdioma } from '../idioma.js?v=33'; import { dados } from './dados.js'; import { robo } from './joga.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=33';
 const I = JSON.parse(readFileSync(process.env.MK_IDIOMAS ?? new URL('../../../mk_catalogo_dados/idiomas.json', import.meta.url), 'utf8'));
 // Palavras do jogo que são só de uma das línguas. Nomes de heróis e "Draconum", "Brutal", "Portal" valem nas duas.
 const SO_EN = /\b(Rounds?|Moves?|Fame|Skills?|Spells?|tiles?|tokens?|Wounds?|Units?|city|cities|[Ll]evels?|[Kk]eep|Influence|Reputation|Block|Attack|Armor|Heal|[Dd]eck|Core|Greatest|Dummy|Artifacts?|Tactics?|offer|[Vv]illage|[Mm]onastery|Source|Ready|Spent|Swift|Poison|Paralyze|Fire|Ice|Cold|Ranged|Siege|Resistance|rampaging|the|The|of|with|your)\b/;
@@ -51,7 +51,7 @@ test('Quests nas duas línguas', () => {
 });
 
 test('Quests de fãs nas duas línguas', async () => {
-  const { CARTAS_QF, textoQf } = await import('../motor/quests_fas.js?v=32'); for (const l of ['pt', 'en']) { usaIdioma(l, I); confere(l, CARTAS_QF.flatMap(c => [nome(c.key, '?'), ...textoQf(c.key)]), 'cartas'); assert.ok(CARTAS_QF.every(c => I.nomes[c.key])); }
+  const { CARTAS_QF, textoQf } = await import('../motor/quests_fas.js?v=33'); for (const l of ['pt', 'en']) { usaIdioma(l, I); confere(l, CARTAS_QF.flatMap(c => [nome(c.key, '?'), ...textoQf(c.key)]), 'cartas'); assert.ok(CARTAS_QF.every(c => I.nomes[c.key])); }
   const vistos = { pt: new Set(), en: new Set() }, cfgs = [['solo_conquest', ['goldyx'], null, []], ['full_conquest', ['krang', 'tovak'], 'competitive', ['quests', ...PACOTES]]];
   for (const [n, [cenario, herois, modo, x]] of cfgs.entries()) for (let s = 1; s <= 2 * +(process.env.PARTIDAS ?? 3); s++) {
     const cfg = { cenario, herois, semente: 170 * n + s, v: 13, treino: s % 2 > 0, extras: [...x, 'quests_fas'], ...(modo ? { modo } : {}) }, monta = () => { const p = Object.create(Partida.prototype), pre = p.preparaQf; p.preparaQf = function () { pre.call(this); const l = Object.values(this.J.qf.baralhos).flat(); for (const H of this.J.herois) { for (let i = 0; i < 20; i++) { const c = Object.assign(this.nova(l[this.sorteia(l.length)]), { onde: H.pos }); if (!H.deck.some(y => y.key === c.key)) H.deck.push(c); } this.embaralha(H.deck); } }; const Q = class extends Partida {}; Q.prototype.preparaQf = p.preparaQf; return new Q(dados, cfg); };
@@ -61,7 +61,7 @@ test('Quests de fãs nas duas línguas', async () => {
 });
 
 test('cenários de objetivo próprio do jogo base nas duas línguas', async () => {
-  const { BASE, RESUMO_BASE } = await import('../motor/base.js?v=32'), vistos = { pt: new Set(), en: new Set() }; for (const l of ['pt', 'en']) { usaIdioma(l, I); confere(l, BASE.flatMap(c => [nome(`cenario:${c}`, '?'), ...RESUMO_BASE[c]()]), 'resumos'); }
+  const { BASE, RESUMO_BASE } = await import('../motor/base.js?v=33'), vistos = { pt: new Set(), en: new Set() }; for (const l of ['pt', 'en']) { usaIdioma(l, I); confere(l, BASE.flatMap(c => [nome(`cenario:${c}`, '?'), ...RESUMO_BASE[c]()]), 'resumos'); }
   for (const [n, cenario] of BASE.entries()) for (let s = 1; s <= +(process.env.PARTIDAS ?? 3); s++) {
     const cfg = { cenario, herois: ['goldyx', 'tovak', 'arythea'].slice(0, 2 + s % 2), modo: 'competitive', semente: 60 * n + s, v: 13, treino: true }; usaIdioma(null); const a = new Partida(dados, cfg); robo(a, s * 7919 + n, 40000);
     for (const l of ['pt', 'en']) { usaIdioma(l, I); const b = new Partida(dados, cfg), v = vistos[l]; for (const r of a.respostas) { v.add(b.pedido.texto); for (const o of b.pedido.opcoes) v.add(o.texto); for (const x of b.progressoBase()) v.add(x); b.responder(r); } assert.equal(b.pedido, null); for (const x of b.log) v.add(x); for (const x of b.fim.placar) for (const [t] of x.pontos) v.add(t); }

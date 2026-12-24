@@ -1,6 +1,6 @@
 // Aviso de último turno: nunca erra num turno que ainda terá outro depois, nem se cala no último.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { avisoFim } from '../motor/aviso.js?v=32'; import { dados } from './dados.js'; import { robo } from './joga.js';
+import { Partida } from '../motor/partida.js'; import { avisoFim } from '../motor/aviso.js?v=33'; import { dados } from './dados.js'; import { robo } from './joga.js';
 /** Joga com o robô, refaz passo a passo e devolve os turnos em ordem: quem, Round, e os avisos vistos neles. */
 const turnos = cfg => {
   const a = new Partida(dados, cfg); robo(a, cfg.semente * 31, 30000); assert.equal(a.pedido, null);

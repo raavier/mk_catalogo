@@ -1,0 +1,18 @@
+{
+  "id": "/jogo/",
+  "name": "Cavaleiro Mago",
+  "short_name": "Cavaleiro Mago",
+  "description": "Jogo de tabuleiro para uma ou mais pessoas, cada uma no seu tempo.",
+  "lang": "pt-BR",
+  "start_url": "/jogo/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1b1d22",
+  "theme_color": "#1b1d22",
+  "icons": [
+    { "src": "/icones/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icones/512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icones/512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [{ "name": "Catálogo", "url": "/" }]
+}
