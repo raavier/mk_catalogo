@@ -28,7 +28,6 @@ Em Nova partida, a pessoa escolhe quais pacotes entram (`config.extras`): `carta
 - First Reconnaissance usa os tiles em ordem de número. Com `tiles` ou `dragao`, eles são embaralhados, senão os novos nunca apareceriam.
 - Muralhas ficam em `J.muros` (`"espaço|espaço"`); caminhos e andares conquistados, em `h.marcas`.
 - `acampamento`: o tile de Volkare entra no sorteio das cities. Conquistado, vale no espaço dele e nos vizinhos (recrutar, perseguir, Hand limit). Não tem efeito nos cenários sem city a conquistar nem nos do próprio Volkare.
-- Ainda não entram: as Quests e os cenários que dependem delas (For the Council e Fractured Lands).
 
 ### General Volkare (`jogo/motor/volkare.js`)
 
@@ -113,3 +112,13 @@ Só o jogo tem as duas línguas; o catálogo continua em português. A escolha �
 - Nomes de cartas e locais, textos revistos das cartas e frases das regras vêm de `idiomas.json`, no repositório privado, gerado por `idiomas.py` no catalogador.
 - A troca refaz a partida no idioma novo, porque o texto das jogadas fica pronto nela. Nenhuma regra pode depender de texto traduzido.
 - `testes/idioma.test.js` joga as mesmas partidas nas duas línguas e acusa texto sem tradução, língua misturada ou diferença no estado. Sem idioma escolhido, os textos saem como estão no código; é assim que os outros testes rodam.
+
+## Conteúdo feito por fãs (`jogo/motor/fas.js`)
+
+Nada disto é oficial, e a tela sempre diz: o selo "Feito por fãs" aparece no herói, no cenário, na lista de partidas, no convite, nas cartas e nas Skills. `AUTOR` traz quem criou, quando se sabe.
+
+- Ymirgh (Planszowy Dobromir): `CARTAS_FAS` tem o herói e as 11 Skills, com textos nossos. Só entram no sorteio se ele estiver na partida, e ele nunca é o Dummy.
+- Sete cenários (`FAS`): First Conquest, The Gauntlet, Quest for the Golden Grail e The Chaos Rift (solo); Fast Forwarded Conquest, Ultimate Conquest e Raiders of the Crusader Temple (qualquer modo). O estado fica em `J.fa`; `RESUMO` explica cada um na tela.
+- Sem tabela de pontos própria, valem as do cenário oficial mais parecido (`regraPontos`).
+- The Chaos Rift é o único em que um espaço pode ter mais de um inimigo rampaging (`montaErrantes`).
+- Ainda não entram: War of Four, Fury of the Dragon e as 100 Quests de fãs.

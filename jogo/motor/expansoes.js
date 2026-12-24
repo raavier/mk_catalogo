@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=22';
-import { danoTotal } from './contas.js?v=22';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=22';
-import { nome, tx } from '../idioma.js?v=22'; import { gira } from './quests.js?v=22';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=23';
+import { danoTotal } from './contas.js?v=23';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=23';
+import { nome, tx } from '../idioma.js?v=23'; import { gira } from './quests.js?v=23';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
@@ -354,7 +354,7 @@ export const METODOS = {
       case 'recruit_discount': case 'recruit_anywhere': return T.interagindo; case 'pay_card_or_crystal_then': return this.util(e.effects, c) && (H.mao.some(x => x.key !== 'wound') || BASICAS.some(x => H.cristais[x])); case 'soften_reputation_loss': return !this.C && !T.mascara; case 'ignore_reputation': return !this.C && !T.semReputacao && H.reputation < 0; case 'sideways_per_command': return this.usosDeLado().length > 0;
       case 'chaos_advance': return !!c.skill?.cor && this.util(this.proximoCaos(c.skill, e).effects, c); case 'keep_enemy_token': return T.fichasDerrotadas.length > 0; case 'use_kept_token': return !!c.skill?.guardadas?.length && (F === 'block' || F === 'attack');
       case 'while_in_center': return this.varios && e.effects.some(x => x.do === 'first_basic_mana_costs_extra'); case 'by_color': return e.of === 'source_die' ? Object.entries(e.cases).some(([x, l]) => this.J.fonte.some(d => d.cor === x) && this.util(l, c)) : Object.values(e.cases).some(l => this.util(l, c));
-      default: return undefined;
+      default: return this.utilFas(e, c);
     }
   },
   temAtaque(x) { const v = l => l.some(e => (e.do === 'attack' && e.kind === 'melee') || (e.do === 'choose_one' && e.options.some(v))); return x.key !== 'wound' && acao(this.def(x.key)) && this.def(x.key).modes.some(m => v(m.effects)); },
@@ -365,7 +365,7 @@ export const METODOS = {
       case 'if': return e.condition === 'no_unit_recruited' ? tx('Influence 3 (sem recrutar)') : ['at_magical_glade', 'at_fortified_site'].includes(e.condition) ? lista(this.condicao(e.condition, c) ? e.effects : e.otherwise) : null; case 'flip_this_token': return tx('virar o token'); case 'ignore_reputation': return tx('ignorar a Reputation'); case 'throw_away_wounds': return tx('jogar fora Wound');
       case 'keep_enemy_token': return tx('guardar um inimigo derrotado'); case 'use_kept_token': return tx('usar um inimigo guardado'); case 'chaos_advance': return c?.skill?.cor ? lista(this.proximoCaos(c.skill, e).effects) : null; case 'recruit_discount': return tx`desconto de ${e.amount} em uma Unit`; case 'pay_card_or_crystal_then': return tx`descartar carta ou cristal: ${lista(e.effects)}`;
       case 'enemy_does_not_attack': return tx('um inimigo não ataca'); case 'destroy': return tx('destruir'); case 'lose_fortification': return tx('tirar a fortificação'); case 'lose_resistance': return tx('tirar as resistências'); case 'gain_cumbersome': return this.nomeHab('cumbersome'); case 'peek_token': return tx('espiar uma ficha'); case 'gain_cristal': return null; case 'shapeshift': return tx('mudar o efeito de uma carta');
-      case 'direct_move': return tx`mover direto até ${e.spaces} espaços`; case 'choose_color': return lista(e.effects); case 'when': return e.event === 'target_blocked' ? tx('destruir o inimigo se for bloqueado') : null; case 'redirect_damage': return tx('o dano vai primeiro para esta Unit'); case 'allow_terrain': return tx`entrar em ${nome(`terreno:${e.terrain}`, e.terrain)} por ${e.cost}`; default: return null;
+      case 'direct_move': return tx`mover direto até ${e.spaces} espaços`; case 'choose_color': return lista(e.effects); case 'when': return e.event === 'target_blocked' ? tx('destruir o inimigo se for bloqueado') : null; case 'redirect_damage': return tx('o dano vai primeiro para esta Unit'); case 'allow_terrain': return tx`entrar em ${nome(`terreno:${e.terrain}`, e.terrain)} por ${e.cost}`; default: return this.fraseFas(e, c);
     }
   },
 };

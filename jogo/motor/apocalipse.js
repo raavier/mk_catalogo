@@ -1,5 +1,5 @@
 // Apocalypse Dragon: cabeças do dragão, cavaleiros, locais destruídos e restaurados, e os lados de Council versus Apocalypse.
-import { tx } from '../idioma.js?v=22'; import { centro, distancia, k, vizinhos, xy } from './mapa.js?v=22'; import { BASICAS, COR_M } from './efeitos.js?v=22'; import { POSSES } from './expansoes.js?v=22';
+import { tx } from '../idioma.js?v=23'; import { centro, distancia, k, vizinhos, xy } from './mapa.js?v=23'; import { BASICAS, COR_M } from './efeitos.js?v=23'; import { POSSES } from './expansoes.js?v=23';
 export const APOC = ['against_the_apocalypse', 'against_the_horsemen', 'against_the_dragon', 'apocalypse_is_here', 'council_vs_apocalypse'];
 const F = 'fire', G = 'ice', N = 'physical', FG = [F, G], AP = 'against_the_apocalypse', CV = 'against_the_horsemen', DR = 'against_the_dragon', AQ = 'apocalypse_is_here', CO = 'council_vs_apocalypse';
 export const QUATRO = ['death', 'famine', 'pestilence', 'war'];
@@ -195,7 +195,7 @@ export const METODOS_APOC = {
   primeiroAtaque() { const a = this.J.ap; if (!a.dragao || a.dragao.atacado) return; a.dragao.atacado = true; const l = this.soltos(); for (const c of l) this.tiraCavaleiro(c); if (l.length) this.diz(tx('Os cavaleiros que restavam foram embora'), true); },
   /** Entrou num espaço do Dragon ou na glade do ritual. */
   *lutaApoc({ p, prov }) {
-    const dr = this.dragaoEm(p), ja = [...prov]; if (dr) this.primeiroAtaque(); const l = dr ? this.cabecasEm(p) : this.cavaleirosEm(p).flatMap(c => this.montaCavaleiro(c, true)); for (const x of prov) l.push(this.montaErrante(x)); yield* this.juntaPerseguidores(l, ja, true); yield* this.chama(l, ja);
+    const dr = this.dragaoEm(p), ja = [...prov]; if (dr) this.primeiroAtaque(); const l = dr ? this.cabecasEm(p) : this.cavaleirosEm(p).flatMap(c => this.montaCavaleiro(c, true)); for (const x of prov) l.push(...this.montaErrantes(x)); yield* this.juntaPerseguidores(l, ja, true); yield* this.chama(l, ja);
     yield* this.combate({ inimigos: l, assalto: !dr }); if (dr) this.desceCabecas(); if (this.apocEm(p)) this.diz(tx('A luta não terminou: é preciso sair daí'));
   },
   portasDo(p, H) { const v = vizinhos(H.pos); return this.dragaoEm(p) ? this.J.ap.dragao.pos.filter(x => v.includes(x)) : v.includes(p) ? [p] : []; },
@@ -214,7 +214,7 @@ export const METODOS_APOC = {
       this.H = g.H; if (g.H === eu) this.T = meuT; else { this.abreTurno(); this.T.conjunto = true; yield* this.inicioTurno(); } const T = g.T = this.T; T.conjunto = true; let para = null;
       for (;;) { const ops = this.portasDo(p, g.H).filter(x => { const c = this.custo(x); return c !== null && c <= T.move; }), o = yield* this.janela(tx`Ataque conjunto: jogue Move para entrar. Seus alvos: ${g.alvos.map(x => this.nm(x.key)).join(', ')}. Move: ${T.move}`, [...ops.map(x => ({ tipo: 'acao', texto: tx`Atacar por ${this.nomeEspaco(x)} (${this.custo(x)})`, espaco: x, v: x })), { tipo: 'fim', texto: tx('Desistir do assalto'), v: null }]); if (o) { para = o.v; break; } }
       T.agiu = true; if (!para) { T.podeMover = false; continue; } const prov = this.provoca(g.de, para), ja = [...prov]; T.move -= this.custo(para); g.entrou = true; g.H.pos = para; T.caminho.push(g.de);
-      const x = dr ? this.cabecasEm(para, g.alvos) : g.alvos.flatMap(c => this.montaCavaleiro(c, true)); for (const y of prov) x.push(this.montaErrante(y)); yield* this.juntaPerseguidores(x, ja, true); yield* this.chama(x, ja); yield* this.combate({ inimigos: x, assalto: !dr });
+      const x = dr ? this.cabecasEm(para, g.alvos) : g.alvos.flatMap(c => this.montaCavaleiro(c, true)); for (const y of prov) x.push(...this.montaErrantes(y)); yield* this.juntaPerseguidores(x, ja, true); yield* this.chama(x, ja); yield* this.combate({ inimigos: x, assalto: !dr });
     }
     this.H = eu; this.T = meuT; if (dr) this.desceCabecas(); const ganhou = !this.apocEm(p); if (!ganhou) this.diz(tx('O assalto conjunto falhou: todos voltam'), true); for (const g of gente) if (g.entrou && !(ganhou && g.H === eu)) { g.H.pos = g.de; g.T.caminho.pop(); }
     for (const g of gente) { this.H = g.H; this.T = g.T; yield* this.encerra(true); } this.H = eu; this.T = meuT; return true;

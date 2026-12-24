@@ -1,5 +1,5 @@
 // Shades of Tezla: líderes de facção, Necropolis, Graveyard, Hidden Valley, cities em ruínas, Ambush, Pursuit e começar no Level 3.
-import { tx } from '../idioma.js?v=22'; import { centro, distancia, vizinhos } from './mapa.js?v=22'; import { BASICAS, COR_M } from './efeitos.js?v=22';
+import { tx } from '../idioma.js?v=23'; import { centro, distancia, vizinhos } from './mapa.js?v=23'; import { BASICAS, COR_M } from './efeitos.js?v=23'; import { LINHAS_FAME } from './contas.js?v=23';
 export const TEZLA = ['life_and_death', 'realm_of_the_dead', 'hidden_valley', 'lost_relic'];
 /** Regras opcionais do mesmo manual, que valem em qualquer cenário. */
 export const VARIANTES = ['emboscada', 'perseguicao', 'nivel3', 'cavalos', 'quests'];
@@ -100,7 +100,7 @@ export const METODOS_TEZLA = {
   livrou(p) { const h = this.J.mapa[p], ld = this.liderDe(h); if (h.inimigos.length || (ld && !ld.derrotado)) return false; h.guardado = false; this.conquista(p); if (h.local === 'ruined_city') { this.J.tz.partes++; this.diz(tx`Achou uma parte da relíquia (${this.J.tz.partes} de ${this.J.tz.alvo})`, true); } return true; },
   /** Luta por entrar na casa de um líder ou numa city em ruínas. */
   *lutaGuardada({ p, de, prov, muro }) {
-    const h = this.J.mapa[p], ld = this.liderDe(h), l = h.inimigos.map(f => this.monta(f, { muro })), ja = [...prov], L = ld && this.montaLider(ld, muro); if (L) l.push(L); for (const x of prov) l.push(this.montaErrante(x)); yield* this.juntaPerseguidores(l, ja, true); yield* this.chama(l, ja);
+    const h = this.J.mapa[p], ld = this.liderDe(h), l = h.inimigos.map(f => this.monta(f, { muro })), ja = [...prov], L = ld && this.montaLider(ld, muro); if (L) l.push(L); for (const x of prov) l.push(...this.montaErrantes(x)); yield* this.juntaPerseguidores(l, ja, true); yield* this.chama(l, ja);
     yield* this.combate({ inimigos: l, p }); if (ld) this.desceLider(ld); if (!this.livrou(p)) { this.H.pos = de; this.T.caminho.pop(); this.diz(tx('A luta não terminou: voltou ao espaço anterior')); }
   },
   /** Ataque conjunto a um líder: cada um enfrenta a sua parte das fichas, e todos enfrentam o líder. */
@@ -116,7 +116,7 @@ export const METODOS_TEZLA = {
       this.H = g.H; if (g.H === eu) this.T = meuT; else { this.abreTurno(); this.T.conjunto = true; yield* this.inicioTurno(); } const T = g.T = this.T; T.conjunto = true;
       let vai = false; for (;;) { const c = this.custo(p), o = yield* this.janela(tx`Ataque conjunto: chegar a ${quem} custa ${c}. Move: ${T.move}`, [...(T.move >= c ? [{ tipo: 'acao', texto: tx`Atacar ${quem}`, v: 1 }] : []), { tipo: 'fim', texto: tx('Desistir do assalto'), v: 0 }]); if (o) { vai = !!o.v; break; } }
       T.agiu = true; if (!vai) { T.podeMover = false; continue; } const prov = this.provoca(g.de, p), muro = this.muro(g.de, p), l = g.fichas.map(f => this.monta(f, { muro })), L = this.montaLider(ld, muro); if (L) l.push(L);
-      T.move -= this.custo(p); g.entrou = true; g.H.pos = p; T.caminho.push(g.de); const ja = [...prov]; for (const x of prov) l.push(this.montaErrante(x)); yield* this.juntaPerseguidores(l, ja, true); yield* this.chama(l, ja); if (l.length) yield* this.combate({ inimigos: l, p }); else T.podeMover = false;
+      T.move -= this.custo(p); g.entrou = true; g.H.pos = p; T.caminho.push(g.de); const ja = [...prov]; for (const x of prov) l.push(...this.montaErrantes(x)); yield* this.juntaPerseguidores(l, ja, true); yield* this.chama(l, ja); if (l.length) yield* this.combate({ inimigos: l, p }); else T.podeMover = false;
     }
     this.H = eu; this.T = meuT; this.desceLider(ld); const ficou = this.livrou(p); for (const g of gente) if (g.entrou && !(ficou && g.H === eu)) { g.H.pos = g.de; g.T.caminho.pop(); }
     for (const g of gente) { this.H = g.H; this.T = g.T; yield* this.encerra(true); } this.H = eu; this.T = meuT; return true;
@@ -124,6 +124,8 @@ export const METODOS_TEZLA = {
 
   // ---------- Ambush e Pursuit ----------
   /** Marca um rampaging recém-revelado; os da preparação ficam como estão. */
+  /** Fichas verdes, marrons e vermelhas de um líder neste level. */
+  fichasDoLider(fac, level) { return LIDERES[fac][level][5]; },
   marcaErrante(f) { const J = this.J; if (!J.round || !f) return; if (J.emboscada) f.emboscada = true; if (J.perseguicao && this.explorador != null) { f.persegue = this.explorador; f.desde = J.herois[this.explorador].turnos; } },
   /** Quem embosca alguém que vai de um espaço a menos de 3 dele para outro, sem montanha, lago ou muralha no meio. */
   emboscadas(de, p) {
@@ -136,7 +138,7 @@ export const METODOS_TEZLA = {
   quemAtaca() { const v = vizinhos(this.H.pos); return this.exposto() ? this.perseguidores().filter(p => v.includes(p) && !this.J.mapa[p].inimigos[0].cansado) : []; },
   /** Perseguidores que entram na luta que está começando; os outros andam. */
   *juntaPerseguidores(l, ja, invade) {
-    if (!this.J.perseguicao) return; const v = vizinhos(this.H.pos), t = this.perseguidores(), vem = t.filter(p => v.includes(p) && !this.J.mapa[p].inimigos[0].cansado && (invade || this.exposto())); yield* this.movePerseguidores(vem); for (const p of vem) if (!ja.includes(p)) { ja.push(p); l.push(this.montaErrante(p)); this.diz(tx`${this.nm(this.J.mapa[p].inimigos[0].key)} alcançou você`); }
+    if (!this.J.perseguicao) return; const v = vizinhos(this.H.pos), t = this.perseguidores(), vem = t.filter(p => v.includes(p) && !this.J.mapa[p].inimigos[0].cansado && (invade || this.exposto())); yield* this.movePerseguidores(vem); for (const p of vem) if (!ja.includes(p)) { ja.push(p); l.push(...this.montaErrantes(p)); this.diz(tx`${this.nm(this.J.mapa[p].inimigos[0].key)} alcançou você`); }
   },
   *enfrentaPerseguidores() { const l = [], ja = []; yield* this.juntaPerseguidores(l, ja); yield* this.chama(l, ja); if (l.length) yield* this.combate({ inimigos: l }); },
   /** Cada perseguidor anda 1 espaço na direção do herói. Quem lutou e sobrou só se levanta. */
@@ -152,17 +154,17 @@ export const METODOS_TEZLA = {
   *tilesGanhos() { const T = this.T; for (; T.tilesGanhos > 0; T.tilesGanhos--) { const l = this.lugaresLivres(99); if (!l.length) { T.tilesGanhos = 0; return; } const v = (yield* this.escolhe(tx('Você derrotou um inimigo rampaging: revelar um tile?'), [...l.map(([a, b]) => ({ texto: tx('Revelar aqui'), espaco: centro(a, b), v: [a, b] })), { texto: tx('Não revelar'), v: null }])).v; if (v) yield* this.explora(...v, 0); } },
 
   // ---------- começar num level mais alto ----------
-  *comecaNoLevel3() {
+  *comecaNoLevel3(n = 3) {
     const J = this.J; for (const [o, b] of [['ofertaSpells', 'baralhoSpells'], ['ofertaAcoes', 'baralhoAcoes']]) J[b].unshift(...J[o].splice(0));
-    const volta = []; for (const i of J.ordem) { const H = this.H = J.herois[i]; this.T = this.novoTurno(); H.fame = Math.max(H.fame, 8); H.nivelFame = 8; yield* this.montaPersonagem(H, volta); }
+    const volta = []; for (const i of J.ordem) { const H = this.H = J.herois[i]; this.T = this.novoTurno(); H.fame = Math.max(H.fame, LINHAS_FAME[n - 1]); H.nivelFame = LINHAS_FAME[n - 1]; yield* this.montaPersonagem(H, volta, n); if (n > 3) for (const [b, l] of volta.splice(0)) this.embaralha(b.splice(0, 0, ...l) && b); }
     for (const [b, l] of volta) b.push(...l); for (const b of [J.baralhoSpells, J.baralhoAcoes, J.baralhoArtefatos, J.baralhoUnits.regular]) this.embaralha(b); J.ofertaSpells = J.baralhoSpells.splice(0, 3); J.ofertaAcoes = J.baralhoAcoes.splice(0, 3); this.trava(); this.H = J.herois[0]; this.T = this.novoTurno();
   },
-  *montaPersonagem(H, volta) {
-    const J = this.J; this.trava(); const duas = H.pilhaSkills.splice(0, 2), x = (yield* this.escolhe(tx('Você começa no Level 3: escolha uma Skill'), duas.map(x => ({ texto: tx`Nova Skill: ${this.nm(x)}`, skill: x, v: [x, false] })))).v[0]; J.skillsComuns.push(...duas.filter(y => y !== x)); yield* this.ganhaSkill(x);
+  *montaPersonagem(H, volta, nivel = 3) {
+    const J = this.J; for (let v = 2; v <= nivel; v += 2) { this.trava(); const duas = H.pilhaSkills.splice(0, 2), x = (yield* this.escolhe(nivel === 3 ? tx('Você começa no Level 3: escolha uma Skill') : tx`Você começa no Level ${nivel}: escolha uma Skill (${v / 2} de ${nivel / 2})`, duas.map(x => ({ texto: tx`Nova Skill: ${this.nm(x)}`, skill: x, v: [x, false] })))).v[0]; J.skillsComuns.push(...duas.filter(y => y !== x)); yield* this.ganhaSkill(x); }
     for (const c of new Set(this.def(`heroi:${H.nome.toLowerCase()}`).dummy_crystals)) this.cristal(c);
-    const [A, U, S, R] = [[J.baralhoAcoes, 5], [J.baralhoUnits.regular, 4], [J.baralhoSpells, 3], [J.baralhoArtefatos, 2]].map(([b, n]) => { const l = b.splice(0, n); volta.push([b, l]); return l; }), tira = (l, x) => l.splice(l.indexOf(x), 1), leva = (l, x) => { tira(l, x); H.deck.push(this.nova(x)); this.diz(tx`Ficou com ${this.nm(x)}`); };
-    this.trava(); leva(A, (yield* this.escolhe(tx('Fique com uma Advanced Action de graça'), A.map(x => ({ texto: this.nm(x), carta: x, v: x })))).v);
-    for (let I = 18; ;) {
+    const [A, U, S, R] = [[J.baralhoAcoes, nivel + 2], [J.baralhoUnits.regular, nivel + 1], [J.baralhoSpells, nivel], [J.baralhoArtefatos, nivel - 1]].map(([b, n]) => { const l = b.splice(0, n); volta.push([b, l]); return l; }), tira = (l, x) => l.splice(l.indexOf(x), 1), leva = (l, x) => { tira(l, x); H.deck.push(this.nova(x)); this.diz(tx`Ficou com ${this.nm(x)}`); };
+    this.trava(); for (let n = Math.floor((nivel - 1) / 2); n > 0; n--) leva(A, (yield* this.escolhe(tx('Fique com uma Advanced Action de graça'), A.map(x => ({ texto: this.nm(x), carta: x, v: x })))).v);
+    for (let I = 6 * nivel; ;) {
       const ops = [], põe = (custo, texto, faz, x) => { if (I >= custo) ops.push({ tipo: 'compra', texto: `${texto} (${custo})`, custo, faz, ...x }); };
       for (const x of new Set(A)) põe(6, tx`Aprender ${this.nm(x)}`, function* () { leva(A, x); }, { carta: x });
       for (const x of new Set(S)) { const c = this.def(x).color[0]; põe(9, tx`Aprender ${this.nm(x)}`, function* () { leva(S, x); }, { carta: x }); if (H.cristais[c]) põe(7, tx`Aprender ${this.nm(x)} com 1 cristal ${COR_M[c]}`, function* () { H.cristais[c]--; leva(S, x); }, { carta: x }); }
@@ -188,6 +190,6 @@ export const METODOS_TEZLA = {
     if (c === 'lost_relic') { p.push([tx('Partes da relíquia'), 5 * z.partes]); if (J.coop) p.push([tx('Cada jogador achou uma parte'), hs.every(i => this.partesDe(i)) ? 5 : 0]); p.push([tx('Relíquia completa'), tudo ? 10 : 0]); return p; }
     for (const l of ls) p.push([tx`${this.nm(l.key)}: derrotado`, l.derrotado ? c === 'hidden_valley' ? 20 : 10 : 0]);
     if (c === 'life_and_death') { p.push([tx('Os dois líderes derrotados'), mortos.length === 2 ? 15 : 0]); if (J.coop) p.push([tx('Cada jogador marcou um dos líderes'), hs.every(i => ls.some(l => feriu(l, i))) ? 10 : 0], [tx('Cada jogador marcou os dois líderes'), hs.every(i => ls.every(l => feriu(l, i))) ? 10 : 0]); return p; }
-    if (c === 'realm_of_the_dead') p.push([tx('Graveyards selados'), 5 * z.selados], [tx('Tudo cumprido'), tudo ? 10 : 0]); if (J.coop) p.push([tx('Cada jogador marcou o líder'), hs.every(i => feriu(ls[0], i)) ? 20 : 0]); return p;
+    if (c === 'realm_of_the_dead') p.push([tx('Graveyards selados'), 5 * z.selados], [tx('Tudo cumprido'), tudo ? 10 : 0]); if (J.coop && c !== 'ultimate_conquest') p.push([tx('Cada jogador marcou o líder'), hs.every(i => feriu(ls[0], i)) ? 20 : 0]); return p;
   },
 };
