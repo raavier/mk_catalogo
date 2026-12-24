@@ -1,8 +1,8 @@
 // Shades of Tezla: líderes de facção, Necropolis, Graveyard, Hidden Valley, cities em ruínas, Ambush, Pursuit e começar no Level 3.
-import { tx } from '../idioma.js?v=21'; import { centro, distancia, vizinhos } from './mapa.js?v=21'; import { BASICAS, COR_M } from './efeitos.js?v=21';
+import { tx } from '../idioma.js?v=22'; import { centro, distancia, vizinhos } from './mapa.js?v=22'; import { BASICAS, COR_M } from './efeitos.js?v=22';
 export const TEZLA = ['life_and_death', 'realm_of_the_dead', 'hidden_valley', 'lost_relic'];
 /** Regras opcionais do mesmo manual, que valem em qualquer cenário. */
-export const VARIANTES = ['emboscada', 'perseguicao', 'nivel3', 'cavalos'];
+export const VARIANTES = ['emboscada', 'perseguicao', 'nivel3', 'cavalos', 'quests'];
 const F = 'fire', G = 'ice', FF = 'cold_fire', N = 'physical', DC = 'dark_crusader', EL = 'elementalist';
 /** Por level: [Armor, quanto cai se tudo for bloqueado, resistências, ataques, habilidades, fichas verdes/marrons/vermelhas]. */
 export const LIDERES = {
@@ -89,7 +89,7 @@ export const METODOS_TEZLA = {
   fraseLider(g, L, k, r) { const o = g.filter(i => i !== L), t = `${r.needed + (k - 1) * L.armor}`; return o.length ? tx`Derrotar ${o.map(i => i.nome).join(tx(' e '))} e tirar ${k} level(s) de ${L.nome} (${r.total} de ${t})` : tx`Tirar ${k} level(s) de ${L.nome} (${r.total} de ${t})`; },
   fraseGrupo(g, r) { if (g.filter(i => i.lider).length > 1) return tx`Atingir juntos: ${g.map(i => i.nome).join(tx(' e '))} (${r.total} de ${r.needed})`; const L = g.find(i => i.lider); return L ? this.fraseLider(g, L, this.niveisDe(L, r), r) : null; },
   /** Um líder só pode ser alvo de um Ataque por fase; Volkare e as armadilhas, de nenhum. */
-  alvejavel(i) { return !i.chefe && !(i.lider && i.atacado === this.C.fase); },
+  alvejavel(i) { return !i.chefe && !i.intocavel && !(i.lider && i.atacado === this.C.fase); },
   tiraLevel(L, k) {
     const ld = L.lider; L.atacado = this.C.fase; for (let n = 0; n < k; n++) ld.marcas[ld.level - ld.tirados++] = this.eu; this.diz(tx`${L.nome} perdeu ${k} level(s)`); this.fama((ld.fama ?? 3) * k);
     if (ld.tirados >= ld.level) { L.derrotado = true; this.T.derrotados++; this.C.derrotadosFase.push(L); this.diz(tx`Derrotou ${L.nome}`); }

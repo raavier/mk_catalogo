@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=21';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=21';
+import * as T from './vendor/three.js?v=22';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=22'; import { gira } from './motor/quests.js?v=22';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 const VER = 'm3d1_', cor = c => new T.Color(c);
@@ -145,9 +145,10 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
     const borda = new T.BufferGeometry(); borda.setAttribute('position', new T.BufferAttribute(new Float32Array(L), 3)); borda.computeVertexNormals(); return { topo, borda };
   })();
   function tile(ab, key, J) {
-    const c = centro(...xy(ab)), [x, z] = pos(c), g = new T.Group(), [Q, S] = xy(c), cores = []; for (const [q, r] of FLOR) { const a = cor(terreno[J.mapa[k(Q + q, S + r)].terreno]); for (let i = 0; i < 18; i++) cores.push(a.r, a.g, a.b); }
+    const giro = J.giro?.[ab] ?? 0, lados = ['C', ...Object.keys(DIR)].map(s => s === 'C' ? [0, 0] : DIR[gira(s, giro)]); // o tile pode entrar girado
+    const c = centro(...xy(ab)), [x, z] = pos(c), g = new T.Group(), [Q, S] = xy(c), cores = []; for (const [q, r] of lados) { const a = cor(terreno[J.mapa[k(Q + q, S + r)].terreno]); for (let i = 0; i < 18; i++) cores.push(a.r, a.g, a.b); }
     const topo = geoTile.topo.clone(); topo.setAttribute('color', new T.BufferAttribute(new Float32Array(cores), 3)); const m = new T.Mesh(topo, comFoto(`tile:${key}`, '#fff', () => fotoTile(key), { vertexColors: true, roughness: .95 })), b = new T.Mesh(geoTile.borda, liso('#3a332a', { side: T.DoubleSide }));
-    m.receiveShadow = b.castShadow = true; g.add(m, b); g.position.set(x, 0, z); g.userData = { ab, key, topo }; return g;
+    m.rotation.y = giro * Math.PI / 3; m.receiveShadow = b.castShadow = true; g.add(m, b); g.position.set(x, 0, z); g.userData = { ab, key, giro, topo }; return g;
   }
   /** Avesso do tile, só enquanto ele vira. */
   const avesso = key => { const nucleo = key.includes('core'), m = new T.Mesh(uma('avesso', () => { const g = geoTile.topo.clone(), P = g.attributes.position; g.rotateX(Math.PI); g.translate(0, ALTO, 0); P.needsUpdate = true; return g; }), comFoto(`avesso:${nucleo}`, nucleo ? '#8a6f2c' : '#7d9440', () => fotoVerso(nucleo), { roughness: .95 })); m.material.shadowSide = T.DoubleSide; m.castShadow = true; return m; };
@@ -190,9 +191,10 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   function pinta(E) {
     const nova = E !== atual, J = E.J, A = E.antes; atual = E; vivos.clear(); avisos.clear(); avisos.visible = true; emPe.length = 0; filme = [];
     if (nova) { E.saida = new Map([...meioDe].map(([c, m]) => [c, { x: m.x, z: m.z, resto: m.resto }])); E.fichas = new Map(fichasEm); fichasEm.clear(); }
-    for (const g of [...fixos.children]) { g.rotation.x = g.position.y = 0; g.scale.setScalar(1); if (g.userData.avesso) { g.remove(g.userData.avesso); delete g.userData.avesso; } if (J.tiles[g.userData.ab] !== g.userData.key) { g.userData.topo.dispose(); fixos.remove(g); } }
+    for (const g of [...fixos.children]) { g.rotation.x = g.position.y = 0; g.scale.setScalar(1); if (g.userData.avesso) { g.remove(g.userData.avesso); delete g.userData.avesso; } if (J.tiles[g.userData.ab] !== g.userData.key || (J.giro?.[g.userData.ab] ?? 0) !== g.userData.giro) { g.userData.topo.dispose(); fixos.remove(g); } }
     for (const [ab, key] of Object.entries(J.tiles)) if (!fixos.children.some(g => g.userData.ab === ab)) fixos.add(tile(ab, key, J));
     for (const [ab, key] of Object.entries(J.virados ?? {})) { const m = avesso(key), g = new T.Group(), [x, z] = pos(centro(...xy(ab))); m.castShadow = false; g.add(m); g.rotation.x = Math.PI; g.position.set(x, .01, z); vivos.add(g); }
+    for (const q of E.quests ?? []) { const [x, z] = pos(q.p); escreve(q.texto, x + (q.i < 0 ? 0 : -.5 + q.i * .5), ALTO + (q.i < 0 ? .1 : .3), z + (q.i < 0 ? .6 : .25), q.cor, q.i < 0 ? .3 : .36); }
     // 1. os heróis andam
     let fim = 0; const andam = E.herois.map(h => {
       const [x, z] = pos(h.p), fimH = h.centro ? [x + h.lado * .55, z - .2] : [x + h.lado * .7 - (J.mapa[h.p]?.inimigos.length && J.mapa[h.p].local !== 'city' ? .4 : 0), z + (J.mapa[h.p]?.local === 'city' ? .62 : .12)], era = A?.herois[h.key]; if (!era) return { h, l: [fimH] };

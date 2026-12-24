@@ -60,6 +60,18 @@ Cinco cenários (`APOC`): Against the Apocalypse, Against the Horsemen, Against 
 - Fora do motor: o proxy player, o combate entre jogadores e, por isso, assaltar um local da própria facção. Os lados são escolhidos às claras.
 - `testes/apocalipse.test.js` também tem um robô caçador. Importe com `SO_CACADOR=1` para usar só o robô.
 
+### Quests (`jogo/motor/quests.js`)
+
+As 30 cartas oficiais, como regra opcional (`quests` em `config.extras`) em qualquer cenário e sempre nos dois cenários de `QUESTS_CEN`: For the Council e The Fractured Lands.
+
+- `QUESTS` descreve cada carta: tipo (S, P, I ou C), etapas, onde valem, o que custam (`paga`), o que fazem (`faz`) e o que acontece ao falhar. `cumprivel()` diz se dá para cumprir; `cumpre()` faz.
+- `J.q` guarda o baralho, o descarte e a oferta, da esquerda para a direita. Em cada Quest: `passo` e `dono` (ou `feito`, por herói, nas independentes) e `m`, os espaços das fichas dela. Os pontos ficam em `H.qp` e as fichas guardadas em `H.lembra`.
+- `junta()` abre uma janela para pagar Influence, Ataque, Block ou Heal fora do lugar normal; `T.juntando` diz o que se está juntando.
+- The Fractured Lands: `teleportes()` e `orienta()`. `J.giro` diz quantas vezes cada tile foi girado 60° para a esquerda.
+- Saquear a village no fim do turno vale em toda partida criada com as regras 12.
+- Goblins e a névoa não têm ficha: a interface desenha os discos (`discoQuest`). As cartas são as peças 945 a 974 do repositório privado.
+- Escolhas nossas, onde a carta não diz: abandonar A Very Personal Quest dispensa a Unit, e pagar o mana em The Child Seer dá o efeito sem exigir o local.
+
 ## Voltar jogadas e prévias
 
 - **Voltar:** `limiteDe(herói)` diz até onde dá para voltar: nada novo revelado (`trava(motivo)` no motor) e nenhuma resposta de outro jogador depois. Todo efeito novo que mostre algo escondido precisa chamar `trava`.

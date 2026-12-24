@@ -7,7 +7,7 @@ function confere(p) {
 }
 function confereHeroi(p, H) {
   for (const c in H.cristais) assert.ok(H.cristais[c] >= 0 && H.cristais[c] <= 3, `cristais ${c}: ${H.cristais[c]}`);
-  for (const c in H.manas) assert.ok(H.manas[c] >= 0, 'mana negativa'); assert.ok(H.units.filter(u => !u.lealdade && !u.comando).length <= p.como(H, () => p.comandos()), 'Units demais');
+  for (const c in H.manas) assert.ok(H.manas[c] >= 0, 'mana negativa'); assert.ok(H.units.filter(u => p.ocupa(u)).length <= p.como(H, () => p.comandos()), 'Units demais');
   const ids = ['mao', 'deck', 'descarte', 'jogo', 'deLado', 'guardadas'].flatMap(z => H[z]).map(x => x.id); assert.equal(new Set(ids).size, ids.length, 'carta duplicada');
   assert.ok(p.J.mapa[H.pos], 'herói fora do mapa');
 }

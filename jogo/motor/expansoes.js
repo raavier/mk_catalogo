@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=21';
-import { danoTotal } from './contas.js?v=21';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=21';
-import { nome, tx } from '../idioma.js?v=21';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=22';
+import { danoTotal } from './contas.js?v=22';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=22';
+import { nome, tx } from '../idioma.js?v=22'; import { gira } from './quests.js?v=22';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
@@ -193,7 +193,7 @@ export const METODOS = {
   /** Token de cada inimigo derrotado: Reputation, ficha de facção e o que estava esperando por isso. */
   espolio(i) {
     const d = this.C_.get(i.key)?.estrutura ?? {}, T = this.T; if (i.soFama) { this.C?.derrotadosFase.push(i); return; } if (d.reputation) this.reputacao(d.reputation); if (d.faction) this.ganhaFicha(d.faction); if (i.f.posse) this.ganhaFicha(i.f.posseDe ?? 'apocalypse_cult');
-    if (i.f.id === T.espiada) this.fama(1); if (i.duelo && !i.unitUsada) this.fama(i.duelo); T.fichasDerrotadas.push(i.f); this.C?.derrotadosFase.push(i);
+    if (i.f.id === T.espiada) this.fama(1); if (i.duelo && !i.unitUsada) this.fama(i.duelo); if (i.f.cor || i.f.fac) T.fichasDerrotadas.push(i.f); this.C?.derrotadosFase.push(i);
   },
   ganhaFicha(f) { const p = this.J.pilhaFaccao ??= {}; if (!p[f]?.length) p[f] = this.embaralha([...FACCOES[f], ...FACCOES[f]]); const x = p[f].shift(); this.H.faccao.push(x); this.trava(tx('uma ficha de facção foi revelada')); this.diz(tx`Ganhou a ficha ${this.nm(x)}`); },
   usaFicha(x) { const l = this.H.faccao; l.splice(l.indexOf(x), 1); this.T.fichasUsadas.push(x); this.diz(tx`Usou a ficha ${this.nm(x)}`); },
@@ -225,15 +225,15 @@ export const METODOS = {
     }
   },
   fortitude(u) { return u.banner && !u.banner.virado && this.bannerDe(u).some(e => e.timing === 'attached_unit_would_be_wounded'); },
-  perdeUnit(u) { const H = this.H; if (!H.units.includes(u)) return; H.units.splice(H.units.indexOf(u), 1); for (const b of [u.banner, u.comando]) if (b) H.descarte.push(b); },
+  perdeUnit(u) { const H = this.H; if (!H.units.includes(u)) return; H.units.splice(H.units.indexOf(u), 1); for (const b of [u.banner, u.comando]) if (b) H.descarte.push(b); if (u.quest) { const Q = this.J.q.oferta.find(Q => Q.n === u.quest); u.quest = null; if (Q) this.falhaQuest(Q); } },
 
   // ---------- Units ----------
-  ocupa(u) { return !u.lealdade && !u.comando; },
+  ocupa(u) { return !u.lealdade && !u.comando && !u.comandoQuest; },
   regra(u, r) { return (this.def(u.key).always ?? []).some(e => e.do === 'restriction' && e.rule === r); },
-  podeUnit(u) { const C = this.C; return !C || C.units === 'all' || !!u.lealdade || (Array.isArray(C.units) && C.units.includes(u.id)); },
+  podeUnit(u) { const C = this.C; if (u.quest && !C?.resgate) return false; return !C || C.units === 'all' || !!u.lealdade || (Array.isArray(C.units) && C.units.includes(u.id)); },
   podeAtivar(u) { return this.podeUnit(u) && !(this.C && ((this.T.semRegulares && this.def(u.key).level < 3) || (this.C.assalto && this.regra(u, 'assault_needs_influence') && !this.C.pagos.includes(u.id)))); },
   precisaPagar(u) { const C = this.C; return !!C && this.podeUnit(u) && !u.feridas && !C.pagos.includes(u.id) && ((this.regra(u, 'damage_needs_influence') && C.fase !== 'attack') || (C.assalto && !u.gasta && this.regra(u, 'assault_needs_influence'))); },
-  influenciaNaLuta() { return !!this.C && (this.H.units.some(u => this.precisaPagar(u)) || (this.C.fase === 'block' && this.ataquesAbertos().some(o => o.a.element === 'psychic'))); },
+  influenciaNaLuta() { return !!this.C && (this.T.juntando?.tipo === 'misto' || this.H.units.some(u => this.precisaPagar(u)) || (this.C.fase === 'block' && this.ataquesAbertos().some(o => o.a.element === 'psychic'))); },
   pagamentos() { return this.T.influence < 2 || !this.C ? [] : this.H.units.filter(u => this.precisaPagar(u)).map(u => ({ texto: tx`Pagar 2 de Influence a ${this.nm(u.key)}`, paga: u.id })); },
   repInfluencia() { return this.T.semReputacao ? 0 : this.influenciaReputation() ?? 0; },
   /** Preço de uma Unit neste local; null = aqui não dá. */
@@ -285,7 +285,7 @@ export const METODOS = {
   muro(a, b) { return this.J.muros.includes([a, b].sort().join('|')); },
   custoExplora() { return Math.max(0, 2 - this.T.explorarMenos - +this.H.skills.some(s => s.key === 'feral_allies')) * (this.J.explVezes ?? 1); },
   lugaresLivres(raio) { if (this.J.virados) return Object.keys(this.J.virados).map(xy).filter(([a, b]) => { const c = centro(a, b); return [c, ...vizinhos(c)].some(p => distancia(p, this.H.pos) <= raio); }); const J = this.J, extra = !J.baralhoTiles.length, prox = J.baralhoTiles[0] ?? J.reserva[0]; return prox ? this.lugares(this.def(prox).back, extra ? 3 : 2).filter(([a, b]) => { if (!this.cabeAlgum(a, b)) return false; const c = centro(a, b); return [c, ...vizinhos(c)].some(p => distancia(p, this.H.pos) <= raio); }) : []; },
-  marcaTile(t, q, r) { for (const [a, b] of t.walls ?? []) { const p = s => { const [x, y] = s === 'C' ? [0, 0] : DIR[s]; return k(q + x, r + y); }; this.J.muros.push([p(a), p(b)].sort().join('|')); } },
+  marcaTile(t, q, r, g = 0) { for (const [a, b] of t.walls ?? []) { const p = s => { const [x, y] = s === 'C' ? [0, 0] : DIR[gira(s, g)]; return k(q + x, r + y); }; this.J.muros.push([p(a), p(b)].sort().join('|')); } },
   *aoAndar() {
     for (const x of [...this.T.aoMover]) { const l = this.H.mao.filter(y => y.key !== 'wound'); if (!l.length) return; const y = (yield* this.escolhe(tx`${this.nome(x.c.carta)}: descartar uma carta por 1 cristal da cor dela?`, [{ texto: tx('Não'), v: null }, ...l.map(y => ({ texto: this.nome(y), carta: y.key, v: y }))])).v; if (!y) continue;
       this.H.descarte.push(this.tira('mao', y.id)); if (x.e.limit === 'once_this_turn') this.T.aoMover.splice(this.T.aoMover.indexOf(x), 1); yield* this.fazer(x.e.effects, { ...x.c, largada: y }); }
