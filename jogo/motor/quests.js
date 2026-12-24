@@ -1,9 +1,9 @@
 // Quests do Apocalypse Dragon: as 30 cartas, a oferta, os pagamentos fora de combate, e os cenários For the Council e The Fractured Lands.
 // Aqui só há números e o que cada etapa pede; nomes, imagens e textos das cartas vêm do repositório privado.
-import { DIR, k, vizinhos, xy } from './mapa.js?v=24';
-import { BASICAS, COR_M } from './efeitos.js?v=24';
-import { FACCOES } from './expansoes.js?v=24';
-import { nome, tx } from '../idioma.js?v=24';
+import { DIR, k, vizinhos, xy } from './mapa.js?v=25';
+import { BASICAS, COR_M } from './efeitos.js?v=25';
+import { FACCOES } from './expansoes.js?v=25';
+import { nome, tx } from '../idioma.js?v=25';
 
 export const QUESTS_CEN = ['for_the_council', 'fractured_lands'];
 const TODAS = ['red', 'blue', 'white', 'green', 'gold', 'black'], GIRO = ['E', 'NE', 'NW', 'W', 'SW', 'SE'];
@@ -149,8 +149,8 @@ export const METODOS_QUEST = {
   nivel() { return this.nv.level; },
   /** Modificador da Reputation; o X conta como menos que tudo. */
   modRep() { return this.influenciaReputation() ?? -99; },
-  temCarta() { return this.H.mao.some(x => x.key !== 'wound'); },
-  *descartaUma() { const l = this.H.mao.filter(x => x.key !== 'wound'); if (!l.length) return; const x = (yield* this.escolhe(tx`Qual carta ${tx('descartar')}?`, l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; this.H.descarte.push(this.tira('mao', x.id)); },
+  temCarta() { return this.maoQf().some(x => x.key !== 'wound'); },
+  *descartaUma() { const l = this.maoQf().filter(x => x.key !== 'wound'); if (!l.length) return; const x = (yield* this.escolhe(tx`Qual carta ${tx('descartar')}?`, l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; this.H.descarte.push(this.tira('mao', x.id)); },
   *pagaUmMana() { yield* this.pagar([yield* this.escolheCor(tx('Pagar qual cor?'), TODAS.filter(c => this.podePagar([c])))]); },
   /** Cartas de prêmio chegam no fim do turno, como as dos outros locais. */
   *premioLogo(item) { this.T.premios.push({ item, count: 1 }); },
@@ -276,7 +276,7 @@ export const METODOS_QUEST = {
   /** Ainda dá para tentar juntar isto? Evita oferecer o que não tem como pagar. */
   podeJuntar(tipo, n) {
     const H = this.H, T = this.T, tem = l => { const s = JSON.stringify(l); return tipo === 'heal' ? s.includes('"do":"heal"') : true; };
-    if (tipo === 'influence' && T.influence >= n) return true; const usa = [...H.mao.filter(x => x.key !== 'wound').map(x => this.def(x.key).modes), ...H.units.filter(u => !u.gasta && !u.feridas && this.podeUnit(u)).map(u => this.def(u.key).modes), ...(tipo === 'heal' ? H.skills.filter(s => !s.virada && !s.usada).map(s => this.def(s.key).modes) : [])];
+    if (tipo === 'influence' && T.influence >= n) return true; const usa = [...this.maoQf().filter(x => x.key !== 'wound').map(x => this.def(x.key).modes), ...H.units.filter(u => !u.gasta && !u.feridas && this.podeUnit(u)).map(u => this.def(u.key).modes), ...(tipo === 'heal' ? H.skills.filter(s => !s.virada && !s.usada).map(s => this.def(s.key).modes) : [])];
     return usa.some(tem);
   },
   /** Joga cartas até juntar o que se pede. Devolve false se desistir; o que já foi jogado não volta sozinho. */

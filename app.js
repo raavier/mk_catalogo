@@ -165,6 +165,8 @@ function concluir(s){const i=atual;if(s==='feito'&&!i.tipo)return aviso('Escolha
  if(fila.indexOf(i.id)>=fila.length-1)aviso('Fim desta lista');ir(1)}
 
 /* ---------- diálogos ---------- */
+// Tocar fora de uma janela fecha, menos quando ela tem algo para preencher.
+{const d=$('#dlg');let fora=false;const borda=e=>{const r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};d.addEventListener('pointerdown',e=>{fora=borda(e)});d.addEventListener('click',e=>{if(fora&&borda(e)&&!d.querySelector('form,input,textarea,select'))d.close();fora=false})}
 function pedir(t,campos,ok,extra){const d=$('#dlg'),r={};const f=el('form',{method:'dialog',onsubmit(e){e.preventDefault();for(const[k]of campos)r[k]=f.elements[k].value.trim();const falta=campos.find(c=>!r[c[0]]&&!c[2]?.opcional);if(falta)return f.elements[falta[0]].focus();d.close();ok(r)}},el('h2',{},t),
   campos.map(([k,l,o={}])=>[el('label',{class:'c',for:'d_'+k},l),el('input',{id:'d_'+k,name:k,type:o.type||'text',value:o.valor||'',autocomplete:'off',...(o.lista?{list:'l_'+k}:{})}),o.lista?el('datalist',{id:'l_'+k},o.lista.map(x=>el('option',{value:x}))):null]),extra,
   el('div',{class:'lin'},el('button',{type:'button',class:'cresce',onclick:()=>d.close()},'Cancelar'),el('button',{class:'pri cresce'},'Confirmar')));

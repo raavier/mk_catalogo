@@ -1,5 +1,5 @@
 // Apocalypse Dragon: cabeças do dragão, cavaleiros, locais destruídos e restaurados, e os lados de Council versus Apocalypse.
-import { tx } from '../idioma.js?v=24'; import { centro, distancia, k, vizinhos, xy } from './mapa.js?v=24'; import { BASICAS, COR_M } from './efeitos.js?v=24'; import { POSSES } from './expansoes.js?v=24';
+import { tx } from '../idioma.js?v=25'; import { centro, distancia, k, vizinhos, xy } from './mapa.js?v=25'; import { BASICAS, COR_M } from './efeitos.js?v=25'; import { POSSES } from './expansoes.js?v=25';
 export const APOC = ['against_the_apocalypse', 'against_the_horsemen', 'against_the_dragon', 'apocalypse_is_here', 'council_vs_apocalypse'];
 const F = 'fire', G = 'ice', N = 'physical', FG = [F, G], AP = 'against_the_apocalypse', CV = 'against_the_horsemen', DR = 'against_the_dragon', AQ = 'apocalypse_is_here', CO = 'council_vs_apocalypse';
 export const QUATRO = ['death', 'famine', 'pestilence', 'war'];

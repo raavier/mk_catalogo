@@ -121,4 +121,15 @@ Nada disto é oficial, e a tela sempre diz: o selo "Feito por fãs" aparece no h
 - Sete cenários (`FAS`): First Conquest, The Gauntlet, Quest for the Golden Grail e The Chaos Rift (solo); Fast Forwarded Conquest, Ultimate Conquest e Raiders of the Crusader Temple (qualquer modo). O estado fica em `J.fa`; `RESUMO` explica cada um na tela.
 - Sem tabela de pontos própria, valem as do cenário oficial mais parecido (`regraPontos`).
 - The Chaos Rift é o único em que um espaço pode ter mais de um inimigo rampaging (`montaErrantes`).
-- Ainda não entram: War of Four, Fury of the Dragon e as 100 Quests de fãs.
+- Ainda não entram: War of Four e Fury of the Dragon.
+
+### Quests de fãs (`jogo/motor/quests_fas.js`)
+
+O extra `quests_fas` entra em qualquer cenário. As 100 cartas (chaves `qf:…`) ficam em `QF`, com a condição, o custo e o prêmio de cada uma; `quests_fas_textos.js` tem os resumos nossos, em português e inglês. O estado fica em `J.qf` (baralhos), `H.qf` (cumpridas) e `H.qx` (efeitos guardados). `testes/quests_fas.test.js` cumpre cada carta. O que as regras dos fãs não dizem, decidimos assim:
+
+- Imediata vale até o fim do turno em que foi comprada; se voltar do baralho, até o fim do turno seguinte. Luta imediata acontece depois da interação.
+- "O mais próximo" é contado de um local do tipo da carta por onde o herói passou no turno; nas viagens com volta, de onde ela foi comprada.
+- Quest já começada fica na mão na virada da Rodada. Quest cumprida não vale pontos.
+- Wishing Well: um palpite errado manda o Artifact revelado para o fundo do baralho.
+- God of the Earth e God of the Seas não mexem no tile do portal, nem em tiles com líder ou dragão; God of the Seas também não afunda City nem ficha de Quest oficial. As duas ficam fora com Volkare, Shades of Tezla, Apocalypse Dragon e relíquias.
+- Post Office fica fora do solo. Nos cenários de relíquia saem também as cartas que tiram Artifacts do jogo.

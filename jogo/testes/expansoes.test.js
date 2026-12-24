@@ -1,6 +1,6 @@
 // Regras das expansões, uma por teste. As cenas são montadas à mão em cima de uma partida com todos os pacotes.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { FEITOS } from '../motor/efeitos.js?v=24'; import { FACCOES, HEROIS, PACOTES } from '../motor/expansoes.js?v=24'; import { vizinhos } from '../motor/mapa.js?v=24'; import { dados } from './dados.js'; import { robo } from './joga.js';
+import { Partida } from '../motor/partida.js'; import { FEITOS } from '../motor/efeitos.js?v=25'; import { FACCOES, HEROIS, PACOTES } from '../motor/expansoes.js?v=25'; import { vizinhos } from '../motor/mapa.js?v=25'; import { dados } from './dados.js'; import { robo } from './joga.js';
 const N = +(process.env.PARTIDAS ?? 3);
 const nova = (o = {}) => { const p = new Partida(dados, { cenario: 'solo_conquest', heroi: 'wolfhawk', semente: 3, v: 10, extras: [...PACOTES], ...o }); while (!/^Seu turno|^Your turn/.test(p.pedido.texto)) p.responder(0); return p; };
 /** Troca o que está correndo na partida por uma cena; `rastro` guarda as opções vistas. */

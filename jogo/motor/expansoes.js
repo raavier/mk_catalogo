@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=24';
-import { danoTotal } from './contas.js?v=24';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=24';
-import { nome, tx } from '../idioma.js?v=24'; import { gira } from './quests.js?v=24';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=25';
+import { danoTotal } from './contas.js?v=25';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=25';
+import { nome, tx } from '../idioma.js?v=25'; import { gira } from './quests.js?v=25';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
@@ -125,7 +125,7 @@ export const NOVOS = {
   *attach_as_command_token(e, c) { this.T.bannerComando = c.carta; const u = this.T.novasUnits.find(u => !u.comando && !u.lealdade && this.H.units.includes(u)); if (u) yield* this.prendeComando(u); },
   *place_token(e, c) { c.unit.marca = c.cor; }, *throw_away_this_unit(e, c) { this.perdeUnit(c.unit); }, *pay_crystal_then() {},
   *pay_card_or_crystal_then(e, c) {
-    const H = this.H, l = [...H.mao.filter(x => x.key !== 'wound').map(x => ({ texto: this.nome(x), carta: x.key, v: { x } })), ...BASICAS.filter(x => H.cristais[x]).map(cor => ({ texto: tx`Cristal ${COR_M[cor]}`, v: { cor } }))]; if (!l.length) return;
+    const H = this.H, l = [...this.maoQf().filter(x => x.key !== 'wound').map(x => ({ texto: this.nome(x), carta: x.key, v: { x } })), ...BASICAS.filter(x => H.cristais[x]).map(cor => ({ texto: tx`Cristal ${COR_M[cor]}`, v: { cor } }))]; if (!l.length) return;
     const v = (yield* this.escolhe(tx('Descartar o quê?'), l)).v; if (v.x) H.descarte.push(this.tira('mao', v.x.id)); else H.cristais[v.cor]--; yield* this.fazer(e.effects, c);
   },
   *soften_reputation_loss(e) { this.T.mascara = { n: e.amount, para: null }; if (this.J.disputa) this.T.mascara.para = (yield* this.escolhe(tx('Se perder Reputation, quem também perde 1?'), [{ texto: tx('Ninguém'), v: null }, ...this.outros.map(o => ({ texto: o.nome, v: o }))])).v; },
@@ -198,10 +198,12 @@ export const METODOS = {
   ganhaFicha(f) { const p = this.J.pilhaFaccao ??= {}; if (!p[f]?.length) p[f] = this.embaralha([...FACCOES[f], ...FACCOES[f]]); const x = p[f].shift(); this.H.faccao.push(x); this.trava(tx('uma ficha de facção foi revelada')); this.diz(tx`Ganhou a ficha ${this.nm(x)}`); },
   usaFicha(x) { const l = this.H.faccao; l.splice(l.indexOf(x), 1); this.T.fichasUsadas.push(x); this.diz(tx`Usou a ficha ${this.nm(x)}`); },
   fichasLivres() { return [...new Set(this.H.faccao)].filter(x => !this.T.fichasUsadas.includes(x)); },
+  /** Uma ficha desta cor que não seja de invocador; as que saírem antes dela voltam. */
+  fichaSemInvocar(cor) { const fora = []; for (;;) { const f = this.ficha(cor); if (this.def(f.key).attacks.some(a => a.summon) && fora.length < 30) { fora.push(f); continue; } for (const x of fora) this.devolve(x); return f; } },
   /** Ficha que um inimigo invoca: nunca outro invocador e, para inimigos de facção, sempre da mesma facção. */
   fichaInvocada(i, cor) {
     const fac = this.C_.get(i.key)?.estrutura.faction, J = this.J; if (!fac && cor === 'brown') return this.ficha(cor);
-    if (J.fac?.[fac]) return this.fichaFac(fac, cor, x => !this.def(x).attacks.some(a => a.summon)); const serve = x => { const d = this.def(x); return !d.attacks.some(a => a.summon) && (!fac || d.faction === fac); }, p = J.pilhas[cor]; if (!p.some(serve)) p.push(...this.embaralha(J.descartadas[cor].splice(0))); const n = p.findIndex(serve); if (n < 0) return this.ficha(cor); return { id: ++this.ids, key: p.splice(n, 1)[0], cor, visivel: false };
+    if (J.fac?.[fac]) return this.fichaFac(fac, cor, x => !this.def(x).attacks.some(a => a.summon), true); const serve = x => { const d = this.def(x); return !d.attacks.some(a => a.summon) && (!fac || d.faction === fac); }, p = J.pilhas[cor]; if (!p.some(serve)) p.push(...this.embaralha(J.descartadas[cor].splice(0))); const n = p.findIndex(serve); if (n < 0) return this.fichaSemInvocar(cor); return { id: ++this.ids, key: p.splice(n, 1)[0], cor, visivel: false };
   },
   /** O que os símbolos das expansões mudam num inimigo que entra em combate. */
   ajustaInimigo(i, f, d, o) {
@@ -225,7 +227,7 @@ export const METODOS = {
     }
   },
   fortitude(u) { return u.banner && !u.banner.virado && this.bannerDe(u).some(e => e.timing === 'attached_unit_would_be_wounded'); },
-  perdeUnit(u) { const H = this.H; if (!H.units.includes(u)) return; H.units.splice(H.units.indexOf(u), 1); for (const b of [u.banner, u.comando]) if (b) H.descarte.push(b); if (u.quest) { const Q = this.J.q.oferta.find(Q => Q.n === u.quest); u.quest = null; if (Q) this.falhaQuest(Q); } },
+  perdeUnit(u) { const H = this.H; if (!H.units.includes(u)) return; H.units.splice(H.units.indexOf(u), 1); if (u.ficha) this.devolve(u.ficha); for (const b of [u.banner, u.comando]) if (b) H.descarte.push(b); if (u.quest) { const Q = this.J.q.oferta.find(Q => Q.n === u.quest); u.quest = null; if (Q) this.falhaQuest(Q); } },
 
   // ---------- Units ----------
   ocupa(u) { return !u.lealdade && !u.comando && !u.comandoQuest; },
@@ -240,7 +242,7 @@ export const METODOS = {
   precoUnit(x, h) {
     const r = this.def(x).recruit, T = this.T, ic = this.icones(h); let n = r.influence; if (!T.qualquerUnit) { if (h.local === 'refugee_camp') n += Math.min(...r.sites.map(s => ({ keep: 1, mage_tower: 1, monastery: 1, city: 3 }[s] ?? 0))); else if (ic && !r.sites.some(s => ic.includes(s))) return null; }
     if (r.mana && !BASICAS.some(c => this.podePagar([c]))) return null;
-    if (r.reputation) { if (T.ajusteRep && T.ajusteRep !== r.reputation) return null; if (!T.ajusteRep && h.local !== 'magical_glade') n += (r.reputation === 'reversed' ? 2 : -1) * (T.repBonus ?? 0); } if (T.semRecrutar) n += 2; return Math.max(0, n);
+    if (r.reputation) { if (T.ajusteRep && T.ajusteRep !== r.reputation) return null; if (!T.ajusteRep && h.local !== 'magical_glade') n += (r.reputation === 'reversed' ? 2 : -1) * (T.repBonus ?? 0); } if (T.semRecrutar) n += 2; if (this.J.qf && this.H.qx.moinho && ['peasants', 'foresters'].includes(x)) n -= 2; return Math.max(0, n);
   },
   *recruta(x, leal, desc) {
     const T = this.T, r = this.def(x).recruit; let cor = null; if (r.mana) { const l = BASICAS.filter(c => this.podePagar([c])); if (!l.length) return false; cor = yield* this.escolheCor(tx('Pagar mana de qual cor?'), l); }
@@ -287,7 +289,7 @@ export const METODOS = {
   lugaresLivres(raio) { if (this.J.virados) return Object.keys(this.J.virados).map(xy).filter(([a, b]) => { const c = centro(a, b); return [c, ...vizinhos(c)].some(p => distancia(p, this.H.pos) <= raio); }); const J = this.J, extra = !J.baralhoTiles.length, prox = J.baralhoTiles[0] ?? J.reserva[0]; return prox ? this.lugares(this.def(prox).back, extra ? 3 : 2).filter(([a, b]) => { if (!this.cabeAlgum(a, b)) return false; const c = centro(a, b); return [c, ...vizinhos(c)].some(p => distancia(p, this.H.pos) <= raio); }) : []; },
   marcaTile(t, q, r, g = 0) { for (const [a, b] of t.walls ?? []) { const p = s => { const [x, y] = s === 'C' ? [0, 0] : DIR[gira(s, g)]; return k(q + x, r + y); }; this.J.muros.push([p(a), p(b)].sort().join('|')); } },
   *aoAndar() {
-    for (const x of [...this.T.aoMover]) { const l = this.H.mao.filter(y => y.key !== 'wound'); if (!l.length) return; const y = (yield* this.escolhe(tx`${this.nome(x.c.carta)}: descartar uma carta por 1 cristal da cor dela?`, [{ texto: tx('Não'), v: null }, ...l.map(y => ({ texto: this.nome(y), carta: y.key, v: y }))])).v; if (!y) continue;
+    for (const x of [...this.T.aoMover]) { const l = this.maoQf().filter(y => y.key !== 'wound'); if (!l.length) return; const y = (yield* this.escolhe(tx`${this.nome(x.c.carta)}: descartar uma carta por 1 cristal da cor dela?`, [{ texto: tx('Não'), v: null }, ...l.map(y => ({ texto: this.nome(y), carta: y.key, v: y }))])).v; if (!y) continue;
       this.H.descarte.push(this.tira('mao', y.id)); if (x.e.limit === 'once_this_turn') this.T.aoMover.splice(this.T.aoMover.indexOf(x), 1); yield* this.fazer(x.e.effects, { ...x.c, largada: y }); }
   },
   /** Ações que só existem com as expansões, na lista do turno. */
@@ -351,7 +353,7 @@ export const METODOS = {
       case 'convert_attacks': return T.ataque.some(p => ['ranged', 'siege'].includes(p.kind)); case 'boost_attack_card': return F === (e.phase === 'ranged_phase' ? 'ranged' : 'attack'); case 'crystals_to_mana': return Math.min(...PARES[e.pair].map(x => H.cristais[x])) > 0;
       case 'jump': return true; case 'explore_free': return T.podeMover && !this.C && !T.labirinto && this.lugaresLivres(e.range).length > 0; case 'peek_token': return !this.C; case 'flip_source_die': return this.J.fonte.some(d => !d.usado && ['gold', 'black'].includes(d.cor));
       case 'use_common_skill': return this.J.skillsComuns.some(x => this.skillUsavel(x)); case 'gain_common_skill': return this.J.skillsComuns.length > 0; case 'swap_skill': return H.skills.length > 0 && this.J.skillsComuns.length > 0; case 'swap_with_offer': return this.trocaveis().length > 0; case 'choose_many': return e.options.some(o => this.util(o, c)); case 'shapeshift': return this.metamorfoses().length > 0;
-      case 'recruit_discount': case 'recruit_anywhere': return T.interagindo; case 'pay_card_or_crystal_then': return this.util(e.effects, c) && (H.mao.some(x => x.key !== 'wound') || BASICAS.some(x => H.cristais[x])); case 'soften_reputation_loss': return !this.C && !T.mascara; case 'ignore_reputation': return !this.C && !T.semReputacao && H.reputation < 0; case 'sideways_per_command': return this.usosDeLado().length > 0;
+      case 'recruit_discount': case 'recruit_anywhere': return T.interagindo; case 'pay_card_or_crystal_then': return this.util(e.effects, c) && (this.temCarta() || BASICAS.some(x => H.cristais[x])); case 'soften_reputation_loss': return !this.C && !T.mascara; case 'ignore_reputation': return !this.C && !T.semReputacao && H.reputation < 0; case 'sideways_per_command': return this.usosDeLado().length > 0;
       case 'chaos_advance': return !!c.skill?.cor && this.util(this.proximoCaos(c.skill, e).effects, c); case 'keep_enemy_token': return T.fichasDerrotadas.length > 0; case 'use_kept_token': return !!c.skill?.guardadas?.length && (F === 'block' || F === 'attack');
       case 'while_in_center': return this.varios && e.effects.some(x => x.do === 'first_basic_mana_costs_extra'); case 'by_color': return e.of === 'source_die' ? Object.entries(e.cases).some(([x, l]) => this.J.fonte.some(d => d.cor === x) && this.util(l, c)) : Object.values(e.cases).some(l => this.util(l, c));
       default: return this.utilFas(e, c);

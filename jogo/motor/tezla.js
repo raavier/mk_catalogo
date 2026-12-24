@@ -1,8 +1,8 @@
 // Shades of Tezla: líderes de facção, Necropolis, Graveyard, Hidden Valley, cities em ruínas, Ambush, Pursuit e começar no Level 3.
-import { tx } from '../idioma.js?v=24'; import { centro, distancia, vizinhos } from './mapa.js?v=24'; import { BASICAS, COR_M } from './efeitos.js?v=24'; import { LINHAS_FAME } from './contas.js?v=24';
+import { tx } from '../idioma.js?v=25'; import { centro, distancia, vizinhos } from './mapa.js?v=25'; import { BASICAS, COR_M } from './efeitos.js?v=25'; import { LINHAS_FAME } from './contas.js?v=25';
 export const TEZLA = ['life_and_death', 'realm_of_the_dead', 'hidden_valley', 'lost_relic'];
 /** Regras opcionais do mesmo manual, que valem em qualquer cenário. */
-export const VARIANTES = ['emboscada', 'perseguicao', 'nivel3', 'cavalos', 'quests'];
+export const VARIANTES = ['emboscada', 'perseguicao', 'nivel3', 'cavalos', 'quests', 'quests_fas'];
 const F = 'fire', G = 'ice', FF = 'cold_fire', N = 'physical', DC = 'dark_crusader', EL = 'elementalist';
 /** Por level: [Armor, quanto cai se tudo for bloqueado, resistências, ataques, habilidades, fichas verdes/marrons/vermelhas]. */
 export const LIDERES = {
@@ -37,8 +37,8 @@ export const METODOS_TEZLA = {
     const v = n ? this.embaralha([...com.slice(0, n), ...sem.slice(0, par.countryside - n)]) : verdes.slice(0, par.countryside), resto = (n ? sem : verdes).filter(x => !v.includes(x));
     return { verdes: [...v, ...resto], cid: [...certas, ...cid.filter(x => !certas.includes(x)), ...(this.config.cenario === 'lost_relic' && par.core_city > cid.length ? ['tile:core-v'] : [])] };
   },
-  fichaFac(fac, cor, serve = () => true) {
-    const J = this.J, p = J.fac[fac][cor]; if (!p.some(serve)) p.push(...this.embaralha(J.facDesc[fac][cor].splice(0))); if (!p.some(serve)) return this.ficha(cor); // acabaram as da facção: entra uma comum da mesma cor
+  fichaFac(fac, cor, serve = () => true, invocada = false) {
+    const J = this.J, p = J.fac[fac][cor]; if (!p.some(serve)) p.push(...this.embaralha(J.facDesc[fac][cor].splice(0))); if (!p.some(serve)) return invocada ? this.fichaSemInvocar(cor) : this.ficha(cor); // acabaram as da facção: entra uma comum da mesma cor
     return { id: ++this.ids, key: p.splice(p.findIndex(serve), 1)[0], cor, visivel: false, fac };
   },
   /** Life and Death: 1 = tile do norte, −1 = do sul, 0 = na linha do meio (desenhos da pág. 22). */

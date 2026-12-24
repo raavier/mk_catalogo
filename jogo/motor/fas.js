@@ -1,6 +1,6 @@
 // Conteúdo criado por fãs: o herói Ymirgh (Planszowy Dobromir) e os cenários da comunidade. Nada disto é oficial.
 // Os textos são resumos nossos; os nomes traduzidos vêm de idiomas.json, no repositório privado.
-import { nome, tx } from '../idioma.js?v=24'; import { centro, distancia, k, tilesVizinhos, xy } from './mapa.js?v=24'; import { BASICAS, COR_M, FEITOS } from './efeitos.js?v=24';
+import { nome, tx } from '../idioma.js?v=25'; import { centro, distancia, k, tilesVizinhos, xy } from './mapa.js?v=25'; import { BASICAS, COR_M, FEITOS } from './efeitos.js?v=25';
 export const FAS = ['first_conquest', 'the_gauntlet', 'golden_grail', 'chaos_rift', 'fast_forwarded_conquest', 'ultimate_conquest', 'crusader_temple'];
 export const HEROIS_FAS = ['ymirgh'], CARTAS_DE_FAS = ['axe_throw', 'battle_rage'];
 export const AUTOR = { ymirgh: 'Planszowy Dobromir', the_gauntlet: 'Trevin', fast_forwarded_conquest: 'Gene Selfish', ultimate_conquest: 'ArthurDent', crusader_temple: 'Gabik' };
@@ -59,7 +59,7 @@ Object.assign(FEITOS, {
     s.virada = true; s.runa = this.eu; this.diz(tx`Usou ${this.nm(s.key)}, de ${h.nome}`); yield* this.fazer(this.def(s.key).modes[0].effects, { skill: { key: s.key }, cores: [], regras: this.regrasDe(s.key) });
   },
   *forja(e, c) {
-    const l = this.H.mao.filter(x => x.key !== 'wound'); if (!l.length) return; yield* this.pagar([this.noite ? 'black' : 'gold']); const x = (yield* this.escolhe(tx('Descartar qual carta?'), l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; this.H.descarte.push(this.tira('mao', x.id));
+    const l = this.maoQf().filter(x => x.key !== 'wound'); if (!l.length) return; yield* this.pagar([this.noite ? 'black' : 'gold']); const x = (yield* this.escolhe(tx('Descartar qual carta?'), l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; this.H.descarte.push(this.tira('mao', x.id));
     yield* this.premio({ item: 'artifact', count: 1 }); const s = this.H.skills; if (s.includes(c.skill)) s.splice(s.indexOf(c.skill), 1);
   },
 });
@@ -69,7 +69,7 @@ export const METODOS_FAS = {
   utilFas(e) {
     const H = this.H; switch (e.do) {
       case 'sangue_por_sangue': return H.units.some(u => u.gasta); case 'parte_cristal': return BASICAS.some(c => H.cristais[c]); case 'brinde': return H.descarte.length > 0; case 'runa_mestra': return this.runaveis().length > 0;
-      case 'forja': return H.mao.some(x => x.key !== 'wound') && this.podePagar([this.noite ? 'black' : 'gold']) && this.J.baralhoArtefatos.length > 0; default: return undefined;
+      case 'forja': return this.temCarta() && this.podePagar([this.noite ? 'black' : 'gold']) && this.J.baralhoArtefatos.length > 0; default: return undefined;
     }
   },
   fraseFas(e) { return { sangue_por_sangue: tx('deixar Units Ready, com Wounds'), parte_cristal: tx('partir 1 cristal em 2'), brinde: tx('carta do descarte para o topo do Deed deck'), runa_mestra: tx('usar a Skill de outro jogador'), forja: tx('forjar um Artifact') }[e.do] ?? null; },
