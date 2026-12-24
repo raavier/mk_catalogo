@@ -22,7 +22,7 @@ Em Nova partida, a pessoa escolhe quais pacotes entram (`config.extras`): `carta
 - First Reconnaissance usa os tiles em ordem de número. Com `tiles` ou `dragao`, eles são embaralhados, senão os novos nunca apareceriam.
 - Muralhas ficam em `J.muros` (`"espaço|espaço"`); caminhos e andares conquistados, em `h.marcas`.
 - `acampamento`: o tile de Volkare entra no sorteio das cities. Conquistado, vale no espaço dele e nos vizinhos (recrutar, perseguir, Hand limit). Não tem efeito nos cenários sem city a conquistar nem nos do próprio Volkare.
-- Ainda não entram: os cenários do Apocalypse Dragon.
+- Ainda não entram: as Quests e os cenários que dependem delas (For the Council e Fractured Lands).
 
 ### General Volkare (`jogo/motor/volkare.js`)
 
@@ -43,6 +43,16 @@ Quatro cenários (`TEZLA`), solo, cooperativos ou competitivos: Life and Death, 
 - No espaço: `guardado` (líder ou city em ruínas ainda não vencidos), `preso` (glade ou Graveyard por libertar), `amiga` (city sem defesa nem líder). Na ficha: `emboscada` e `persegue`.
 - Necropolis, Graveyard e Hidden Valley são desenhados por cima do tile, recortados das cartas deles (`POR_CIMA`, em `jogo.js`). Os líderes aparecem como ficha, porque não há figura deles nos modelos.
 - `testes/tezla.test.js` tem um robô caçador, que vai atrás do objetivo: o robô ao acaso quase nunca chega lá.
+
+### Apocalypse Dragon (`jogo/motor/apocalipse.js`)
+
+Cinco cenários (`APOC`): Against the Apocalypse, Against the Horsemen, Against the Dragon e Apocalypse is Here (solo, cooperativos ou competitivos) e The Council versus the Apocalypse (só competitivo). O estado fica em `J.ap`; `CABECAS`, `CONTROLE` e `CAVALEIROS` trazem os números de cada level.
+
+- Local destruído: `h.local` fica vazio e `h.destruido` guarda o que havia ali. Restaurar é a ação do turno.
+- `cavalos` (The Horsemens' Horses) é uma regra opcional em `config.extras`, só nos dois cenários com cavaleiros.
+- Cavaleiros e locais destruídos não têm arte: a interface desenha os discos (`discoCav` e `discoDestruido`).
+- Fora do motor: o proxy player, o combate entre jogadores e, por isso, assaltar um local da própria facção. Os lados são escolhidos às claras.
+- `testes/apocalipse.test.js` também tem um robô caçador. Importe com `SO_CACADOR=1` para usar só o robô.
 
 ## Voltar jogadas e prévias
 

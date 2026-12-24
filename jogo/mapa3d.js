@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=19';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=19';
+import * as T from './vendor/three.js?v=20';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=20';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 const VER = 'm3d1_', cor = c => new T.Color(c);
@@ -195,7 +195,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
     for (const [ab, key] of Object.entries(J.virados ?? {})) { const m = avesso(key), g = new T.Group(), [x, z] = pos(centro(...xy(ab))); m.castShadow = false; g.add(m); g.rotation.x = Math.PI; g.position.set(x, .01, z); vivos.add(g); }
     // 1. os heróis andam
     let fim = 0; const andam = E.herois.map(h => {
-      const [x, z] = pos(h.p), fimH = h.centro ? [x, z - .2] : [x + h.lado * .7 - (J.mapa[h.p]?.inimigos.length && J.mapa[h.p].local !== 'city' ? .4 : 0), z + (J.mapa[h.p]?.local === 'city' ? .62 : .12)], era = A?.herois[h.key]; if (!era) return { h, l: [fimH] };
+      const [x, z] = pos(h.p), fimH = h.centro ? [x + h.lado * .55, z - .2] : [x + h.lado * .7 - (J.mapa[h.p]?.inimigos.length && J.mapa[h.p].local !== 'city' ? .4 : 0), z + (J.mapa[h.p]?.local === 'city' ? .62 : .12)], era = A?.herois[h.key]; if (!era) return { h, l: [fimH] };
       const s = E.saida.get(h.key), ini = s ? [s.x, s.z] : [pos(era)[0], pos(era)[1] + .12], meio = (E.rastro?.[h.key] ?? []).slice(0, -1).map(p => [pos(p)[0], pos(p)[1] + .12]), l = [ini, ...s?.resto ?? [], ...meio, fimH].filter((a, i, t) => !i || Math.hypot(a[0] - t[i - 1][0], a[1] - t[i - 1][1]) > .02);
       const ajeita = era === h.p && !meio.length; if (l.length > 1 && !ajeita) fim = Math.max(fim, Math.min(2400, 380 * (l.length - 1))); return { h, l, ajeita };
     });
@@ -208,6 +208,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
       if (h.local === 'city') { const c = h.cores[0], g = modelo('city'), mat = comFoto(`city:${c}`, { white: '#eee', blue: '#7aa7dd', red: '#cc6655', green: '#6fae74' }[c], urlDe(`city_${c}`)); if (g) { const m = mini(g, mat, .74, x, z); m.userData.p = p; vivos.add(m); if (novo) surge(m, novo); } }
       if (h.local === 'ruined_city') { const g = modelo('city'); if (g) { const m = mini(g, liso('#6d655c'), .74, x, z); m.scale.y *= .4; m.userData.p = p; vivos.add(m); if (novo) surge(m, novo); } }
       if (['necropolis', 'graveyard', 'hidden_valley'].includes(h.local)) { const cem = h.local === 'graveyard', m = new T.Mesh(uma(cem ? 'disco' : 'hexagono', () => new T.CylinderGeometry(cem ? .72 : .97, cem ? .72 : .97, .02, cem ? 40 : 6)), comFoto(`sobre:${h.local}`, '#46523a', () => fotoFicha(`sobre:${h.local}`))); m.position.set(x, ALTO + .012, z); vivos.add(m); if (novo) surge(m, novo); if (cem) { const aro = new T.Mesh(uma('aroCem', () => new T.CylinderGeometry(.79, .79, .014, 40)), liso('#b58be0')); aro.position.set(x, ALTO + .007, z); vivos.add(aro); if (novo) surge(aro, novo); } }
+      if (h.destruido || J.ap?.dragao?.pos.includes(p) && !J.ap.dragao.derrotado) { const dr = !h.destruido, m = new T.Mesh(uma(dr ? 'hexagono' : 'cinza', () => new T.CylinderGeometry(dr ? .97 : .62, dr ? .97 : .62, .02, dr ? 6 : 24)), dr ? liso('#5c1512') : comFoto('marca:destruido', '#2b211b', () => fotoFicha('marca:destruido'))); m.position.set(x, ALTO + .012, z); vivos.add(m); if (novo) surge(m, novo); }
       if (h.ruina && !h.escudo) {
         const mat = r => comFoto(`ficha:${r}`, '#e8bd35', () => fotoFicha(r), { transparent: true }), certo = mat(h.ruina.visivel ? h.ruina.key : 'verso:ruina'), m = new T.Mesh(uma('ruina', () => new T.PlaneGeometry(.95, .74)), certo); m.rotation.x = -Math.PI / 2; m.position.set(x, ALTO + .015, z); vivos.add(m);
         if (novo) surge(m, novo); else if (a?.ruina === false && h.ruina.visivel) { const o = mat('verso:ruina'); virou = Math.max(virou, cena1(pousou, 650, v => { const e = suave(v); m.material = e < .5 ? o : certo; m.rotation.x = -Math.PI / 2 + (e < .5 ? e : e - 1) * Math.PI; m.position.y = ALTO + .015 + .6 * Math.sin(Math.PI * e); })); }

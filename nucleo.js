@@ -81,7 +81,7 @@ const urls=new Map(),espera=[];let ativos=0;
 function vez(){if(ativos<8)return ativos++,Promise.resolve();return new Promise(r=>espera.push(r)).then(()=>{ativos++})}
 async function blobDe(nome){const c=await caches.open('mk_img'),chave=location.origin+'/_mk/'+nome;let r=await c.match(chave);if(r)return r.blob();
  await vez();try{r=await gh('/contents/img/'+nome,{cru:true});const b=new Blob([await r.arrayBuffer()],{type:'image/webp'});await c.put(chave,new Response(b)).catch(()=>{});return b}finally{ativos--;espera.shift()?.()}}
-function urlImagem(i,t){const k=i.id+t;if(!urls.has(k)){const p=(async()=>{
+function urlImagem(i,t){if(i.pronta)return Promise.resolve(i.pronta);const k=i.id+t;if(!urls.has(k)){const p=(async()=>{
   if(!i.f)return URL.createObjectURL(await blobDe(`${i.id}_${t}.webp`));
   const bm=await createImageBitmap(await blobDe(`${i.raiz}_m.webp`)),[x,y,w,h]=i.f,cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*bm.width));cv.height=Math.max(1,Math.round(h*bm.height));
   cv.getContext('2d').drawImage(bm,x*bm.width,y*bm.height,w*bm.width,h*bm.height,0,0,cv.width,cv.height);return URL.createObjectURL(await new Promise(r=>cv.toBlob(r,'image/png')))})();

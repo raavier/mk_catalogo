@@ -1,6 +1,6 @@
 // O jogo nas duas línguas: a mesma partida, sem texto faltando e sem uma língua dentro da outra.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { Partida } from '../motor/partida.js'; import { TEXTOS } from '../idioma_textos.js?v=19'; import { faltas, frase, nome, textoCarta, usaIdioma } from '../idioma.js?v=19'; import { dados } from './dados.js'; import { robo } from './joga.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=19';
+import { Partida } from '../motor/partida.js'; import { TEXTOS } from '../idioma_textos.js?v=20'; import { faltas, frase, nome, textoCarta, usaIdioma } from '../idioma.js?v=20'; import { dados } from './dados.js'; import { robo } from './joga.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=20';
 const I = JSON.parse(readFileSync(process.env.MK_IDIOMAS ?? new URL('../../../mk_catalogo_dados/idiomas.json', import.meta.url), 'utf8'));
 // Palavras do jogo que são só de uma das línguas. Nomes de heróis e "Draconum", "Brutal", "Portal" valem nas duas.
 const SO_EN = /\b(Rounds?|Moves?|Fame|Skills?|Spells?|tiles?|tokens?|Wounds?|Units?|city|cities|[Ll]evels?|[Kk]eep|Influence|Reputation|Block|Attack|Armor|Heal|[Dd]eck|Core|Greatest|Dummy|Artifacts?|Tactics?|offer|[Vv]illage|[Mm]onastery|Source|Ready|Spent|Swift|Poison|Paralyze|Fire|Ice|Cold|Ranged|Siege|Resistance|rampaging|the|The|of|with|your)\b/;
@@ -29,4 +29,14 @@ test('a mesma partida em qualquer língua, sem texto faltando nem misturado', ()
     }
   }
   usaIdioma(null); assert.ok(vistos.pt.size > 1500); assert.deepEqual([...faltas], []); confere('pt', vistos.pt, 'partidas'); confere('en', vistos.en, 'partidas');
+});
+/** Os cenários do Apocalypse Dragon, com um robô que persegue o objetivo num mapa facilitado: as mesmas respostas nas duas línguas. */
+test('cenários do Apocalypse Dragon nas duas línguas', async () => {
+  process.env.SO_CACADOR = '1'; const { cacador, facilita } = await import('./apocalipse.test.js'), vistos = { pt: new Set(), en: new Set() };
+  const cfgs = [['against_the_apocalypse', ['goldyx']], ['against_the_apocalypse', ['tovak', 'arythea'], 'coop'], ['against_the_horsemen', ['goldyx']], ['against_the_horsemen', ['tovak', 'norowas'], 'coop'], ['against_the_dragon', ['goldyx']], ['against_the_dragon', ['tovak', 'norowas'], 'coop'], ['apocalypse_is_here', ['arythea']], ['apocalypse_is_here', ['goldyx', 'norowas'], 'coop'], ['council_vs_apocalypse', ['goldyx', 'tovak'], 'competitive'], ['solo_blitz', ['tovak']]];
+  for (const [n, [cenario, herois, modo]] of cfgs.entries()) for (let s = 1; s <= +(process.env.PARTIDAS ?? 3); s++) {
+    const cfg = { cenario, herois, semente: 90 * n + s, v: 11, treino: true, ...(modo ? { modo } : {}), ...(/horsemen|is_here/.test(cenario) ? { extras: ['cavalos'] } : {}) }, monta = () => { const p = new Partida(dados, cfg); if (p.J.ap && s > 1) { while (!p.J.round || p.pedido.opcoes[0]?.tipo === 'tatica' || !p.T) p.responder(0); facilita(p); } return p; }; usaIdioma(null); const a = monta(); if (a.J.ap) cacador(a, s, { max: 2500 }); else robo(a, s * 7919, 20000);
+    for (const l of ['pt', 'en']) { usaIdioma(l, I); const b = monta(), v = vistos[l]; for (const r of a.respostas.slice(b.respostas.length)) { v.add(b.pedido.texto); for (const o of b.pedido.opcoes) { v.add(o.texto); if (o.detalhe) v.add(o.detalhe); } if (b.motivo) v.add(b.motivo); b.responder(r); } if (!a.pedido) assert.equal(estado(b), estado(a), `${cenario} ${s} em ${l}`); assert.equal(b.pedido?.opcoes.length, a.pedido?.opcoes.length); for (const x of b.log) v.add(x); for (const x of b.fim?.placar?.flatMap(y => y.pontos) ?? b.fim?.pontos ?? []) v.add(x[0]); }
+  }
+  usaIdioma(null); assert.deepEqual([...faltas], []); confere('pt', vistos.pt, 'partidas'); confere('en', vistos.en, 'partidas');
 });

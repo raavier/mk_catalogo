@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=19';
-import { danoTotal } from './contas.js?v=19';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=19';
-import { nome, tx } from '../idioma.js?v=19';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=20';
+import { danoTotal } from './contas.js?v=20';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=20';
+import { nome, tx } from '../idioma.js?v=20';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
@@ -192,7 +192,7 @@ export const METODOS = {
   *fechaFase() { const T = this.T, g = this.C.derrotadosFase; for (const { e, c } of T.nestaFase.splice(0)) { if (e.do === 'gain_fame') this.fama(e.amount.each * g.length); else for (const i of g) this.cristal(yield* this.escolheCor(tx`${i.nome}: qual cristal você ganha?`, this.cristaisDe(i))); } T.porDerrota = []; },
   /** Token de cada inimigo derrotado: Reputation, ficha de facção e o que estava esperando por isso. */
   espolio(i) {
-    const d = this.C_.get(i.key)?.estrutura ?? {}, T = this.T; if (i.soFama) { this.C?.derrotadosFase.push(i); return; } if (d.reputation) this.reputacao(d.reputation); if (d.faction) this.ganhaFicha(d.faction); if (i.f.posse) this.ganhaFicha('apocalypse_cult');
+    const d = this.C_.get(i.key)?.estrutura ?? {}, T = this.T; if (i.soFama) { this.C?.derrotadosFase.push(i); return; } if (d.reputation) this.reputacao(d.reputation); if (d.faction) this.ganhaFicha(d.faction); if (i.f.posse) this.ganhaFicha(i.f.posseDe ?? 'apocalypse_cult');
     if (i.f.id === T.espiada) this.fama(1); if (i.duelo && !i.unitUsada) this.fama(i.duelo); T.fichasDerrotadas.push(i.f); this.C?.derrotadosFase.push(i);
   },
   ganhaFicha(f) { const p = this.J.pilhaFaccao ??= {}; if (!p[f]?.length) p[f] = this.embaralha([...FACCOES[f], ...FACCOES[f]]); const x = p[f].shift(); this.H.faccao.push(x); this.trava(tx('uma ficha de facção foi revelada')); this.diz(tx`Ganhou a ficha ${this.nm(x)}`); },
