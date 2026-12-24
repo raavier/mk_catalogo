@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=28';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=28';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=28';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=28'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=28'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=28'; import { APOC, METODOS_APOC } from './apocalipse.js?v=28'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=28';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=28'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=28';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=28'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=28';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=28';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=29';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=29';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=29';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=29'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=29'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=29'; import { APOC, METODOS_APOC } from './apocalipse.js?v=29'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=29';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=29'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=29';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=29'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=29';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=29';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -265,7 +265,7 @@ export class Partida {
       case 'gain_fame': return typeof e.amount === 'number'; case 'gain_mana_token': case 'gain_crystal': case 'draw_cards': case 'gain_card': case 'search_deck': return true;
       case 'ready': return e.target === 'attached_unit' ? c.unit?.gasta : H.units.some(u => u.gasta && u !== c.unit && this.def(u.key).level <= (e.max_level ?? 9)); case 'heal_unit': return H.units.some(u => u.feridas);
       case 'modify': case 'gain_resistance': case 'lose_resistance': case 'lose_fortification': case 'ignore_site_fortifications': case 'no_damage_to_units': case 'armor_per_resistance': case 'multiply': case 'all_attacks_become': return !!this.C && (e.target !== 'enemy_blocked_by_this');
-      case 'enemy_does_not_attack': case 'attack_loses_abilities': case 'target_more_enemies': return F === 'ranged' || F === 'block'; case 'cancel_attack': return F === 'block'; case 'destroy': return !!this.C && e.target === 'chosen_enemy';
+      case 'enemy_does_not_attack': return (F === 'ranged' || F === 'block') && !(this.config.v >= 14 && this.semAlvo(e, c)); case 'attack_loses_abilities': case 'target_more_enemies': return F === 'ranged' || F === 'block'; case 'cancel_attack': return F === 'block'; case 'destroy': return !!this.C && e.target === 'chosen_enemy';
       case 'when': if (['attack_phase_start', 'target_blocked', 'you_move_a_space', 'end_of_combat'].includes(e.event)) return e.event === 'attack_phase_start' ? F === 'attack' && this.condicao(e.condition, c) : e.event === 'target_blocked' ? F === 'ranged' || F === 'block' : e.event === 'end_of_combat' && (!!this.C || (T.derrotados > 0 && H.mao.some(x => x.key === 'wound'))); return ['turn_start', 'your_next_turn', 'wound_to_hand', 'this_block_succeeded'].includes(e.event) || (e.event === 'turn_end' && e.effects.some(x => ['return_spent_crystals', 'throw_away_wounds', 'extra_turn'].includes(x.do)));
       case 'boost_cards': if (e.boosts[0].stat === 'move') return T.podeMover && !this.C; return !!this.C; case 'boost_activated_unit': return !!this.C; case 'play_another_card': return H.mao.some(x => x !== c.carta && /action/.test(this.def(x.key).type) && this.util(this.def(x.key).modes.at(-1).effects, { carta: x }));
       case 'extra_source_dice': case 'set_source_dice': case 'crystal_from_source_die': case 'reroll_source': case 'reroll_source_dice': case 'claim_source_die': return this.J.fonte.some(d => !d.usado);
@@ -275,6 +275,8 @@ export class Partida {
       default: return false;
     }
   }
+  /** Na luta, nenhum inimigo pode ser alvo deste efeito: Illusionists contra quem está fortificado, por exemplo. */
+  semAlvo(e, c) { return !!this.C && !this.vivos().some(i => !this.imune(i, c) && !this.arcano(i) && !this.proibe(i, c) && !(e.target === 'unfortified_enemy' && this.camadas(i))); }
   /** Ataques com Cumbersome ainda abertos: Move jogado na fase de Block tira pontos deles. */
   lentos() { return this.C?.fase === 'block' ? this.ataquesAbertos().filter(o => this.abil(o.a).includes('cumbersome')) : []; }
   usosDeLado() { const F = this.C?.fase, T = this.T; return [(this.C ? this.lentos().length > 0 : T.podeMover) && 'move', (this.C ? this.influenciaNaLuta() : this.podeInfluencia) && 'influence', F === 'attack' && 'attack', F === 'block' && 'block'].filter(Boolean); }
@@ -439,7 +441,7 @@ export class Partida {
     const J = this.J, l = J.baralhoTiles.length ? J.baralhoTiles : J.reserva; this.excesso = l === J.reserva && !J.virados; const inf = J.explInflu ? Math.min(this.T.influence, custo) : 0; this.T.influence -= inf; this.T.move -= custo - inf; const vk = J.virados && k(a, b), key = vk ? J.virados[vk] : J.tz ? this.tiraTile(l, a, b) : l.shift(); if (vk) delete J.virados[vk]; this.T.explorou = true; const giro = this.config.cenario === 'fractured_lands' ? yield* this.orienta(key, centro(a, b)) : 0; this.explorador = this.eu; this.poeTile(key, a, b, giro); this.explorador = null; this.trava(tx('um tile foi revelado')); this.diz(tx`Explorou: ${this.nm(key)}`); if (J.ba) yield* this.poeSegredos(); this.fama(J.fameExplorar + +(J.tz?.cen === 'lost_relic' && ['core_city', 'volkares_camp'].includes(this.def(key).group))); yield* this.revelaVizinhos();
   }
   *entra(p, voo) {
-    const H = this.H, T = this.T, de = H.pos; H.pos = p; T.moveu = true; T.caminho.push(de); if (this.J.q) this.saiuDoCerco(de); const h = this.J.mapa[p]; if (!voo && T.aoMover.length) yield* this.aoAndar();
+    const H = this.H, T = this.T, de = H.pos; H.pos = p; T.moveu = true; T.caminho.push(de); if (this.J.q) this.saiuDoCerco(de); const h = this.J.mapa[p]; if (this.J.ap && h.local === 'city') this.J.ap.cityVista = true; if (!voo && T.aoMover.length) yield* this.aoAndar();
     if (h.ruina && !h.ruina.visivel) { h.ruina.visivel = true; this.trava(); }
     const prov = voo ? [] : this.provoca(de, p);
     const invade = !!this.J.ap && this.aliada(h) && (yield* this.escolhe(tx('Esta city é aliada do seu lado.'), [{ texto: tx('Entrar em paz'), v: 0 }, { texto: tx('Invadir a city'), v: 1 }])).v;
@@ -810,7 +812,7 @@ export class Partida {
     const doVolkare = comVolkare ? J.dummy.deck : null; if (comVolkare) J.dummy = null;
     J.herois = hs.map(x => this.def(`heroi:${x}`)).map(h => ({ nome: h.name, pos: '0,0', mao: [], deck: this.embaralha(baralho(h)).map(x => this.nova(x)), descarte: [], jogo: [], deLado: [], guardadas: [], units: [], skills: [], pilhaSkills: skills(h.name), cristais: zero(), manas: { ...zero(), gold: 0, black: 0 }, fame: mud.start_fame ?? 0, nivelFame: 0, reputation: mud.start_reputation ?? 0, tatica: null, porTurno: [], proximo: [], turnos: 0, ordemVirada: false, faccao: [], maoProxima: 0 }));
     const H = this.H = J.herois[0]; J.ordem = J.herois.map((_, i) => i); if (this.varios) this.embaralha(J.ordem); const reta = J.forma === 'predefined' && !ba, aberto = reta || this.config.cenario === CQ || J.forma.startsWith('open');
-    this.T = this.novoTurno(); J.noite = !!J.fa?.noite; if (comVolkare) this.preparaVolkare(cen, blitz, { verdes: verdes.slice(0, par.countryside), cid: cid.slice(0, par.core_city), sem: sem.slice(0, par.core_non_city), reserva: J.reserva }, doVolkare); else if (J.ap?.cen === 'against_the_horsemen') this.mapaCavaleiros(verdes.slice(0, par.countryside), cid, sem); else { this.poeTile(`tile:starting-${aberto ? 'b' : 'a'}`, 0, 0); for (const [a, b] of reta ? [[1, 0]] : aberto ? [[0, 1], [1, 0], [1, -1]] : [[1, 0], [0, 1]]) this.poeTile(J.baralhoTiles.shift(), a, b); } if (ba) this.mapaBase(); J.taticas = tipo('tactic'); if (ba) { this.H = J.herois[J.ordem[0]]; yield* this.poeSegredos(); this.H = H; }
+    this.T = this.novoTurno(); J.noite = !!J.fa?.noite; if (comVolkare) this.preparaVolkare(cen, blitz, { verdes: verdes.slice(0, par.countryside), cid: cid.slice(0, par.core_city), sem: sem.slice(0, par.core_non_city), reserva: J.reserva }, doVolkare); else if (J.ap?.cen === 'fury_of_the_dragon') this.mapaFuria(verdes, cid, sem); else if (J.ap?.cen === 'against_the_horsemen') this.mapaCavaleiros(verdes.slice(0, par.countryside), cid, sem); else { this.poeTile(`tile:starting-${aberto ? 'b' : 'a'}`, 0, 0); for (const [a, b] of reta ? [[1, 0]] : aberto ? [[0, 1], [1, 0], [1, -1]] : [[1, 0], [0, 1]]) this.poeTile(J.baralhoTiles.shift(), a, b); } if (ba) this.mapaBase(); J.taticas = tipo('tactic'); if (ba) { this.H = J.herois[J.ordem[0]]; yield* this.poeSegredos(); this.H = H; }
     if (this.config.cenario === 'lost_relic' || (XV.includes('nivel3') && !J.fa?.noite)) yield* this.comecaNoLevel3(); else if (J.fa?.noite) yield* this.comecaNoLevel3(6); if (fa) yield* this.prontoFas();
     if (this.config.treino) for (const H of J.herois) { // herói já forte, com um pouco de tudo: serve para testes
       const pega = (l, n) => this.embaralha([...l]).slice(0, n); for (const x of [...pega(tipo('spell'), 5), ...pega(tipo('artifact'), 5), ...pega(tipo('advanced_action'), 5)]) H.deck.push(this.nova(x)); this.embaralha(H.deck);
@@ -836,7 +838,7 @@ export class Partida {
     }
     for (const H of J.herois) H.dadoTomado = H.dadoGuardado = null; J.fonte = Array.from({ length: J.nDados }, () => this.dadoNovo()); for (;;) { const r = J.fonte.filter(d => !BASICAS.includes(d.cor)); if (r.length * 2 <= J.fonte.length) break; for (const d of r) this.rola(d); }
     // No começo do Round o Hand limit também conta keep e city vizinhos; o solo antigo (sem config.v) ficou como era.
-    if (J.ba) this.eliteBase(); this.renovaUnits(); if (J.qf) yield* this.agenteQf(); for (const H of J.herois) { this.H = H; const extra = this.config.v ? this.T : null; this.compra(extra ? (this.T = this.novoTurno(), this.T.maoExtra = H.maoProxima, H.maoProxima = 0, this.limiteMao() - H.mao.length) : this.nv.hand_limit); H.tatica = null; }
+    if (J.ba) this.eliteBase(); if (J.ap) this.eliteApoc(); this.renovaUnits(); if (J.qf) yield* this.agenteQf(); for (const H of J.herois) { this.H = H; const extra = this.config.v ? this.T : null; this.compra(extra ? (this.T = this.novoTurno(), this.T.maoExtra = H.maoProxima, H.maoProxima = 0, this.limiteMao() - H.mao.length) : this.nv.hand_limit); H.tatica = null; }
     for (const H of J.herois) { this.H = H; this.T = this.novoTurno(); yield* this.unitsNoRound(); if (H.nome === 'Ymirgh' || H.skills.some(s => s.runa !== undefined || s.key === 'mithril_armour')) yield* this.roundFas(); }
     if (J.ba) { this.roundBase(); if (J.ba.fim) return true; yield* this.cristaisDasMinas(); } yield* this.escolheTactics(); if (J.ap) yield* this.comecoApoc();
     const num = e => this.def(e === 'dummy' ? (J.dummy ?? J.volk).tatica : J.herois[e].tatica.key).number, ordem = [...[...J.herois.keys()].filter(i => !J.herois[i].fora), ...(J.dummy || J.volk ? ['dummy'] : [])].sort((a, b) => num(a) - num(b)); J.ordem = ordem.filter(e => e !== 'dummy'); if (J.ap?.dragao) ordem.push('apoc');
@@ -844,7 +846,7 @@ export class Partida {
     J.finais = null; const pulaDummy = this.config.cenario !== 'first_reconnaissance';
     for (let i = 0; ; i = (i + 1) % ordem.length) {
       const e = ordem[i], id = e === 'dummy' || e === 'apoc' ? e : `h${e}`; if (J.anunciado === id) break;
-      if (e === 'apoc') { if (!J.finais && !J.anunciado) yield* this.turnoApoc(); continue; }
+      if (e === 'apoc') { if (!J.finais && !J.anunciado) { yield* this.turnoApoc(); if (J.ap.cen === 'fury_of_the_dragon' && this.acabou()) { J.finais = new Set([...J.herois.keys()]); this.diz(tx('Objetivo cumprido: último turno'), true); } } continue; }
       if (e === 'dummy' && J.volk) { if (!J.finais && !J.anunciado) { yield* this.turnoVolkare(); if (J.perdeu) return true; if (J.volk.derrotado) J.finais = new Set([...J.herois.keys()].filter(i => !J.herois[i].fora)); } continue; }
       if (J.herois[e]?.fora) continue; if (e === 'dummy') { if (!(J.finais && pulaDummy)) this.turnoDummy(); continue; }
       const H = this.H = J.herois[e]; this.T = this.novoTurno();
@@ -854,7 +856,7 @@ export class Partida {
       if (this.acabou() && solo && J.anunciado) return true;
     }
     this.fechando = true; // o Round já acabou: avisoFim não tem o que dizer
-    if (J.coop && !J.volk && !J.tz && !J.fa?.semDescarte && J.ap?.cen !== 'apocalypse_is_here' && J.rounds - J.round >= 2 && !this.acabou()) { this.H = J.herois[J.ordem[0]]; const x = (yield* this.escolhe(tx('Escolham uma Tactic usada neste Round para sair do jogo'), J.herois.map(h => ({ texto: this.nm(h.tatica.key), carta: h.tatica.key, v: h.tatica.key })))).v; J.taticas = J.taticas.filter(t => t !== x); this.diz(tx`${this.nm(x)} saiu do jogo`, true); }
+    if (J.coop && !J.volk && !J.tz && !J.fa?.semDescarte && !['apocalypse_is_here', 'fury_of_the_dragon'].includes(J.ap?.cen) && J.rounds - J.round >= 2 && !this.acabou()) { this.H = J.herois[J.ordem[0]]; const x = (yield* this.escolhe(tx('Escolham uma Tactic usada neste Round para sair do jogo'), J.herois.map(h => ({ texto: this.nm(h.tatica.key), carta: h.tatica.key, v: h.tatica.key })))).v; J.taticas = J.taticas.filter(t => t !== x); this.diz(tx`${this.nm(x)} saiu do jogo`, true); }
     if (J.ap) yield* this.fimDoRoundApoc(); return this.acabou() || !!(J.ap && J.perdeu);
   }
   *escolheTactics() {
@@ -879,7 +881,7 @@ export class Partida {
   termina() {
     this.trava(tx('a partida terminou')); if (this.J.ap) this.antesDosPontos(); for (const H of this.J.herois) if (H.faccao.length) { H.fame += H.faccao.length; this.diz(tx`${H.nome}: Fame +${H.faccao.length} pelas fichas de facção que sobraram`, true); }
     if (this.config.cenario === 'for_the_council') return this.terminaConselho(); if (COM_DUELO.includes(this.config.cenario)) return this.terminaBase();
-    const J = this.J, hs = J.herois, tudo = this.acabou(), s = J.fa ? this.regraPontos() : this.def(`cenario:${this.config.cenario}`).sections.find(x => x.when === 'scoring').effects, F = hs.map(h => this.feitos(h)), cities = Object.values(J.mapa).filter(h => (h.local === 'city' || h.campo) && h.escudo);
+    const J = this.J, hs = J.herois, tudo = this.acabou(), s = J.fa ? this.regraPontos() : this.def(`cenario:${this.config.cenario}`).sections.find(x => x.when === 'scoring')?.effects ?? [], F = hs.map(h => this.feitos(h)), cities = Object.values(J.mapa).filter(h => (h.local === 'city' || h.campo) && h.escudo);
     if (J.disputa) {
       const cid = s.some(e => e.per === 'city_led'); if (cid) F.forEach((f, i) => f.push([tx('Greatest City Conqueror'), soma(cities.map(h => this.lider(h) === i ? 7 : h.fichas.includes(i) ? 4 : 0))]));
       const placar = hs.map((h, i) => ({ heroi: i, nome: h.nome, pontos: [[tx('Fame'), h.fame], ...F[i]] }));

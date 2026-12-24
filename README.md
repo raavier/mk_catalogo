@@ -29,6 +29,10 @@ Mines Liberation, Druid Nights e Dungeon Lords, para 2 a 4 pessoas. O estado fic
 
 Conquer and Hold e One to Return também estão em `base.js`, sempre com combate entre jogadores (`J.pvp`). Não contam Fame: `terminaBase` decide o vencedor, ou ninguém. Escolhas nossas: em One to Return, se sobrar um só herói quando o portal fecha, ele vence na hora; em Conquer and Hold, 4 jogadores são sempre duas equipes (1º e 3º a entrar contra 2º e 4º). As variantes (equipes e Epic de One to Return, mapa todo revelado) não entraram.
 
+## The Fury of the Apocalypse Dragon (`jogo/motor/apocalipse.js`)
+
+Cenário bônus **oficial** da WizKids (não é de fã, como dizia o mod), solo, cooperativo ou competitivo. `mapaFuria` monta o mapa pronto; `turnoFuria` alterna pouso e voo; `h.guarda` são os defensores das cities amigas. Quando o Dragon pousa numa city com vários heróis, as cabeças são sempre sorteadas uma a uma, como a folha manda quando não há acordo. A variante das cabeças mais equilibradas não entrou.
+
 ## Combate entre jogadores (`jogo/motor/duelo.js`)
 
 Regra opcional `duelo` dos cenários competitivos. `lutaPvp` monta dois lados `{ H, T, C, outro }`; `noLado` troca o herói da vez, e a pergunta vai para quem precisa responder. As Units do outro entram em `C.inimigos` com `unidade`, para os efeitos que miram inimigo funcionarem sem mudança. `testes/duelo.test.js` confere regra por regra.

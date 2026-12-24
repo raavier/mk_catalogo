@@ -1,5 +1,5 @@
 // Shades of Tezla: líderes de facção, Necropolis, Graveyard, Hidden Valley, cities em ruínas, Ambush, Pursuit e começar no Level 3.
-import { tx } from '../idioma.js?v=28'; import { centro, distancia, vizinhos } from './mapa.js?v=28'; import { BASICAS, COR_M } from './efeitos.js?v=28'; import { LINHAS_FAME } from './contas.js?v=28';
+import { tx } from '../idioma.js?v=29'; import { centro, distancia, vizinhos } from './mapa.js?v=29'; import { BASICAS, COR_M } from './efeitos.js?v=29'; import { LINHAS_FAME } from './contas.js?v=29';
 export const TEZLA = ['life_and_death', 'realm_of_the_dead', 'hidden_valley', 'lost_relic'];
 /** Regras opcionais do mesmo manual, que valem em qualquer cenário. */
 export const VARIANTES = ['emboscada', 'perseguicao', 'nivel3', 'cavalos', 'quests', 'quests_fas', 'duelo'];
@@ -91,7 +91,7 @@ export const METODOS_TEZLA = {
   /** Um líder só pode ser alvo de um Ataque por fase; Volkare e as armadilhas, de nenhum. */
   alvejavel(i) { return !i.chefe && !i.intocavel && !(i.lider && i.atacado === this.C.fase); },
   tiraLevel(L, k) {
-    const ld = L.lider; L.atacado = this.C.fase; for (let n = 0; n < k; n++) ld.marcas[ld.level - ld.tirados++] = this.eu; this.diz(tx`${L.nome} perdeu ${k} level(s)`); this.fama((ld.fama ?? 3) * k);
+    const ld = L.lider; L.atacado = this.C.fase; for (let n = 0; n < k; n++) { let q = ld.level - ld.tirados++; while (ld.marcas[q] !== undefined) q += .001; /* level que já tinha caído e voltou */ ld.marcas[q] = this.eu; } this.diz(tx`${L.nome} perdeu ${k} level(s)`); this.fama((ld.fama ?? 3) * k);
     if (ld.tirados >= ld.level) { L.derrotado = true; this.T.derrotados++; this.C.derrotadosFase.push(L); this.diz(tx`Derrotou ${L.nome}`); }
   },
   /** O marcador só anda quando o combate inteiro acaba. */
@@ -177,7 +177,7 @@ export const METODOS_TEZLA = {
 
   // ---------- pontos ----------
   /** Pontos iguais aos dos outros cenários; os que só existem aqui estão em pontosTezla. */
-  pontosComuns() { const solo = !this.varios; return this.def(`cenario:${this.config.cenario}`).sections.find(x => x.when === 'scoring' && x.title === (solo ? 'solo' : 'cooperativo')).effects.filter(e => ['round_early', 'dummy_card', 'round_not_announced'].includes(e.per ?? e.if)); },
+  pontosComuns() { const solo = !this.varios; return this.def(`cenario:${this.config.cenario === 'fury_of_the_dragon' ? 'against_the_dragon' : this.config.cenario}`).sections.find(x => x.when === 'scoring' && x.title === (solo ? 'solo' : 'cooperativo')).effects.filter(e => ['round_early', 'dummy_card', 'round_not_announced'].includes(e.per ?? e.if)); },
   partesDe(i) { return Object.values(this.J.mapa).filter(h => h.local === 'ruined_city' && h.escudo && h.dono === i).length; },
   /** Shields de um herói contra uma facção: nos locais dela e no líder. */
   shieldsContra(fac, i) { const ld = this.J.tz.lideres[fac], m = Object.entries(ld.marcas).filter(x => x[1] === i).map(x => +x[0]); return { n: m.length + Object.values(this.J.mapa).filter(h => h.preso === false && h.escudo && h.dono === i && (h.local === 'graveyard') === (fac === DC)).length, topo: Math.max(0, ...m) }; },

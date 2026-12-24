@@ -1,7 +1,7 @@
 // Apocalypse Dragon: cabeças do dragão, cavaleiros, locais destruídos e restaurados, e os lados de Council versus Apocalypse.
-import { tx } from '../idioma.js?v=28'; import { centro, distancia, k, vizinhos, xy } from './mapa.js?v=28'; import { BASICAS, COR_M } from './efeitos.js?v=28'; import { POSSES } from './expansoes.js?v=28';
-export const APOC = ['against_the_apocalypse', 'against_the_horsemen', 'against_the_dragon', 'apocalypse_is_here', 'council_vs_apocalypse'];
-const F = 'fire', G = 'ice', N = 'physical', FG = [F, G], AP = 'against_the_apocalypse', CV = 'against_the_horsemen', DR = 'against_the_dragon', AQ = 'apocalypse_is_here', CO = 'council_vs_apocalypse';
+import { tx } from '../idioma.js?v=29'; import { centro, distancia, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=29'; import { BASICAS, COR_M } from './efeitos.js?v=29'; import { POSSES } from './expansoes.js?v=29';
+export const APOC = ['against_the_apocalypse', 'against_the_horsemen', 'against_the_dragon', 'apocalypse_is_here', 'fury_of_the_dragon', 'council_vs_apocalypse'];
+const F = 'fire', G = 'ice', N = 'physical', FG = [F, G], AP = 'against_the_apocalypse', CV = 'against_the_horsemen', DR = 'against_the_dragon', AQ = 'apocalypse_is_here', CO = 'council_vs_apocalypse', FU = 'fury_of_the_dragon';
 export const QUATRO = ['death', 'famine', 'pestilence', 'war'];
 /** Cor de mana de cada cabeça, para quem se protege numa glade. */
 export const COR_CABECA = { death: 'blue', famine: 'white', pestilence: 'green', war: 'red' };
@@ -38,12 +38,31 @@ const PERTO = [[0, 1], [1, 0], [1, -1], [0, -1], [-1, 0], [-1, 1]], VERDES = [[1
 const ACIMA = ['C', 'NW', 'NE'], FORTES = ['keep', 'mage_tower', 'city'], ANDARES = ['ziggurat', 'pyramid'], soma = l => l.reduce((a, b) => a + b, 0);
 const temLocal = (t, l) => Object.values(t.spaces).some(s => l.includes(s.site));
 
+// The Fury of the Apocalypse Dragon: para onde cada cor do dado o leva, na ordem de desempate, e a cabeça que cresce. Dourado: a de menor level.
+const ALVOS = { blue: FORTES, white: ['village', 'refugee_camp', 'oasis', 'monastery'], green: ['monster_den', 'dungeon', 'maze', 'ziggurat', 'spawning_grounds', 'tomb', 'labyrinth', 'pyramid', 'ancient_ruins'], red: SOLTOS, gold: ['crystal_mine', 'deep_mine', 'magical_glade'] }, CRESCE = { blue: 'death', white: 'famine', green: 'pestilence', red: 'war' }, MENOR = ['famine', 'war', 'pestilence', 'death'], TODOS = Object.values(ALVOS).flat();
+/** Mapas prontos, pelo número de jogadores: verdes virados para cima, verdes virados para baixo, Core 1, Cores sem city e cities. */
+const FURIA = {
+  2: { cima: [[1, 0], [0, 1]], baixo: [[1, 1], [2, 0], [0, 2], [0, 3], [3, 0]], um: [2, 2], sem: [[1, 2], [2, 1]], cid: [[1, 3], [3, 1]] },
+  3: { cima: [[0, 1], [1, 0], [1, -1]], baixo: [[1, 1], [2, 0], [2, -1], [3, -1], [4, -1], [0, 2], [1, 2]], um: [3, 1], sem: [[2, 1], [3, 0]], cid: [[2, 2], [4, 0]] },
+  4: { cima: [[0, 1], [1, 0], [1, -1]], baixo: [[1, 1], [2, 0], [2, -1], [3, -1], [4, -1], [0, 2], [1, 2], [0, 3], [1, 3]], um: [3, 1], sem: [[2, 1], [3, 0]], cid: [[2, 2], [4, 0]] },
+};
+export const RESUMO_FURIA = () => [
+  tx('O mapa já começa montado, com todos os tiles marrons à vista. Explore os verdes a partir de um espaço vizinho.'),
+  tx('O Dragon joga por último em cada Round e alterna dois turnos: num, sorteia o próximo alvo e levanta voo; no outro, pousa lá.'),
+  tx('O dado decide o alvo mais próximo, no tile dele ou num vizinho. Azul: keep, mage tower ou city. Branco: lugar habitado. Verde: aventura. Vermelho: inimigo rampaging. Dourado: mina ou glade. Preto: qualquer um.'),
+  tx('Quando pousa, ele destrói o que há ali e uma cabeça sobe de level: Morte (azul), Fome (branco), Peste (verde), Guerra (vermelho) ou a mais fraca (dourado). Uma cabeça derrotada pode voltar.'),
+  tx('Se houver alguém no espaço, ele ataca em vez de destruir, e levanta voo logo depois.'),
+  tx('Para atacá-lo, entre no espaço onde ele está pousado. No covil, ou numa city sem defensores, ele está fortificado.'),
+  tx('As cities são amigas. Os defensores delas só servem contra o Dragon: ele tira um a cada pouso, e depois a city cai.'),
+  tx('Derrotadas todas as cabeças ao mesmo tempo, cada jogador tem um último turno.'),
+];
+
 export const METODOS_APOC = {
   // ---------- preparação ----------
   preparaApoc(par) {
     const J = this.J, c = this.config.cenario, lv = re => +(re.exec(par.note ?? '')?.[1] ?? 0), a = J.ap = { cen: c, cabecas: {}, cavaleiros: [], dragao: null, turno: 0, atacados: [], revelados: 0, alvo: c === AP ? this.varios ? this.config.herois.length + (J.coop ? 2 : 1) : 2 : 0, linha: null, cavalos: (this.config.extras ?? []).includes('cavalos') && [CV, AQ].includes(c) };
     const carta = (key, i, n) => this.C_.set(key, { key, modos: [], estrutura: { get name() { return tx(NOMES[n][i]); }, color: 'red', armor: 0, fame: 1, attacks: [], abilities: {} } });
-    if ([DR, AQ].includes(c)) { const level = lv(/Dragon de level (\d+)/); for (const n of [...QUATRO, 'control']) { carta(`cabeca:${n}`, 0, n); if (n !== 'control') a.cabecas[n] = { n, key: `cabeca:${n}`, level, tirados: 0, marcas: {}, derrotado: false, fama: 1 }; } a.dragao = { pos: [], forte: null, atacado: false, derrotado: false }; }
+    if ([DR, AQ, FU].includes(c)) { const level = c === FU ? this.config.herois.length - +J.disputa : lv(/Dragon de level (\d+)/); for (const n of [...QUATRO, 'control']) { carta(`cabeca:${n}`, 0, n); if (n !== 'control') a.cabecas[n] = { n, key: `cabeca:${n}`, level, tirados: 0, marcas: {}, derrotado: false, fama: 1 }; } a.dragao = { pos: [], forte: null, atacado: false, derrotado: false }; }
     if ([CV, AQ].includes(c)) { const level = lv(/Horsemen de level (\d+)/); a.cavaleiros = this.embaralha([...QUATRO]).map(n => { carta(`cavaleiro:${n}`, 1, n); return { n, key: `cavaleiro:${n}`, level, pos: null, derrotado: false, saiu: false, por: null, destruiu: 0, cavalo: null }; }); }
     if (c === AP) { a.linha = LINHA_DE[this.rolaDado(false)]; }
     J.todasFichas = Object.fromEntries(Object.entries(J.pilhas).map(([x, l]) => [x, [...l]]));
@@ -52,6 +71,7 @@ export const METODOS_APOC = {
   tilesApoc(par, verdes, cid, sem) {
     const c = this.config.cenario, frente = (l, certos, n, serve = () => true) => { const a = l.filter(certos), b = l.filter(x => !certos(x)); return [...a, ...b.filter(serve).slice(0, Math.max(0, n - a.length)), ...b.filter((x, i) => !b.filter(serve).slice(0, Math.max(0, n - a.length)).includes(x))]; }, num = x => +this.def(x).number, tem = (x, l) => temLocal(this.def(x), l);
     if (c === AP) { const z = verdes.filter(x => tem(x, ['ziggurat'])).slice(0, this.varios ? 2 : 1), p = sem.filter(x => tem(x, ['pyramid']))[0]; verdes = frente(verdes, x => z.includes(x), par.countryside, x => !tem(x, ['ziggurat'])); sem = frente(sem, x => x === p, par.core_non_city, x => !tem(x, ['pyramid'])); }
+    if (c === FU) { const um = x => num(x) === 1; return { verdes, cid, sem: [...sem.filter(um), ...sem.filter(x => !um(x))] }; }
     if (c === DR) sem = frente(sem, x => num(x) === 3, par.core_non_city);
     if (c === CV) verdes = frente(verdes, x => num(x) === 1, par.countryside);
     if (c === CO) { const n = { 7: [4, 2], 9: [5, 3], 12: [6, 5] }[par.countryside], fortes = verdes.filter(x => num(x) !== 9 && tem(x, ['keep', 'mage_tower'])).slice(0, n[0]), livres = verdes.filter(x => !tem(x, ['keep', 'mage_tower'])).slice(0, n[1]), v = this.embaralha([...verdes.filter(x => num(x) === 9), ...fortes, ...livres]); verdes = [...v, ...verdes.filter(x => !v.includes(x))]; cid = [...cid.filter(x => [6, 7, 8].includes(num(x))), ...cid.filter(x => ![6, 7, 8].includes(num(x)))]; }
@@ -64,6 +84,13 @@ export const METODOS_APOC = {
     for (const [a, b] of [...PERTO, ...VERDES]) J.virados[k(a, b)] = v.shift(); for (const [a, b] of CIDADES) J.virados[k(a, b)] = c.shift(); for (const [a, b] of MARRONS) J.virados[k(a, b)] = m.shift();
     ['2,-6', '6,-1', '-2,6', '-6,1'].forEach((p, i) => { const cv = J.ap.cavaleiros[i]; cv.pos = p; if (J.ap.cavalos) cv.cavalo = this.ficha('brown'); });
   },
+  /** The Fury of the Apocalypse Dragon: tudo na mesa, com os marrons à vista e parte dos verdes virada para baixo. */
+  mapaFuria(verdes, cid, sem) {
+    const J = this.J, n = this.config.herois.length, m = FURIA[Math.max(2, n)], v = [...verdes]; J.baralhoTiles = []; J.reserva = []; J.virados = {}; this.poeTile(`tile:starting-${n > 2 ? 'b' : 'a'}`, 0, 0);
+    for (const x of m.cima) this.poeTile(v.shift(), ...x); for (const x of m.baixo) J.virados[k(...x)] = v.shift(); this.poeTile(sem[0], ...m.um); m.sem.forEach((x, i) => this.poeTile(sem[i + 1], ...x)); m.cid.forEach((x, i) => this.poeTile(cid[i], ...x));
+  },
+  /** Elite na oferta só depois que alguém entrou numa city, ou que um tile verde vizinho de uma apareceu. */
+  eliteApoc() { const J = this.J; if (J.ap.cen !== FU) return; const t = J.tiles; J.elite = !!J.ap.cityVista || Object.keys(t).some(x => this.def(t[x]).group === 'core_city' && tilesVizinhos(...xy(x)).some(y => t[k(...y)] && this.def(t[k(...y)]).group === 'countryside')); },
   /** Council versus Apocalypse: cada um escolhe o seu lado antes da primeira Tactic. */
   *preparoApoc() {
     const J = this.J; for (const h of J.herois) h.restos = 0; if (J.ap.cen !== CO) return;
@@ -83,7 +110,8 @@ export const METODOS_APOC = {
     const J = this.J, a = J.ap, x = a.agora; h.lugar = s;
     if (x?.dragao && ACIMA.includes(s)) { h.local = null; h.dragao = true; h.cores = undefined; if (x.city && s === 'C') { J.citiesReveladas++; J.cityNova = true; h.terreno = 'plains'; a.dragao.forte = p; } a.dragao.pos.push(p); return true; }
     if (x?.espaco === s && !x.possui) { h.destruido = e.site; h.local = null; this.diz(tx`Destruído ao ser revelado: ${this.site(e.site)}`, true); return true; }
-    if (e.site === 'city' && a.cen !== CO && a.cen !== CV) { J.citiesReveladas++; J.cityNova = true; h.amiga = h.escudo = true; h.fichas = this.config.herois.map((_, i) => i); return true; } return false;
+    if (a.cen === FU && e.site === 'tomb' && h.tile === 'tile:core-1') { h.local = null; h.covil = true; a.dragao.pos = [p]; a.dragao.forte = p; a.dragao.covil = p; return true; }
+    if (e.site === 'city' && a.cen !== CO && a.cen !== CV) { J.citiesReveladas++; J.cityNova = true; h.amiga = h.escudo = true; h.fichas = this.config.herois.map((_, i) => i); if (a.cen === FU) h.guarda = Object.entries(this.guarnicao(e.colors[0], J.niveis[J.citiesReveladas - 1])).flatMap(([cor, n]) => Array.from({ length: n }, () => ({ ...this.ficha(cor), visivel: true }))); return true; } return false;
   },
   /** Depois de pôr o tile inteiro. */
   pousTile(key, q, r) {
@@ -117,13 +145,45 @@ export const METODOS_APOC = {
     const l = this.lugares(this.def(J.baralhoTiles[0]).back, 2), perto = ([x, y]) => Math.min(...J.herois.filter(h => !h.fora).map(h => distancia(centro(x, y), h.pos))), m = Math.max(...l.map(perto)); if (!l.length) return;
     const v = yield* this.desempata(tx('Um cavaleiro está chegando: onde revelar o próximo tile?'), l.filter(x => perto(x) === m).map(x => ({ texto: tx('Revelar aqui'), espaco: centro(...x), v: x }))), key = J.baralhoTiles.shift(); this.forcado = true; this.excesso = false; this.poeTile(key, ...v); this.forcado = false; this.trava(tx('um tile foi revelado')); this.diz(tx`Revelado no começo do Round: ${this.nm(key)}`, true);
   },
-  *turnoApoc() { const a = this.J.ap; if (a.cen === DR) yield* this.turnoDragao(); else if (a.cen === AQ) for (const c of this.soltos().sort((x, y) => a.cavaleiros.indexOf(x) - a.cavaleiros.indexOf(y))) yield* this.turnoCavaleiro(c); },
+  *turnoApoc() { const a = this.J.ap; if (a.cen === FU) yield* this.turnoFuria(); else if (a.cen === DR) yield* this.turnoDragao(); else if (a.cen === AQ) for (const c of this.soltos().sort((x, y) => a.cavaleiros.indexOf(x) - a.cavaleiros.indexOf(y))) yield* this.turnoCavaleiro(c); },
   *turnoCavaleiro(c) {
     const J = this.J, d = this.longe([c.pos]); let l = []; for (const g of CAVALEIROS[c.n].busca) { l = [...d.keys()].filter(p => this.destrutivel(p, g)); if (l.length) break; } if (!l.length) return this.diz(tx`${this.nm(c.key)} não achou o que destruir`, true);
     const m = Math.min(...l.map(p => d.get(p))), alvo = yield* this.desempata(tx`${this.nm(c.key)}: para qual destes locais ele vai?`, l.filter(p => d.get(p) === m).map(p => ({ texto: this.nomeEspaco(p), espaco: p, v: p }))), t = this.longe([alvo]);
     for (let n = 0; n < 2 && c.pos !== alvo; n++) c.pos = vizinhos(c.pos).find(p => t.get(p) === t.get(c.pos) - 1); this.trava(tx('os cavaleiros andaram')); if (c.pos !== alvo) return this.diz(tx`${this.nm(c.key)} foi na direção de ${this.nomeEspaco(alvo)}`, true);
     const quem = this.nomeEspaco(alvo), cb = J.ap.cabecas[c.n]; this.destroi(alvo); c.destruiu++; if (!cb.derrotado) cb.level = Math.min(12, cb.level + 1); this.diz(tx`${this.nm(c.key)} destruiu ${quem}. ${this.nm(cb.key)}: level ${cb.level}`, true);
     if (c.destruiu === 4) { this.tiraCavaleiro(c); this.diz(tx`${this.nm(c.key)} terminou o que veio fazer e foi embora`, true); } else if (c.level > 1) c.level--;
+  },
+  /** Que alvo da Fury há neste espaço, se houver: o covil não conta como tomb. */
+  alvoFuria(p) { const h = this.J.mapa[p]; if (this.errante(p)) return h.inimigos[0].cor === 'red' ? 'draconum' : 'orc_marauders'; return TODOS.includes(h.local) && !SOLTOS.includes(h.local) && !(h.local === 'monastery' && h.escudo) ? h.local : null; },
+  *turnoFuria() {
+    const J = this.J, dr = J.ap.dragao; if (dr.derrotado) return; this.trava(tx('o Dragon jogou')); if (dr.pos.length) return this.levantaVoo();
+    const p = dr.alvo, t = dr.tipo, h = J.mapa[p]; dr.pos = [p]; dr.alvo = null; dr.forte = null; this.diz(tx`O Apocalypse Dragon pousou: ${p === dr.covil ? tx('covil') : this.nomeEspaco(p)}`, true);
+    if (J.herois.some(x => !x.fora && x.pos === p)) { yield* this.furiaAtaca(p); if (!dr.derrotado) { this.trava(tx('o Dragon jogou')); this.levantaVoo(); } return; }
+    if (t === 'covil') dr.forte = p; else if (h.local === 'city' && h.guarda?.length) {
+      const f = x => this.def(x.key).fame, m = Math.min(...h.guarda.map(f)), l = h.guarda.filter(x => f(x) === m), x = l[this.sorteia(l.length)]; h.guarda.splice(h.guarda.indexOf(x), 1); this.devolve(x); this.diz(tx`A city perdeu um defensor: ${this.nm(x.key)}`, true); if (!h.guarda.length) dr.forte = p;
+    } else { const quem = this.nomeEspaco(p), city = h.local === 'city'; if (SOLTOS.includes(t) ? this.errante(p) : h.local) { this.destroi(p); if (city) { h.escudo = h.amiga = false; h.fichas = undefined; h.terreno = 'plains'; } this.diz(tx`O Apocalypse Dragon destruiu ${quem}`, true); } }
+    this.sobeCabeca(CRESCE[Object.keys(ALVOS).find(c => ALVOS[c].includes(t))] ?? this.menorCabeca());
+  },
+  menorCabeca() { const c = this.J.ap.cabecas, v = n => c[n].derrotado ? 0 : c[n].level; return MENOR.reduce((a, b) => (v(b) < v(a) ? b : a)); },
+  sobeCabeca(n) { const c = this.J.ap.cabecas[n], volta = c.derrotado; c.level = volta ? 1 : Math.min(12, c.level + 1); c.derrotado = false; this.diz(volta ? tx`${this.nm(c.key)} voltou: level ${c.level}` : tx`${this.nm(c.key)}: level ${c.level}`, true); },
+  /** Turno pousado: o dado marca o próximo alvo e o Dragon sai do mapa. */
+  levantaVoo() {
+    const J = this.J, a = J.ap, dr = a.dragao, de = dr.pos[0], cor = this.rolaDado(false), lista = cor === 'black' ? TODOS : ALVOS[cor], ab = xy(Object.keys(J.tiles).find(x => J.tiles[x] === J.mapa[de].tile)), perto = [ab, ...tilesVizinhos(...ab)].map(x => J.tiles[k(...x)]).filter(Boolean);
+    const cheia = n => a.cabecas[n].level >= 12 && !a.cabecas[n].derrotado, demais = cor === 'black' ? QUATRO.some(cheia) : cheia(CRESCE[cor] ?? this.menorCabeca()), acabou = cor !== 'red' && Object.values(J.mapa).filter(h => h.destruido).length >= 16;
+    let l = demais || acabou ? [] : Object.keys(J.mapa).filter(p => p !== de && perto.includes(J.mapa[p].tile)).map(p => ({ p, t: this.alvoFuria(p), d: distancia(de, p) })).filter(x => lista.includes(x.t));
+    for (const f of [x => x.d, x => lista.indexOf(x.t)]) { const m = Math.min(...l.map(f)); l = l.filter(x => f(x) === m); } const x = l.length ? l[this.sorteia(l.length)] : { p: dr.covil, t: 'covil' };
+    dr.pos = []; dr.forte = null; dr.alvo = x.p; dr.tipo = x.t; dr.dado = cor; this.diz(tx`O Apocalypse Dragon levantou voo. Dado ${COR_M[cor]}: vai pousar em ${x.t === 'covil' ? tx('covil') : this.nomeEspaco(x.p)}`, true);
+  },
+  /** O Dragon pousou onde há heróis. Numa city com vários, as cabeças são sorteadas, uma de cada vez, a partir do último na ordem do Round. */
+  *furiaAtaca(p) {
+    const J = this.J, l = J.ordem.map(i => J.herois[i]).filter(h => !h.fora && h.pos === p), partes = new Map(l.map(h => [h, []])), tras = [...l].reverse(); this.embaralha(this.vivas()).forEach((c, i) => partes.get(tras[i % l.length]).push(c));
+    for (const H of l) {
+      if (this.vivas().every(c => c.tirados >= c.level)) break; const antes = [this.H, this.T], alvos = partes.get(H); this.H = H; this.T = this.novoTurno(); this.diz(tx`O Apocalypse Dragon ataca ${H.nome}`, true);
+      const v = (yield* this.escolhe(tx`O Apocalypse Dragon pousou no seu espaço e ataca você com: ${[...alvos.map(c => `${this.nm(c.key)} (${c.level})`), `${this.nm('cabeca:control')} (${this.levelControle()})`].join(', ')}. Como lutar?`, [...(!H.ordemVirada && H.mao.some(x => x.key !== 'wound') ? [{ tipo: 'acao', texto: tx('Lutar, jogando o seu próximo turno agora'), v: 2 }] : []), { tipo: 'acao', texto: tx('Lutar sem gastar o turno (sem dado da Source nem Skill de turno)'), v: 1, confirma: 1 }])).v;
+      if (v === 2) { H.ordemVirada = true; this.abreTurno(); this.T.conjunto = true; yield* this.inicioTurno(); while (!(yield* this.janela(tx('O Dragon ataca: prepare-se para a luta'), [{ tipo: 'fase', texto: tx('Começar a luta'), fim: true }]))); } else { this.T.dados = 0; this.T.soDefesa = true; }
+      this.T.podeMover = false; yield* this.combate({ inimigos: this.cabecasEm(p, alvos) }); if (v === 2) yield* this.encerra(true); else { H.descarte.push(...H.jogo.splice(0)); for (const x in H.manas) H.manas[x] = 0; } [this.H, this.T] = antes;
+    }
+    this.desceCabecas();
   },
   tiraCavaleiro(c) { c.saiu = true; c.pos = null; if (c.cavalo) { this.devolve(c.cavalo); c.cavalo = null; } },
   *turnoDragao() {
@@ -192,7 +252,7 @@ export const METODOS_APOC = {
     const J = this.J, d = J.ap.dragao; for (const c of this.vivas()) if (c.tirados) { c.level -= c.tirados; c.tirados = 0; if (c.level <= 0) { c.derrotado = true; this.diz(tx`${this.nm(c.key)}: derrotada de vez`, true); } else this.diz(tx`${this.nm(c.key)}: agora no level ${c.level}`, true); }
     if (!this.vivas().length && !d.derrotado) { d.derrotado = true; for (const p of d.pos) J.mapa[p].dragao = false; this.diz(tx('O Apocalypse Dragon foi derrotado'), true); }
   },
-  primeiroAtaque() { const a = this.J.ap; if (!a.dragao || a.dragao.atacado) return; a.dragao.atacado = true; const l = this.soltos(); for (const c of l) this.tiraCavaleiro(c); if (l.length) this.diz(tx('Os cavaleiros que restavam foram embora'), true); },
+  primeiroAtaque() { const a = this.J.ap; if (!a.dragao || a.dragao.atacado || a.cen === FU) return; a.dragao.atacado = true; const l = this.soltos(); for (const c of l) this.tiraCavaleiro(c); if (l.length) this.diz(tx('Os cavaleiros que restavam foram embora'), true); },
   /** Entrou num espaço do Dragon ou na glade do ritual. */
   *lutaApoc({ p, prov }) {
     const dr = this.dragaoEm(p), ja = [...prov]; if (dr) this.primeiroAtaque(); const l = dr ? this.cabecasEm(p) : this.cavaleirosEm(p).flatMap(c => this.montaCavaleiro(c, true)); for (const x of prov) l.push(...this.montaErrantes(x)); yield* this.juntaPerseguidores(l, ja, true); yield* this.chama(l, ja);
@@ -263,7 +323,7 @@ export const METODOS_APOC = {
     const J = this.J, a = J.ap, titulo = (nome, v, ganha, empata) => { const m = Math.max(...v), g = placar.filter((_, i) => v[i] === m); if (m > 0) for (const x of g) x.pontos.push([tx`Título: ${nome}${g.length > 1 ? tx(' (empate)') : ''}`, g.length > 1 ? empata : ganha]); }, dá = (t, v) => placar.forEach((x, i) => x.pontos.push([t, v[i]]));
     if (a.cen === AP) { const r = placar.map(x => 3 * J.herois[x.heroi].restos), s = placar.map(x => soma(this.andaresFeitos().flatMap(({ h, n }) => n.filter(y => y[1] === x.heroi).map(y => +y[0] * (h.local === 'pyramid' ? 2 : 1))))); dá(tx('Locais restaurados'), r); titulo(tx('Greatest Restorer'), r, 5, 2); dá(tx('Andares conquistados'), s); titulo(tx('Greatest Ascender'), s, 5, 2); }
     if (a.cen === CV) { const v = placar.map(x => 6 * a.cavaleiros.filter(c => c.por === x.heroi).length); dá(tx('Cavaleiros derrotados'), v); titulo(tx('Greatest Horseman Slayer'), v, 6, 3); }
-    if (a.dragao) for (const c of Object.values(a.cabecas)) { const cv = a.cavaleiros.find(x => x.n === c.n), l = placar.map(x => { const m = Object.entries(c.marcas).filter(y => y[1] === x.heroi).map(y => +y[0]); return { n: m.length + (cv?.por === x.heroi ? cv.level : 0), topo: Math.max(0, ...m) }; }); dá(this.nm(c.key), l.map(x => x.n)); titulo(tx`Matador: ${this.nm(c.key)}`, l.map(x => x.n * 100 + x.topo), 5, 5); }
+    if (a.dragao) for (const c of Object.values(a.cabecas)) { const cv = a.cavaleiros.find(x => x.n === c.n), l = placar.map(x => { const m = Object.entries(c.marcas).filter(y => y[1] === x.heroi).map(y => +y[0]); return { n: m.length + (cv?.por === x.heroi ? cv.level : 0), topo: Math.max(0, ...m) }; }); dá(this.nm(c.key), l.map(x => x.n)); titulo(tx`Matador: ${this.nm(c.key)}`, l.map(x => x.n * 100 + x.topo), 5, a.cen === FU ? 3 : 5); }
     if (a.cen === CO) for (const [cor, lado] of [['blue', 'apocalypse'], ['red', 'council']]) { if (!Object.values(J.mapa).some(h => h.local === 'city' && h.cores[0] === cor && h.escudo)) continue; const g = placar.filter(x => J.herois[x.heroi].lado === lado); for (const x of placar) { const v = g.includes(x) ? Math.floor(24 / g.length) : J.herois[x.heroi].lado === 'livre' ? 12 : 0; if (v) x.pontos.push([cor === 'blue' ? tx('A city azul caiu') : tx('A city vermelha caiu'), v]); } }
   },
   pontosApoc() {

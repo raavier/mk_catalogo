@@ -15,7 +15,9 @@ function seletorConj(conta,aoMudar){const n={};let tot=0;for(const c of conta){f
 function aviso(t,er){clearTimeout(tAviso);$('#aviso').textContent=t;$('#aviso').className=er?'er':'';$('#aviso').hidden=false;tAviso=setTimeout(()=>$('#aviso').hidden=true,er?7000:2500)}
 async function carregar(){
  const[p,v,l]=await Promise.all([lerJson('pecas.json'),lerJson('vocab.json'),lerJson('logica.json'),carregarEdicoes()]);
- B={pecas:p.map(i=>({...i,id:String(i.id)})),vocab:v.vocab};D.csv=v.csv;LG=l;montar()}
+ B={pecas:p.map(i=>({...i,id:String(i.id)})),vocab:v.vocab};D.csv=v.csv;LG=l;
+ // Este cenário é um bônus gratuito da WizKids: o mod não dizia, e a lógica ficou gravada como de fã.
+ const f=l.cartas.find(c=>c.key==='cenario:fury_of_the_dragon');if(f){f.conjunto='Apocalypse Dragon';f.estrutura.rules=[{rule:'Cenário oficial, distribuído de graça pela WizKids para a expansão The Apocalypse Dragon.',source:'The Fury of the Apocalypse Dragon, folha do cenário'}]}montar()}
 const CAMPOS=['nome','nome_pt','tipo','conjunto','lado','status','notas','tags'];
 function montar(){
  const itens=B.pecas.map(i=>({...i,tags:i.tags.map(t=>[...t])}));

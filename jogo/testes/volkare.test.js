@@ -1,6 +1,6 @@
 // General Volkare: montagem, turno, luta e fim dos dois cenários. As cenas são montadas à mão em cima de uma partida de verdade.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { PACOTES } from '../motor/expansoes.js?v=28'; import { centro, distancia, vizinhos } from '../motor/mapa.js?v=28'; import { dados } from './dados.js'; import { robo } from './joga.js';
+import { Partida } from '../motor/partida.js'; import { PACOTES } from '../motor/expansoes.js?v=29'; import { centro, distancia, vizinhos } from '../motor/mapa.js?v=29'; import { dados } from './dados.js'; import { robo } from './joga.js';
 const N = +(process.env.PARTIDAS ?? 3), RETURN = 'volkares_return', QUEST = 'volkares_quest', NOMES = ['goldyx', 'tovak', 'arythea', 'norowas'];
 const nova = (cenario, n = 1, o = {}) => { const p = new Partida(dados, { cenario, herois: NOMES.slice(0, n), semente: 5, v: 10, combate: 0, corrida: 0, ...o }); while (!/^Seu turno/.test(p.pedido.texto)) p.responder(0); return p; };
 const cena = (p, g) => { p.gen = g.call(p); p.pedido = undefined; p.avanca(); return p; };
