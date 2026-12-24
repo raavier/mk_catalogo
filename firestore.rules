@@ -3,7 +3,7 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
     function dentro() { return request.auth != null; }
-    function admin() { return dentro() && request.auth.uid in ['ADMIN_UID']; }
+    function admin() { return dentro() && request.auth.uid in ['XkC7Vhq5EZhRSkB5ApEe3JnlhF73']; }
     function pessoa() { return get(/databases/$(db)/documents/pessoas/$(request.auth.uid)).data; }
     function comConta() { return dentro() && pessoa().estado == 'aprovado'; }
     function eu() { return pessoa().apelido; }
