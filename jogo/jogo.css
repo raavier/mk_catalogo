@@ -23,6 +23,7 @@
 #dlg.largo{max-width:min(860px,96vw);width:96vw}.quadro{position:relative}.quadro img{display:block;width:100%}.quadro i{position:absolute;width:5.2%;aspect-ratio:1;border-radius:50%;border:3px solid #fff;outline:2px solid #000;background:#2f7df6cc;transform:translate(-50%,-50%)}
 #topo button.lk{min-height:34px;padding:2px 9px}.ini{cursor:pointer}#dlg button{width:100%;margin-top:8px;text-align:left}#dlg small{display:block;color:var(--s)}
 table.pts{width:100%;border-collapse:collapse}.pts td{padding:6px 4px;border-bottom:1px solid var(--p2)}.pts td:last-child{text-align:right}
+.est td:nth-child(n+2),.est th:nth-child(n+2){text-align:right;font-variant-numeric:tabular-nums}.est th{padding:6px 4px;font-size:13px;color:var(--s);border:0}.quem{flex-wrap:wrap;margin-bottom:12px}
 @media(min-width:900px){#vJogo{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-auto-rows:min-content}#topo,#mao,#mesa,#diario{grid-column:1/-1}#mapa{height:62vh}#mapaBox{grid-row:2/4}#luta{grid-column:2}#painel{grid-column:2}}
 #dlg .fecha{box-shadow:0 18px 0 var(--p)}
 #novas{margin:8px 10px 0;padding:8px 12px;background:var(--p);border-left:4px solid var(--a);border-radius:6px;font-size:13px;max-height:24vh;overflow:auto}#novas ul{margin:4px 0;padding-left:18px}#sit{margin:0 0 6px;font-size:12px;color:var(--s)}#ops h3{width:100%;margin:10px 0 0}#ops p{width:100%;margin:0}
@@ -54,3 +55,9 @@ table.pts{width:100%;border-collapse:collapse}.pts td{padding:6px 4px;border-bot
 .lance .gema{width:44px;height:44px;border-radius:50%;border:2px solid #0009;box-shadow:0 0 18px #fff6,inset -6px -8px 12px #0005}.lance .gema.dado{border-radius:9px}.lance .gema.cristal{border-radius:12px 12px 50% 50%}.lance .pecas>.gema+.gema{margin-left:8px}.lance .rola{animation:rola .75s ease-out}.lance .grande{font-size:58px;line-height:1;color:var(--a);text-shadow:0 4px 14px #000}
 @keyframes rola{from{rotate:-540deg;translate:0 -70px}60%{translate:0 0}80%{translate:0 -12px}}@media(prefers-reduced-motion:reduce){.lance .rola{animation:none}}
 #ops .cart .tileg{width:100%;aspect-ratio:1;display:block;margin-bottom:3px}#ops .quest{border-color:var(--a)}#mapa .mq{font:700 8px system-ui;fill:#fff;text-anchor:middle}.quests figure{width:112px}.quests .pode button{outline:2px solid var(--a)}#dlg h3.agora::before{content:'▸ '}
+
+/* Marca do conteúdo feito por fãs. */
+.fas{display:inline-block;margin:2px 0 2px 6px;padding:1px 8px;border:1px solid #b58ad6;border-radius:10px;background:#3a2850;color:#ecdcff;font-size:11px;font-weight:600;line-height:1.5;vertical-align:middle}.herois .fas{display:block;margin:4px 0 0;padding:1px 4px}
+p>.fas:first-child,small+.fas{margin-left:0}
+#topo #faixaFim{width:100%;min-height:36px;padding:5px 10px;font-size:14px;font-weight:600;text-align:left}#topo #faixaFim.ultimo{background:var(--a);color:var(--at);border-color:var(--a);font-size:16px}#topo #faixaFim.perto{border-color:var(--a);color:var(--a);background:none}
+.juntos.duelo{width:150px;align-self:flex-start}.juntos.duelo>div{margin-top:4px}

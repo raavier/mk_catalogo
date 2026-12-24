@@ -1,8 +1,8 @@
 // General Volkare: exército, turno dele, ataque, assalto e defesa. Vale nos cenários Volkare's Return e Volkare's Quest.
-import { tx } from '../idioma.js?v=23'; import { centro, DIR, distancia, k, vizinhos, xy } from './mapa.js?v=23';
+import { tx } from '../idioma.js?v=31'; import { centro, DIR, distancia, k, vizinhos, xy } from './mapa.js?v=31';
 const BASICAS = ['red', 'blue', 'white', 'green'], RODA = ['E', 'NE', 'NW', 'W', 'SW', 'SE'], ELITE = ['white', 'red'], CORES = { cinza: 'gray', branco: 'white', vermelho: 'red', verde: 'green' };
 // A carta de cada cenário fica encaixada girada 60° em relação ao mapa (ver os desenhos das págs. 12 e 15): as setas dela, já no mapa, são estas.
-export const SETAS = { volkares_return: { green: 'SE', blue: 'E', white: 'NE' }, volkares_quest: { green: 'W', blue: 'SW', white: 'SW' } };
+export const SETAS = { volkares_return: { green: 'SE', blue: 'E', white: 'NE' }, volkares_quest: { green: 'W', blue: 'SW', white: 'SW' } }; SETAS.war_of_four = SETAS.volkares_quest;
 // Volkare's Quest: tiles virados para baixo, por número de jogadores (pág. 15). Os três ao lado do portal já começam revelados.
 const VERDES = [[1, 1], [2, 1], [2, 0], [3, -1], [2, -1]], MARRONS = [[4, 1], [3, 1], [4, 0], [5, -1], [4, -1]], QUEST = { 1: [VERDES, [...MARRONS, [3, 0]]], 2: [[...VERDES, [3, 0]], MARRONS], 3: [[...VERDES, [3, 0], [3, -2], [2, -2]], [...MARRONS, [5, -2], [4, -2]]], 4: [[...VERDES, [3, 0], [3, -2], [2, -2], [4, -2]], [...MARRONS, [5, -2]]] };
 const ATAQUE = { red: [3, 'fire'], blue: [3, 'ice'], green: [4, 'physical', 'poison'], white: [3, 'physical', 'swift'], black: [3, 'physical', 'paralyze'], gold: [3, 'cold_fire'] };
@@ -85,7 +85,7 @@ export const METODOS_VOLKARE = {
   rolaVolkare() { const V = this.J.volk ?? this.J.campo; V.dado = this.rolaDado(); this.trava(tx('Volkare rolou o ataque dele')); },
   /** Escolha de quem é atacado: fugir (null), só se defender (1) ou jogar o turno agora (2). */
   *respondeAtaque(texto, fuga) {
-    const H = this.H; return (yield* this.escolhe(texto, [...(!H.ordemVirada && H.mao.some(x => x.key !== 'wound') ? [{ tipo: 'acao', texto: tx('Lutar, jogando o seu próximo turno agora'), v: 2 }] : []), { tipo: 'acao', texto: tx('Lutar só com a defesa (sem dado da Source nem Skill de turno)'), v: 1 }, { texto: fuga, v: 0 }])).v;
+    const H = this.H; if (this.J.qt && H.mao.length && H.mao.every(x => x.key === 'wound')) return (yield* this.escolhe(texto, [{ texto: fuga, v: 0 }])).v; return (yield* this.escolhe(texto, [...(!H.ordemVirada && H.mao.some(x => x.key !== 'wound') ? [{ tipo: 'acao', texto: tx('Lutar, jogando o seu próximo turno agora'), v: 2 }] : []), { tipo: 'acao', texto: tx('Lutar só com a defesa (sem dado da Source nem Skill de turno)'), v: 1 }, { texto: fuga, v: 0 }])).v;
   },
   *volkareAtaca(hs) {
     const J = this.J, V = J.volk, n = 2 + Math.floor((J.round - 1) / 2), lutam = [];
@@ -93,8 +93,9 @@ export const METODOS_VOLKARE = {
     if (lutam.length) yield* this.defendeDele(lutam);
   },
   /** Defesa de um ou mais heróis contra o exército inteiro. */
-  *defendeDele(lutam) {
-    const V = this.J.volk, partes = yield* this.reparte(lutam.map(([h]) => h), tx('Defesa conjunta')); this.rolaVolkare(); lutam.forEach(([h, v], i) => { if (v === 2 && partes[i].length) h.ordemVirada = true; });
+  *defendeDele(lutam, so) {
+    if (this.J.qt && !so) { yield* this.faseExercito(lutam[0][0]); if (this.J.volk.derrotado) return; }
+    const V = this.J.volk, partes = so ?? (yield* this.reparte(lutam.map(([h]) => h), tx('Defesa conjunta'))); this.rolaVolkare(); lutam.forEach(([h, v], i) => { if (v === 2 && partes[i].length) h.ordemVirada = true; });
     for (const [i, [h, v]] of lutam.entries()) {
       if (!partes[i].length) continue; this.H = h; if (v === 2) { this.abreTurno(); this.T.conjunto = true; yield* this.inicioTurno(); while (!(yield* this.janela(tx('Volkare ataca: prepare-se para a luta'), [{ tipo: 'fase', texto: tx('Começar a luta'), fim: true }]))); } else { this.T = this.novoTurno(); this.T.dados = 0; this.T.soDefesa = true; }
       yield* this.combate({ inimigos: this.tropas(partes[i]) }); if (v === 2) yield* this.encerra(true); else { h.descarte.push(...h.jogo.splice(0)); for (const x in h.manas) h.manas[x] = 0; }
@@ -115,22 +116,24 @@ export const METODOS_VOLKARE = {
     const antes = V.exercito.length; yield* this.defendeDele(lutam); if (V.derrotado) return; if (antes - V.exercito.length < J.herois.length) { V.pos = p; J.perdeu = tx('a defesa falhou e Volkare tomou a city'); this.diz(J.perdeu, true); return; }
     const [q, r] = xy(V.pos), [a, b] = xy(p); V.pos = k(2 * q - a, 2 * r - b); this.diz(tx('A defesa segurou: Volkare recuou 1 espaço'), true);
   },
-  noForte(p) { const h = this.J.mapa[p]; return ['keep', 'mage_tower', 'city'].includes(h?.local); },
+  noForte(p) { const h = this.J.mapa[p]; return ['keep', 'mage_tower', 'city'].includes(h?.local) || !!(this.J.qt && h?.guardado); },
   /** Ataque de um herói: entrou no espaço dele. */
   *assaltaVolkare({ p, de, prov, muro }) {
-    const l = this.J.volk.exercito, T = this.T; this.rolaVolkare(); const g = this.tropas(l, { fortificado: this.noForte(p), muro }); const ja = [...prov]; for (const x of prov) g.push(this.montaErrante(x)); yield* this.juntaPerseguidores(g, ja, true); yield* this.chama(g, ja);
+    if (this.J.qt) { yield* this.faseExercito(this.H); if (this.J.volk.derrotado) return; }
+    const l = this.J.volk.exercito, T = this.T; this.rolaVolkare(); const g = this.tropas(l, { fortificado: this.noForte(p), muro }); const ja = [...prov]; for (const x of prov) g.push(...this.montaErrantes(x)); yield* this.juntaPerseguidores(g, ja, true); yield* this.chama(g, ja);
     yield* this.combate({ inimigos: g, assalto: true }); this.confereVolkare(); if (!this.J.volk.derrotado) { this.H.pos = de; T.caminho.pop(); this.diz(tx('O assalto falhou: voltou ao espaço anterior')); }
   },
   *conjuntoVolkare(p) {
     const J = this.J, V = J.volk, h = J.mapa[p], total = () => h?.campo ? h.inimigos : V.exercito, eu = this.H, meuT = this.T, gente = [eu]; for (const o of this.convidaveis(p)) if ((yield* this.escolhe(tx`Convidar ${o.nome} para o assalto a Volkare (${total().length} tropas)?`, [{ texto: tx('Sim'), v: 1 }, { texto: tx('Não'), v: 0 }])).v) gente.push(o); if (gente.length < 2) return false;
     for (const o of gente.slice(1)) if (!(yield* this.noLugarDe(o, function* () { return (yield* this.escolhe(tx`${eu.nome} propõe um assalto conjunto a Volkare (${total().length} tropas). Se aceitar, você luta agora e perde o seu próximo turno.`, [{ texto: tx('Aceitar'), v: 1 }, { texto: tx('Recusar'), v: 0 }])).v; }))) { this.diz(tx`${o.nome} recusou o assalto conjunto`, true); return false; }
+    if (J.qt && !h?.campo) { yield* this.faseExercito(eu); this.H = eu; if (V.derrotado) { yield* this.encerra(true); return true; } }
     const partes = yield* this.reparte(gente, tx('Assalto conjunto a Volkare'), total()); this.H = eu; this.rolaVolkare(); const l = []; for (const [i, H] of gente.entries()) {
       if (!partes[i].length) continue; if (H !== eu) H.ordemVirada = true; this.H = H; if (H === eu) this.T = meuT; else { this.abreTurno(); this.T.conjunto = true; yield* this.inicioTurno(); } const T = this.T, g = { H, T, de: H.pos }; T.conjunto = true; l.push(g);
       let vai = false; for (;;) { const c = this.custo(p), o = yield* this.janela(tx`Assalto conjunto: chegar a Volkare custa ${c}. Move: ${T.move}`, [...(T.move >= c ? [{ tipo: 'acao', texto: tx('Atacar Volkare'), v: 1 }] : []), { tipo: 'fim', texto: tx('Desistir do assalto'), v: 0 }]); if (o) { vai = !!o.v; break; } }
-      T.agiu = true; if (!vai) { T.podeMover = false; continue; } const prov = this.provoca(g.de, p), muro = this.muro(g.de, p); T.move -= this.custo(p); g.entrou = true; H.pos = p; T.caminho.push(g.de); const x = this.tropas(partes[i], { fortificado: !h?.campo && this.noForte(p), muro }); for (const y of prov) x.push(this.montaErrante(y)); yield* this.chama(x, [...prov]); yield* this.combate({ inimigos: x, p: h?.campo ? p : null, assalto: true }); if (h?.campo) this.escudosCampo(h, x);
+      T.agiu = true; if (!vai) { T.podeMover = false; continue; } const prov = this.provoca(g.de, p), muro = this.muro(g.de, p); T.move -= this.custo(p); g.entrou = true; H.pos = p; T.caminho.push(g.de); const x = this.tropas(partes[i], { fortificado: !h?.campo && this.noForte(p), muro }); for (const y of prov) x.push(...this.montaErrantes(y)); yield* this.chama(x, [...prov]); yield* this.combate({ inimigos: x, p: h?.campo ? p : null, assalto: true }); if (h?.campo) this.escudosCampo(h, x);
     }
     this.confereVolkare(); const ganhou = h?.campo ? !h.inimigos.length : V.derrotado; if (ganhou && h?.campo) { this.H = eu; this.conquista(p); J.citiesConquistadas++; } if (!ganhou) this.diz(tx('O assalto conjunto falhou: todos voltam'), true); for (const g of l) if (g.entrou && !(ganhou && g.H === eu)) { g.H.pos = g.de; g.T.caminho.pop(); }
-    for (const g of l) { this.H = g.H; this.T = g.T; yield* this.encerra(true); } this.H = eu; this.T = meuT; if (!l.some(g => g.H === eu)) yield* this.encerra(true); return true;
+    for (const g of l) { this.H = g.H; this.T = g.T; yield* this.encerra(true); } this.H = eu; this.T = meuT; if (!l.some(g => g.H === eu)) yield* this.encerra(true); if (J.qt && !V.derrotado) { yield* this.vitoriosos(gente, partes); this.H = eu; this.T = meuT; } return true;
   },
   /** Muitos inimigos de uma vez: em vez de listar todos os grupos possíveis, a pessoa monta o grupo. */
   *juntaAlvos(v, fase, partes) {

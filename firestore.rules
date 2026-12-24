@@ -36,6 +36,21 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // Uma ficha por partida (jogo/placar.js). Quem tem acesso vê todas; só quem jogou grava a dela.
+    match /estatisticas/{partida} {
+      function jogou(d) { return get(/databases/$(db)/documents/pessoas/$(request.auth.uid)).data.apelido in d.jogadores; }
+      allow read: if admin() || aprovado();
+      allow create, update: if (admin() || aprovado())
+        && partida.matches('^[a-z0-9]{4,20}$')
+        && request.resource.data.keys().hasOnly(['cenario', 'modo', 'estado', 'jogadores', 'herois', 'extras', 'criada', 'ts', 'round', 'escolhas', 'vencedores', 'pontos', 'fama', 'nivel'])
+        && request.resource.data.estado in ['jogando', 'fim', 'encerrada']
+        && request.resource.data.jogadores is list && request.resource.data.jogadores.size() <= 5
+        && request.resource.data.vencedores is list && request.resource.data.jogadores.hasAll(request.resource.data.vencedores)
+        && jogou(request.resource.data)
+        && (resource == null || resource.data.jogadores == request.resource.data.jogadores);
+      allow delete: if admin();
+    }
+
     // A chave que abre o repositório dos dados.
     match /segredos/github {
       allow get: if admin() || aprovado();

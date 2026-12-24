@@ -15,7 +15,9 @@ function seletorConj(conta,aoMudar){const n={};let tot=0;for(const c of conta){f
 function aviso(t,er){clearTimeout(tAviso);$('#aviso').textContent=t;$('#aviso').className=er?'er':'';$('#aviso').hidden=false;tAviso=setTimeout(()=>$('#aviso').hidden=true,er?7000:2500)}
 async function carregar(){
  const[p,v,l]=await Promise.all([lerJson('pecas.json'),lerJson('vocab.json'),lerJson('logica.json'),carregarEdicoes()]);
- B={pecas:p.map(i=>({...i,id:String(i.id)})),vocab:v.vocab};D.csv=v.csv;LG=l;montar()}
+ B={pecas:p.map(i=>({...i,id:String(i.id)})),vocab:v.vocab};D.csv=v.csv;LG=l;
+ // Este cenário é um bônus gratuito da WizKids: o mod não dizia, e a lógica ficou gravada como de fã.
+ const f=l.cartas.find(c=>c.key==='cenario:fury_of_the_dragon');if(f){f.conjunto='Apocalypse Dragon';f.estrutura.rules=[{rule:'Cenário oficial, distribuído de graça pela WizKids para a expansão The Apocalypse Dragon.',source:'The Fury of the Apocalypse Dragon, folha do cenário'}]}const w=l.cartas.find(c=>c.key==='cenario:war_of_four');if(w){w.estrutura.rules=[{rule:'Cenário criado por fãs, de Jesse Stern. No jogo dá para jogar sozinho ou no cooperativo.',source:'The War of Four, manual do autor'}];w.estrutura.sections=(w.estrutura.sections??[]).filter(s=>s.when==='end')}montar()}
 const CAMPOS=['nome','nome_pt','tipo','conjunto','lado','status','notas','tags'];
 function montar(){
  const itens=B.pecas.map(i=>({...i,tags:i.tags.map(t=>[...t])}));
@@ -165,6 +167,8 @@ function concluir(s){const i=atual;if(s==='feito'&&!i.tipo)return aviso('Escolha
  if(fila.indexOf(i.id)>=fila.length-1)aviso('Fim desta lista');ir(1)}
 
 /* ---------- diálogos ---------- */
+// Tocar fora de uma janela fecha, menos quando ela tem algo para preencher.
+{const d=$('#dlg');let fora=false;const borda=e=>{const r=d.getBoundingClientRect();return e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)};d.addEventListener('pointerdown',e=>{fora=borda(e)});d.addEventListener('click',e=>{if(fora&&borda(e)&&!d.querySelector('form,input,textarea,select'))d.close();fora=false})}
 function pedir(t,campos,ok,extra){const d=$('#dlg'),r={};const f=el('form',{method:'dialog',onsubmit(e){e.preventDefault();for(const[k]of campos)r[k]=f.elements[k].value.trim();const falta=campos.find(c=>!r[c[0]]&&!c[2]?.opcional);if(falta)return f.elements[falta[0]].focus();d.close();ok(r)}},el('h2',{},t),
   campos.map(([k,l,o={}])=>[el('label',{class:'c',for:'d_'+k},l),el('input',{id:'d_'+k,name:k,type:o.type||'text',value:o.valor||'',autocomplete:'off',...(o.lista?{list:'l_'+k}:{})}),o.lista?el('datalist',{id:'l_'+k},o.lista.map(x=>el('option',{value:x}))):null]),extra,
   el('div',{class:'lin'},el('button',{type:'button',class:'cresce',onclick:()=>d.close()},'Cancelar'),el('button',{class:'pri cresce'},'Confirmar')));

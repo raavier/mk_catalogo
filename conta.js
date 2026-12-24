@@ -24,12 +24,16 @@ const Conta=(()=>{
    id=d.id_token;vence=Date.now()+(+d.expires_in-120)*1000;sess.renova=d.refresh_token;localStorage.setItem(GUARDA,JSON.stringify(sess));return id}
   catch(e){if(FIM.includes(e.motivo)){esquece();throw falha(tx('Entre de novo com o seu e-mail e a sua senha.'),'fora')}throw e}}
 
- // Firestore: só textos, então a conversão é direta.
+ // Firestore: textos, números inteiros e listas deles.
  const raiz=`projects/${CONTA.projeto}/databases/(default)/documents`,nomeDoc=c=>`${raiz}/${c}`;
- const campos=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,{stringValue:v}])),solta=d=>Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,v.stringValue]));
+ const valor=v=>Array.isArray(v)?{arrayValue:{values:v.map(valor)}}:typeof v==='number'?{integerValue:String(Math.round(v))}:{stringValue:v},volta=v=>v.arrayValue?(v.arrayValue.values||[]).map(volta):'integerValue'in v?+v.integerValue:v.stringValue;
+ const campos=o=>Object.fromEntries(Object.entries(o).map(([k,v])=>[k,valor(v)])),solta=d=>Object.fromEntries(Object.entries(d.fields||{}).map(([k,v])=>[k,volta(v)]));
  const fs=async(rota,metodo='GET',corpo)=>pede('https://firestore.googleapis.com/v1/'+raiz+rota,{method:metodo,headers:{Authorization:'Bearer '+await token(),...(corpo?{'Content-Type':'application/json'}:{})},body:corpo&&JSON.stringify(corpo)});
  const doc=c=>fs('/'+c).then(solta,e=>{if(e.cod===404)return null;throw e});
  const commit=writes=>fs(':commit','POST',{writes});
+ async function colecao(c){const l=[];let p='';do{const d=await fs(`/${c}?pageSize=300`+(p&&'&pageToken='+encodeURIComponent(p)));for(const x of d.documents||[])l.push({id:x.name.split('/').pop(),quando:x.createTime,...solta(x)});p=d.nextPageToken||''}while(p);return l}
+ // Estatísticas: uma ficha por partida, montada em jogo/placar.js.
+ const estatisticas=()=>colecao('estatisticas'),guardaEstatistica=(partida,o)=>commit([{update:{name:nomeDoc('estatisticas/'+partida),fields:campos(o)}}]);
  const admin=()=>!!sess&&sess.uid===CONTA.admin;
 
  /** Lê o cadastro e, se a pessoa pode jogar, a chave dos dados. Devolve a tela que cabe a ela, ou 'dentro'. */
@@ -80,7 +84,7 @@ const Conta=(()=>{
   let r;try{r=await fetch(`https://api.github.com/repos/${CONTA.repo}/contents/pecas.json`,{method:'HEAD',cache:'no-store',headers:{Authorization:'Bearer '+k}})}catch{throw falha(tx('Sem conexão'))}
   if(!r.ok)throw falha(tx('Esta chave não consegue ler o repositório dos dados.')+' ('+r.status+')');
   await commit([{update:{name:nomeDoc('segredos/github'),fields:campos({repo:CONTA.repo,token:k})}}]);await fim()})}
- async function lista(){const l=[];let p='';do{const d=await fs('/pessoas?pageSize=300'+(p&&'&pageToken='+encodeURIComponent(p)));for(const x of d.documents||[])l.push({uid:x.name.split('/').pop(),quando:x.createTime,...solta(x)});p=d.nextPageToken||''}while(p);
+ async function lista(){const l=(await colecao('pessoas')).map(x=>({uid:x.id,...x}));
   olhou=Date.now();pedidos=l.filter(x=>x.estado==='pendente'&&x.uid!==CONTA.admin).length;return l.sort((a,b)=>a.quando<b.quando?-1:1)}
  const muda=(x,estado)=>commit([{update:{name:nomeDoc('pessoas/'+x.uid),fields:campos({estado})},updateMask:{fieldPaths:['estado']},currentDocument:{exists:true}}]);
  const apaga=x=>commit([{delete:nomeDoc('pessoas/'+x.uid)},{delete:nomeDoc('apelidos/'+x.apelido)}]);
@@ -100,4 +104,4 @@ const Conta=(()=>{
 
  // Bloqueado com o app aberto: descobre ao voltar para ele.
  document.addEventListener('visibilitychange',()=>{if(document.hidden||!S||Date.now()-visto<6e5)return;confere().then(r=>{if(r!=='dentro')location.reload()}).catch(e=>{if(e.cod==='fora')location.reload()})});
- return{abre(f){depois=f;return segue()},pinta:()=>{if(!S&&!$('#vLogin').hidden)pinta()},esquece,renovaChave,painel,convite,admin}})();
+ return{abre(f){depois=f;return segue()},pinta:()=>{if(!S&&!$('#vLogin').hidden)pinta()},esquece,renovaChave,painel,convite,admin,estatisticas,guardaEstatistica}})();

@@ -35,3 +35,12 @@ test('quem administra só mexe no estado, e pode excluir', async () => {
   const p = await conta(), a = nome(); await pede(p, a); assert.equal(await grava(adm, muda(`pessoas/${p.uid}`, { apelido: 'novo' })), 403); assert.equal(await grava(adm, muda(`pessoas/${p.uid}`, { estado: 'rei' })), 403);
   assert.equal(await grava(adm, { delete: `${R}/pessoas/${p.uid}` }, { delete: `${R}/apelidos/${a}` }), 200); const q = await conta(); assert.equal(await pede(q, a), 200);
 });
+const v = x => Array.isArray(x) ? { arrayValue: { values: x.map(v) } } : typeof x === 'number' ? { integerValue: String(x) } : { stringValue: x };
+const fic = (id, o) => ({ update: { name: `${R}/estatisticas/${id}`, fields: Object.fromEntries(Object.entries({ cenario: 'c', modo: 'disputa', estado: 'jogando', herois: ['a', 'b'], extras: [], criada: 1, ts: 2, round: 1, escolhas: 0, vencedores: [], pontos: [], fama: [], nivel: [], ...o }).map(([k, x]) => [k, v(x)])) } });
+test('estatísticas: quem tem acesso lê; só quem jogou grava', async () => {
+  const novoAp = async () => { const p = await conta(); p.nome = nome(); await pede(p, p.nome); await grava(adm, muda(`pessoas/${p.uid}`, { estado: 'aprovado' })); return p; }; const [a, b, c] = [await novoAp(), await novoAp(), await novoAp()], js = [a.nome, b.nome], id = nome(), pend = await conta(); pend.nome = nome(); await pede(pend, pend.nome);
+  assert.equal(await grava(a, fic(id, { jogadores: js })), 200); assert.equal(await grava(b, fic(id, { jogadores: js, estado: 'fim', vencedores: [b.nome], pontos: [3, 4] })), 200);
+  assert.equal(await grava(c, fic(id, { jogadores: js })), 403); assert.equal(await grava(c, fic(id, { jogadores: [c.nome] })), 403, 'não toma a ficha dos outros'); assert.equal(await grava(c, fic(nome(), { jogadores: js })), 403);
+  assert.equal(await grava(a, fic(nome(), { jogadores: js, vencedores: ['x'] })), 403); assert.equal(await grava(a, fic(nome(), { jogadores: js, extra: 'x' })), 403); assert.equal(await grava(a, { delete: `${R}/estatisticas/${id}` }), 403);
+  assert.equal(await grava(pend, fic(nome(), { jogadores: [pend.nome] })), 403); for (const [p, s] of [[c, 200], [pend, 403], [null, 403]]) { assert.equal(await le(p, `estatisticas/${id}`), s); assert.equal(await le(p, 'estatisticas'), s); }
+  const ap = nome(); await pede(adm, ap); assert.equal(await grava(adm, fic(nome(), { jogadores: [ap] })), 200, 'quem administra também joga'); });

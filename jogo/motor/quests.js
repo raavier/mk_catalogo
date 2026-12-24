@@ -1,9 +1,9 @@
 // Quests do Apocalypse Dragon: as 30 cartas, a oferta, os pagamentos fora de combate, e os cenários For the Council e The Fractured Lands.
 // Aqui só há números e o que cada etapa pede; nomes, imagens e textos das cartas vêm do repositório privado.
-import { DIR, k, vizinhos, xy } from './mapa.js?v=23';
-import { BASICAS, COR_M } from './efeitos.js?v=23';
-import { FACCOES } from './expansoes.js?v=23';
-import { nome, tx } from '../idioma.js?v=23';
+import { DIR, k, vizinhos, xy } from './mapa.js?v=31';
+import { BASICAS, COR_M } from './efeitos.js?v=31';
+import { FACCOES } from './expansoes.js?v=31';
+import { nome, tx } from '../idioma.js?v=31';
 
 export const QUESTS_CEN = ['for_the_council', 'fractured_lands'];
 const TODAS = ['red', 'blue', 'white', 'green', 'gold', 'black'], GIRO = ['E', 'NE', 'NW', 'W', 'SW', 'SE'];
@@ -149,8 +149,8 @@ export const METODOS_QUEST = {
   nivel() { return this.nv.level; },
   /** Modificador da Reputation; o X conta como menos que tudo. */
   modRep() { return this.influenciaReputation() ?? -99; },
-  temCarta() { return this.H.mao.some(x => x.key !== 'wound'); },
-  *descartaUma() { const l = this.H.mao.filter(x => x.key !== 'wound'); if (!l.length) return; const x = (yield* this.escolhe(tx`Qual carta ${tx('descartar')}?`, l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; this.H.descarte.push(this.tira('mao', x.id)); },
+  temCarta() { return this.maoQf().some(x => x.key !== 'wound'); },
+  *descartaUma() { const l = this.maoQf().filter(x => x.key !== 'wound'); if (!l.length) return; const x = (yield* this.escolhe(tx`Qual carta ${tx('descartar')}?`, l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })))).v; this.H.descarte.push(this.tira('mao', x.id)); },
   *pagaUmMana() { yield* this.pagar([yield* this.escolheCor(tx('Pagar qual cor?'), TODAS.filter(c => this.podePagar([c])))]); },
   /** Cartas de prêmio chegam no fim do turno, como as dos outros locais. */
   *premioLogo(item) { this.T.premios.push({ item, count: 1 }); },
@@ -276,15 +276,16 @@ export const METODOS_QUEST = {
   /** Ainda dá para tentar juntar isto? Evita oferecer o que não tem como pagar. */
   podeJuntar(tipo, n) {
     const H = this.H, T = this.T, tem = l => { const s = JSON.stringify(l); return tipo === 'heal' ? s.includes('"do":"heal"') : true; };
-    if (tipo === 'influence' && T.influence >= n) return true; const usa = [...H.mao.filter(x => x.key !== 'wound').map(x => this.def(x.key).modes), ...H.units.filter(u => !u.gasta && !u.feridas && this.podeUnit(u)).map(u => this.def(u.key).modes), ...(tipo === 'heal' ? H.skills.filter(s => !s.virada && !s.usada).map(s => this.def(s.key).modes) : [])];
+    if (tipo === 'influence' && T.influence >= n) return true; const usa = [...this.maoQf().filter(x => x.key !== 'wound').map(x => this.def(x.key).modes), ...H.units.filter(u => !u.gasta && !u.feridas && this.podeUnit(u)).map(u => this.def(u.key).modes), ...(tipo === 'heal' ? H.skills.filter(s => !s.virada && !s.usada).map(s => this.def(s.key).modes) : [])];
     return usa.some(tem);
   },
   /** Joga cartas até juntar o que se pede. Devolve false se desistir; o que já foi jogado não volta sozinho. */
   *junta(titulo, pede, units = 'all') {
     const T = this.T, [tipo, n] = Object.entries(pede)[0], luta = ['block', 'attack', 'misto'].includes(tipo), antes = { naFase: T.naFase, ataque: T.ataque, bloqueio: T.bloqueio, influence: T.influence, fimCombate: T.fimCombate }, um = v => typeof v === 'function' ? v({ i: { hab: [], res: [] }, a: { element: 'physical', value: 0 } }) : v;
-    T.juntando = { tipo, n, tem: 0 }; if (luta) { T.ataque = []; T.bloqueio = []; T.naFase = []; T.fimCombate = []; this.C = { inimigos: [], p: null, units, noturno: false, fase: tipo === 'block' ? 'block' : 'attack', feridas: 0, assalto: false, pagos: [], derrotadosFase: [], obra: true }; }
+    T.juntando = { tipo, n, tem: tipo === 'heal' ? T.cura ?? 0 : 0 }; if (luta) { T.ataque = []; T.bloqueio = []; T.naFase = []; T.fimCombate = []; this.C = { inimigos: [], p: null, units, noturno: false, fase: tipo === 'block' ? 'block' : 'attack', feridas: 0, assalto: false, pagos: [], derrotadosFase: [], obra: true }; }
     const tem = () => ({ influence: () => T.influence, heal: () => T.juntando.tem, block: () => soma(T.bloqueio.map(b => um(b.value))), attack: () => soma(this.partes().map(x => x.value)), misto: () => T.influence + soma(this.partes().map(x => x.value)) })[tipo](); let ok = false;
     for (;;) { const v = tem(), o = yield* this.janela(tx`${titulo}: ${v} de ${n}`, [...(v >= n ? [{ tipo: 'acao', texto: tx`Pagar ${this.pedido1(pede)}`, vai: true }] : []), { texto: tx('Desistir'), tipo: 'fim', sai: true }]); if (o) { ok = !o.sai; break; } }
+    if (tipo === 'heal' && this.guardaCura) T.cura = Math.max(0, tem() - (ok ? n : 0));
     const sobra = tipo === 'influence' ? T.influence - (ok ? n : 0) : tipo === 'misto' ? 0 : antes.influence; if (luta) { this.C = null; const fim = T.fimCombate; Object.assign(T, { naFase: antes.naFase, ataque: antes.ataque, bloqueio: antes.bloqueio, fimCombate: antes.fimCombate }); T.juntando = null; for (const x of fim) yield* this.fazer(x.e.effects, x.c); } T.juntando = null; T.influence = Math.max(0, sobra); return ok;
   },
 

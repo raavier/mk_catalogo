@@ -17,6 +17,12 @@ Login pelo Firebase Authentication (e-mail e senha) e cadastro no Firestore, pel
 - Publicar regras e login: `npx firebase-tools deploy --only firestore:rules,auth --project <projeto>`.
 - Testes: `npx firebase-tools emulators:exec --only auth,firestore --project demo-mk "node --test testes_conta/"` (precisa de Java).
 
+## Estatísticas
+
+- `estatisticas/<id da partida>` guarda uma ficha por partida: cenário, modo, jogadores, heróis, estado, vencedores, pontos, Fame e Level. As jogadas continuam só em `partidas/`, no repositório privado.
+- `jogo/placar.js` monta a ficha e soma os números. A ficha é gravada quando a lista de partidas abre, no começo e no fim de cada partida, pelo aparelho de quem jogou; as partidas antigas entram do mesmo jeito.
+- Quem tem acesso vê todas as fichas, e só quem jogou grava a sua. O resultado vem do aparelho, então o app confia em quem foi aprovado.
+
 ## Jogo (`jogo/`)
 
 Partida solo no navegador, com o mesmo login. `jogo/motor/` lê a lógica das cartas do repositório privado e a executa; nenhum texto ou imagem do jogo fica aqui.
@@ -31,6 +37,27 @@ Partida solo no navegador, com o mesmo login. `jogo/motor/` lê a lógica das ca
 - Quando uma pergunta só tem uma opção, o motor escolhe sozinho e anota em `P.autos`; a tela avisa que foi automático.
 - `jogo/som.js`: efeitos e música gerados pelo aparelho (Web Audio), sem arquivo de áudio. A música começa desligada.
 
+## Cenários do jogo base com objetivo próprio (`jogo/motor/base.js`)
+
+Mines Liberation, Druid Nights e Dungeon Lords, para 2 a 4 pessoas. O estado fica em `J.ba`; `RESUMO_BASE` explica cada um na tela. `testes/base.test.js` confere regra por regra.
+
+- O manual não diz quem esconde as entradas secretas dos primeiros tiles em Dungeon Lords: escolhe quem saiu primeiro no sorteio inicial.
+- As variantes (Epic de Druid Nights e limite de Shields por glade) não entraram.
+
+Conquer and Hold e One to Return também estão em `base.js`, sempre com combate entre jogadores (`J.pvp`). Não contam Fame: `terminaBase` decide o vencedor, ou ninguém. Escolhas nossas: em One to Return, se sobrar um só herói quando o portal fecha, ele vence na hora; em Conquer and Hold, 4 jogadores são sempre duas equipes (1º e 3º a entrar contra 2º e 4º). As variantes (equipes e Epic de One to Return, mapa todo revelado) não entraram.
+
+## The Fury of the Apocalypse Dragon (`jogo/motor/apocalipse.js`)
+
+Cenário bônus **oficial** da WizKids (não é de fã, como dizia o mod), solo, cooperativo ou competitivo. `mapaFuria` monta o mapa pronto; `turnoFuria` alterna pouso e voo; `h.guarda` são os defensores das cities amigas. Quando o Dragon pousa numa city com vários heróis, as cabeças são sempre sorteadas uma a uma, como a folha manda quando não há acordo. A variante das cabeças mais equilibradas não entrou.
+
+## Combate entre jogadores (`jogo/motor/duelo.js`)
+
+Regra opcional `duelo` dos cenários competitivos. `lutaPvp` monta dois lados `{ H, T, C, outro }`; `noLado` troca o herói da vez, e a pergunta vai para quem precisa responder. As Units do outro entram em `C.inimigos` com `unidade`, para os efeitos que miram inimigo funcionarem sem mudança. `testes/duelo.test.js` confere regra por regra.
+
+- Defesa completa usa o próximo turno (`ordemVirada`); a parcial tem `T.parcial` e 0 dado; "não reagir mais" (`auto`) responde sozinho até o fim, para a luta não parar a cada golpe.
+- Quem não tem nada para jogar passa sozinho.
+- Escolhas nossas: quem expulsa o dono de um keep fica com o keep; Banner of Fortitude é usado sozinho quando a Unit seria ferida.
+
 ## Expansões (`jogo/motor/expansoes.js`)
 
 Em Nova partida, a pessoa escolhe quais pacotes entram (`config.extras`): `cartas`, `units`, `inimigos` e `tiles` (The Lost Legion), `tezla` (inimigos e fichas de facção) e `dragao` (tiles com oasis, ziggurat e pyramid, inimigos possuídos). Qualquer combinação vale em qualquer cenário. Os sete heróis estão sempre disponíveis.
@@ -39,7 +66,6 @@ Em Nova partida, a pessoa escolhe quais pacotes entram (`config.extras`): `carta
 - First Reconnaissance usa os tiles em ordem de número. Com `tiles` ou `dragao`, eles são embaralhados, senão os novos nunca apareceriam.
 - Muralhas ficam em `J.muros` (`"espaço|espaço"`); caminhos e andares conquistados, em `h.marcas`.
 - `acampamento`: o tile de Volkare entra no sorteio das cities. Conquistado, vale no espaço dele e nos vizinhos (recrutar, perseguir, Hand limit). Não tem efeito nos cenários sem city a conquistar nem nos do próprio Volkare.
-- Ainda não entram: as Quests e os cenários que dependem delas (For the Council e Fractured Lands).
 
 ### General Volkare (`jogo/motor/volkare.js`)
 
@@ -68,7 +94,7 @@ Cinco cenários (`APOC`): Against the Apocalypse, Against the Horsemen, Against 
 - Local destruído: `h.local` fica vazio e `h.destruido` guarda o que havia ali. Restaurar é a ação do turno.
 - `cavalos` (The Horsemens' Horses) é uma regra opcional em `config.extras`, só nos dois cenários com cavaleiros.
 - Cavaleiros e locais destruídos não têm arte: a interface desenha os discos (`discoCav` e `discoDestruido`).
-- Fora do motor: o proxy player, o combate entre jogadores e, por isso, assaltar um local da própria facção. Os lados são escolhidos às claras.
+- Fora do motor: o proxy player e assaltar um local da própria facção. Os lados são escolhidos às claras.
 - `testes/apocalipse.test.js` também tem um robô caçador. Importe com `SO_CACADOR=1` para usar só o robô.
 
 ### Quests (`jogo/motor/quests.js`)
@@ -87,6 +113,8 @@ As 30 cartas oficiais, como regra opcional (`quests` em `config.extras`) em qual
 
 - **Voltar:** `limiteDe(herói)` diz até onde dá para voltar: nada novo revelado (`trava(motivo)` no motor) e nenhuma resposta de outro jogador depois. Todo efeito novo que mostre algo escondido precisa chamar `trava`.
 - **Prévias:** `alcance()` (Move) e `previa()` (Block e Attack) só leem o estado e usam as mesmas contas das jogadas.
+
+- **Último turno:** `avisoFim(partida, herói)`, em `motor/aviso.js`, só lê o estado e diz se é o último turno, da Rodada ou da partida, e por quê. A faixa fica no topo da tela. `testes/aviso.test.js` compara o aviso com os turnos que de fato acontecem.
 
 ## Mapa em 3D
 
@@ -112,7 +140,7 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 
 - Cada partida é um arquivo `partidas/<id>.json` no repositório privado, com a configuração, os jogadores e a lista de respostas. Refazer as respostas refaz a partida, então qualquer aparelho com o login continua de onde parou.
 - As jogadas são enviadas alguns segundos depois da última, e na hora em que a vez passa. Sem conexão, ficam no aparelho e são enviadas depois.
-- Modos: solo, cooperativo (Full e Blitz Cooperation) e competitivo (First Reconnaissance, Full e Blitz Conquest). Ainda não há combate entre jogadores.
+- Modos: solo, cooperativo (Full e Blitz Cooperation) e competitivo (First Reconnaissance, Full e Blitz Conquest). O combate entre jogadores é opcional.
 - **Antes de mudar uma regra no motor** que altere partidas em andamento: copie `jogo/motor/` para `jogo/motores/<REGRAS atual>/` e some 1 em `REGRAS`, no `jogo.js`. Cada partida continua com as regras e os dados (`logica.json`) com que começou. Na cópia, troque `../idioma.js` por `../../idioma.js`.
 - O jogo confia em quem tem login: o aparelho de cada um conhece a semente da partida, e só a tela esconde a mão do outro.
 
@@ -124,3 +152,37 @@ Só o jogo tem as duas línguas; o catálogo continua em português. A escolha �
 - Nomes de cartas e locais, textos revistos das cartas e frases das regras vêm de `idiomas.json`, no repositório privado, gerado por `idiomas.py` no catalogador.
 - A troca refaz a partida no idioma novo, porque o texto das jogadas fica pronto nela. Nenhuma regra pode depender de texto traduzido.
 - `testes/idioma.test.js` joga as mesmas partidas nas duas línguas e acusa texto sem tradução, língua misturada ou diferença no estado. Sem idioma escolhido, os textos saem como estão no código; é assim que os outros testes rodam.
+
+## Conteúdo feito por fãs (`jogo/motor/fas.js`)
+
+Nada disto é oficial, e a tela sempre diz: o selo "Feito por fãs" aparece no herói, no cenário, na lista de partidas, no convite, nas cartas e nas Skills. `AUTOR` traz quem criou, quando se sabe.
+
+- Ymirgh (Planszowy Dobromir): `CARTAS_FAS` tem o herói e as 11 Skills, com textos nossos. Só entram no sorteio se ele estiver na partida, e ele nunca é o Dummy.
+- Oito cenários (`FAS`): First Conquest, The Gauntlet, Quest for the Golden Grail e The Chaos Rift (solo); Fast Forwarded Conquest, Ultimate Conquest e Raiders of the Crusader Temple (qualquer modo); The War of Four (solo e cooperativo). O estado fica em `J.fa`; `RESUMO` explica cada um na tela.
+- Sem tabela de pontos própria, valem as do cenário oficial mais parecido (`regraPontos`).
+- The Chaos Rift é o único em que um espaço pode ter mais de um inimigo rampaging (`montaErrantes`).
+
+### A Guerra dos Quatro (`jogo/motor/quatro.js`)
+
+The War of Four, de Jesse Stern: junta Volkare's Quest e Life and Death. Só solo e cooperativo (`SEM_DISPUTA`); o modo competitivo do manual ainda não existe aqui. Usa `J.volk` e `J.tz` ao mesmo tempo, e `J.qt` guarda quem comanda cada facção (`donos`) e a ordem das cities conquistadas (`cities`). A dificuldade é `config.combate` (0 a 2), com os números em `NIVEIS_GUERRA`.
+
+Escolhas onde o manual não é claro:
+
+- Na linha do meio do mapa, cada inimigo rampaging e cada glade sorteia a sua facção, como em Life and Death, sempre pela tabela de perto do meio.
+- Se as fichas de uma facção acabam, entra uma comum da mesma cor. Ela conta como da facção (`f.de`).
+- A regra de Volkare's Quest que faz Volkare perder um turno quando perde o dobro de tropas do número de jogadores continua valendo. O portal não fecha.
+- Quem defende uma city e perde sai dela. Se ela resiste, Volkare fica no espaço de onde veio e o turno dele acaba.
+- Vários heróis atacados ao mesmo tempo fazem uma defesa conjunta e dividem as tropas; dá para um deles ficar com zero.
+- Seguidores perseguem pelo caminho mais curto do mapa revelado, sem passar por locais com aventura, keeps, mage towers nem cities.
+- Os pontos são os de Volkare's Quest (sem o multiplicador de pressa), mais 10 por líder: o manual só diz quem vence.
+
+### Quests de fãs (`jogo/motor/quests_fas.js`)
+
+O extra `quests_fas` entra em qualquer cenário. As 100 cartas (chaves `qf:…`) ficam em `QF`, com a condição, o custo e o prêmio de cada uma; `quests_fas_textos.js` tem os resumos nossos, em português e inglês. O estado fica em `J.qf` (baralhos), `H.qf` (cumpridas) e `H.qx` (efeitos guardados). `testes/quests_fas.test.js` cumpre cada carta. O que as regras dos fãs não dizem, decidimos assim:
+
+- Imediata vale até o fim do turno em que foi comprada; se voltar do baralho, até o fim do turno seguinte. Luta imediata acontece depois da interação.
+- "O mais próximo" é contado de um local do tipo da carta por onde o herói passou no turno; nas viagens com volta, de onde ela foi comprada.
+- Quest já começada fica na mão na virada da Rodada. Quest cumprida não vale pontos.
+- Wishing Well: um palpite errado manda o Artifact revelado para o fundo do baralho.
+- God of the Earth e God of the Seas não mexem no tile do portal, nem em tiles com líder ou dragão; God of the Seas também não afunda City nem ficha de Quest oficial. As duas ficam fora com Volkare, Shades of Tezla, Apocalypse Dragon e relíquias.
+- Post Office fica fora do solo. Nos cenários de relíquia saem também as cartas que tiram Artifacts do jogo.

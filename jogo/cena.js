@@ -1,6 +1,6 @@
 // O que mudou depois de uma jogada, contado em lances, e o palco que os mostra um de cada vez. Nada daqui altera a partida.
-import { COR_M } from './motor/efeitos.js?v=23';
-import { nome, tx } from './idioma.js?v=23';
+import { COR_M } from './motor/efeitos.js?v=31';
+import { nome, tx } from './idioma.js?v=31';
 
 const ZONAS = ['mao', 'deck', 'descarte', 'jogo', 'deLado', 'guardadas'], EM_JOGO = ['jogo', 'deLado', 'guardadas', 'estandarte'];
 /** Retrato da área de um herói, para comparar antes e depois. */
@@ -25,7 +25,7 @@ export function lances(a, b, autos = []) {
   if (gasto.length) l.push({ t: 'gastou', manas: gasto }); if (ganho.length) l.push({ t: 'rendeu', manas: ganho });
   for (const x of g.descartou ?? []) l.push({ t: 'descartou', cartas: [x], pesa: true, auto: porque(x.key) }); if ((g.descartou ?? []).length > 3) { l.splice(-g.descartou.length); l.push({ t: 'descartou', cartas: g.descartou, pesa: true }); }
   bota('curou'); for (const x of g.saiu ?? []) l.push({ t: 'saiu', cartas: [x], pesa: true, auto: porque(x.key) }); bota('virou', { pesa: true });
-  if (b.C && b.C !== a.C) l.push({ t: 'luta', fichas: b.C.inimigos.map(i => i.key) }); const caiu = (a.C?.inimigos ?? []).filter(i => i.derrotado && !a.mortos.has(i)); if (caiu.length) l.push({ t: 'derrotou', fichas: caiu.map(i => i.key) });
+  if (b.C && b.C !== a.C && !b.C.duelo) l.push({ t: 'luta', fichas: b.C.inimigos.map(i => i.key) }); const caiu = (a.C?.inimigos ?? []).filter(i => i.derrotado && !i.unidade && !a.mortos.has(i)); if (caiu.length) l.push({ t: 'derrotou', fichas: caiu.map(i => i.key) });
   bota('feriu', { pesa: true }); bota('feriuFora', { pesa: true }); if (b.feridas > a.feridas) l.push({ t: 'feriuUnit', n: b.feridas - a.feridas, pesa: true });
   const novas = [...b.units].filter(([id]) => !a.units.has(id)), foram = [...a.units].filter(([id]) => !b.units.has(id)); if (novas.length) l.push({ t: 'recrutou', cartas: novas.map(([id, key]) => ({ id, key })) }); if (foram.length) l.push({ t: 'perdeu', cartas: foram.map(([id, key]) => ({ id, key })), pesa: true });
   if (b.fame !== a.fame) l.push({ t: 'fama', n: b.fame - a.fame }); if (b.rep !== a.rep) l.push({ t: 'rep', n: b.rep - a.rep }); bota('ganhou'); bota('voltou'); if (!limpou) bota('devolveu', { pesa: true });
