@@ -1,0 +1,45 @@
+rules_version = '2';
+// Cadastro com aprovação. Publicar: firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function dentro() { return request.auth != null; }
+    function admin() { return dentro() && request.auth.uid in ['ADMIN_UID']; }
+    function aprovado() {
+      return dentro() && get(/databases/$(db)/documents/pessoas/$(request.auth.uid)).data.estado == 'aprovado';
+    }
+
+    match /pessoas/{uid} {
+      allow get: if admin() || (dentro() && request.auth.uid == uid);
+      allow list: if admin();
+      // A pessoa só cria o próprio cadastro, sempre pendente e junto com o apelido.
+      allow create: if dentro() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['apelido', 'email', 'estado'])
+        && request.resource.data.estado == 'pendente'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.apelido is string
+        && request.resource.data.apelido.matches('^[a-z0-9_-]{2,20}$')
+        && getAfter(/databases/$(db)/documents/apelidos/$(request.resource.data.apelido)).data.uid == uid;
+      // Depois disso, só quem administra muda, e só o estado.
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
+        && request.resource.data.estado in ['pendente', 'aprovado', 'recusado'];
+      allow delete: if admin();
+    }
+
+    match /apelidos/{apelido} {
+      allow get: if dentro();
+      allow create: if dentro() && !(apelido in ['claude'])
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && !exists(/databases/$(db)/documents/pessoas/$(request.auth.uid))
+        && getAfter(/databases/$(db)/documents/pessoas/$(request.auth.uid)).data.apelido == apelido;
+      allow delete: if admin();
+    }
+
+    // A chave que abre o repositório dos dados.
+    match /segredos/github {
+      allow get: if admin() || aprovado();
+      allow create, update: if admin();
+    }
+  }
+}

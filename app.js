@@ -307,11 +307,9 @@ function baixar(f){const it=D.itens.filter(i=>i.status!=='ignorado');let t;
   t='\ufeff'+[[...cs,'grupo','palavra_chave','valor','modo'],...it.flatMap(i=>(i.tags.length?i.tags:[['','','','']]).map(g=>[...cs.map(c=>i[c]),...g]))].map(l=>l.map(q).join(';')).join('\r\n')}
  const u=URL.createObjectURL(new Blob([t])),a=el('a',{href:u,download:'catalogo.'+f});a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 $('#menu').onclick=()=>{const d=$('#dlg'),b=(t,f)=>el('button',{style:'width:100%;margin-top:8px;text-align:left',onclick(){d.close();f()}},t);
- por(d,el('h2',{},'Conectado como '+S.login),estado(),b('Atualizar dados',async()=>{await enviar();iniciar()}),el('div',{class:'peq',style:'margin-top:8px'},'Já editaram: '+[...new Set([S.login,...pessoas.keys()])].map(nomeP).join(', ')),b('Baixar em CSV',()=>baixar('csv')),b('Baixar em JSON',()=>baixar('json')),b('Sair',async()=>{await enviar();if(Object.keys(pend).length&&!confirm('Há edições ainda não enviadas. Elas ficam guardadas neste aparelho até você entrar de novo. Sair?'))return;sair()}),el('div',{class:'lin'},el('button',{class:'cresce',onclick:()=>d.close()},'Fechar')));d.showModal()};
-async function iniciar(){if(!S){$('#vLogin').hidden=false;$('#l_login').focus();return}
- $('#vLogin').hidden=true;$('#carga').hidden=false;$('#carga').textContent='Carregando…';
- try{await carregar();$('#carga').hidden=true;$('nav').hidden=false;rota()}
+ por(d,el('h2',{},'Conectado como '+S.login),estado(),b('Atualizar dados',async()=>{await enviar();iniciar()}),el('div',{class:'peq',style:'margin-top:8px'},'Já editaram: '+[...new Set([S.login,...pessoas.keys()])].map(nomeP).join(', ')),b('Baixar em CSV',()=>baixar('csv')),b('Baixar em JSON',()=>baixar('json')),Conta.admin()?el('button',{style:'width:100%;margin-top:8px;text-align:left',onclick:()=>Conta.painel()},'Pessoas e pedidos de acesso'):null,b('Sair',async()=>{await enviar();if(Object.keys(pend).length&&!confirm('Há edições ainda não enviadas. Elas ficam guardadas neste aparelho até você entrar de novo. Sair?'))return;sair()}),el('div',{class:'lin'},el('button',{class:'cresce',onclick:()=>d.close()},'Fechar')));d.showModal()};
+async function iniciar(){$('#carga').hidden=false;$('#carga').textContent='Carregando…';
+ try{await carregar();$('#carga').hidden=true;$('nav').hidden=false;rota();marcaPedidos()}
  catch(e){$('#carga').replaceChildren(el('p',{},e.cod===undefined?'Erro ao abrir: '+e.message:e.message),el('button',{onclick:iniciar},'Tentar de novo'),' ',el('button',{onclick:sair},'Sair'))}}
-$('#vLogin form').onsubmit=async e=>{e.preventDefault();const b=$('#l_ok'),m=$('#l_erro');b.disabled=true;b.textContent='Entrando…';m.textContent='';
- try{await entrar($('#l_login').value,$('#l_senha').value);$('#l_senha').value='';iniciar()}catch(x){m.textContent=x.message}finally{b.disabled=false;b.textContent='Entrar'}};
-iniciar();
+Conta.abre(iniciar);addEventListener('mk_pedidos',()=>marcaPedidos());
+async function marcaPedidos(){const c=await Conta.convite();$('#menu').textContent=c?.classList.contains('pri')?'⋯ ●':'⋯'}

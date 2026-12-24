@@ -1,6 +1,5 @@
-// Login, leitura/gravação no repositório privado e imagens. Nenhum conteúdo do jogo fica neste repositório.
+// Leitura/gravação no repositório privado e imagens. Nenhum conteúdo do jogo fica neste repositório.
 'use strict';
-const ACESSO=new URL('acesso.json',document.currentScript.src).href; // o jogo, em jogo/, usa este mesmo arquivo
 const API='https://api.github.com/repos/';
 const te=new TextEncoder(),td=new TextDecoder();
 const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
@@ -8,24 +7,15 @@ const deb64=s=>Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0));
 const hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
 const normLogin=s=>s.trim().toLowerCase();
 const falha=(m,cod)=>Object.assign(new Error(m),{cod});
-let S=JSON.parse(localStorage.getItem('mk_sessao')||'null');
+let S=null; // {login,repo,token}: só na memória, preenchido por conta.js quando a pessoa tem acesso
 
-async function entrar(login,senha){
- login=normLogin(login);
- let a;try{const r=await fetch(ACESSO,{cache:'no-store'});if(!r.ok)throw 0;a=await r.json()}catch{throw falha('Não consegui carregar os acessos. Verifique a conexão.')}
- const k=await crypto.subtle.importKey('raw',te.encode(senha),'PBKDF2',false,['deriveBits']);
- const bits=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-512',salt:te.encode(a.sal+':'+login),iterations:a.iteracoes},k,512));
- const u=a.usuarios[hex(bits.subarray(32))];if(!u)throw falha('Login ou senha incorretos');
- const c=await crypto.subtle.importKey('raw',bits.subarray(0,32),'AES-GCM',false,['decrypt']);
- S=JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:deb64(u.iv)},c,deb64(u.dados))));
- localStorage.setItem('mk_sessao',JSON.stringify(S));
-}
-async function sair(){localStorage.removeItem('mk_sessao');await caches.delete('mk_img');location.hash='';location.reload()}
+async function sair(){Conta.esquece();await caches.delete('mk_img');location.hash='';location.reload()}
 
-async function gh(rota,{metodo='GET',corpo,cru}={}){
+async function gh(rota,{metodo='GET',corpo,cru,denovo}={}){
  let r;try{r=await fetch(API+S.repo+rota,{method:metodo,cache:'no-store',headers:{Authorization:'Bearer '+S.token,Accept:cru?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:corpo&&JSON.stringify(corpo)})}
  catch{throw falha('Sem conexão',0)}
  if(r.ok)return cru?r:r.json();
+ if(r.status===401&&!denovo&&await Conta.renovaChave())return gh(rota,{metodo,corpo,cru,denovo:true});
  if(r.status===401)throw falha('O acesso expirou. Quem administra o app precisa renovar a chave.',401);
  if(r.status===403||r.status===429)throw falha('O GitHub recusou agora (limite de uso ou permissão). Tente daqui a pouco.',r.status);
  throw falha('Erro do GitHub ('+r.status+')',r.status);

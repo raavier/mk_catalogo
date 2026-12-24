@@ -3,8 +3,19 @@
 App pessoal, de acesso restrito. Este repositório tem só o código: os dados ficam num repositório privado.
 
 - `index.html`, `estilo.css`, `app.js`, `nucleo.js`: o app, sem dependências.
-- `acesso.json`: acessos cifrados (PBKDF2-SHA512 + AES-256-GCM), um por pessoa.
-- `acesso.mjs`: administra os acessos (`adicionar`, `remover`, `token`, `listar`).
+- `conta.js`: criar conta, entrar, esperar a aprovação e, para quem administra, o painel Pessoas. Vale para o catálogo e para o jogo.
+- `firestore.rules`: as regras que valem no servidor.
+
+## Contas
+
+Login pelo Firebase Authentication (e-mail e senha) e cadastro no Firestore, pela API REST, no plano grátis (Spark).
+
+- `pessoas/<uid>` traz `apelido`, `email` e `estado` (`pendente`, `aprovado` ou `recusado`); `apelidos/<apelido>` garante que cada apelido tenha um dono só; `segredos/github` guarda a chave do repositório de dados, que as regras só entregam a quem foi aprovado.
+- O apelido é o login usado em `edicoes/` e `partidas/`. Excluir um cadastro libera o apelido, e com ele as partidas e edições antigas.
+- A chave fica só na memória do aparelho e é lida de novo a cada abertura. Bloquear alguém vale na abertura seguinte; se a pessoa puder ter copiado a chave, troque-a no painel e apague a antiga no GitHub.
+- Quem administra: o uid em `CONTA.admin` (`conta.js`, só para a tela) e em `admin()` (`firestore.rules`, o que vale).
+- Publicar regras e login: `npx firebase-tools deploy --only firestore:rules,auth --project <projeto>`.
+- Testes: `npx firebase-tools emulators:exec --only auth,firestore --project demo-mk "node --test testes_conta/"` (precisa de Java).
 
 ## Jogo (`jogo/`)
 

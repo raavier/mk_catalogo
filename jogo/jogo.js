@@ -1,9 +1,9 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { Partida } from './motor/partida.js?v=22';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=22'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=22'; import { SETAS } from './motor/volkare.js?v=22'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=22'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO } from './motor/apocalipse.js?v=22'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=22';
-import { COR, COR_M, golpe } from './motor/efeitos.js?v=22';
-import * as O from './online.js?v=22'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=22'; import * as Som from './som.js?v=22';
-import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=22';
+import { Partida } from './motor/partida.js?v=23';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=23'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=23'; import { SETAS } from './motor/volkare.js?v=23'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=23'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO } from './motor/apocalipse.js?v=23'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=23';
+import { COR, COR_M, golpe } from './motor/efeitos.js?v=23';
+import * as O from './online.js?v=23'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=23'; import * as Som from './som.js?v=23';
+import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=23';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 12, motorDe = async v => !v || [9, 10, 11, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -148,7 +148,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = localStorage.mk_jogo_mapa = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** O 3D só é baixado quando alguém o escolhe. Se o aparelho não conseguir, volta para as fotos. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=22').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=23').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
@@ -277,7 +277,7 @@ function traduzPagina() {
 }
 /** O idioma é de cada aparelho. O texto das jogadas fica pronto na partida montada, então ela é refeita no idioma novo. */
 async function trocaIdioma(x) {
-  if (x === idioma()) return; localStorage.setItem(IDIOMA, x); usaIdioma(x); traduzPagina(); $('#dlg').close(); if (!S || !cartas) return;
+  if (x === idioma()) return; localStorage.setItem(IDIOMA, x); usaIdioma(x); traduzPagina(); Conta.pinta(); $('#dlg').close(); if (!S || !cartas) return;
   if (ON) { const n = ON.novas.length; P = new P.constructor(dados, P.config, P.respostas); globalThis.partida = P; ON.novas = n ? P.log.slice(-n) : []; antes = null; rastro = {}; pinta(false); } else await lobby();
 }
 
@@ -501,11 +501,11 @@ function cartao(d) {
   b.onclick = d.estado === 'aberta' ? () => abreConvite(d) : faz(() => b, () => abre(d.id)); return b;
 }
 async function lobby(quieto) {
-  const v = $('#vInicio'); if (!quieto) { v.hidden = false; if (!emLobby) troca(v, el('p', { role: 'status' }, tx('Carregando as partidas…'))); } let l; try { l = await O.lista(); } catch (e) { if (quieto) return; return troca(v, el('p', { class: 'errada' }, tx(e.message)), el('button', { onclick: () => lobby() }, tx('Tentar de novo'))); }
+  const v = $('#vInicio'); if (!quieto) { v.hidden = false; if (!emLobby) troca(v, el('p', { role: 'status' }, tx('Carregando as partidas…'))); } let l, convite; try { [l, convite] = await Promise.all([O.lista(), Conta.convite()]); } catch (e) { if (quieto) return; return troca(v, el('p', { class: 'errada' }, tx(e.message)), el('button', { onclick: () => lobby() }, tx('Tentar de novo'))); }
   if (ON || (quieto && !emLobby)) return; emLobby = true; const eu = d => d.jogadores.some(j => j.login === S.login), minhas = l.filter(d => eu(d) && d.estado === 'jogando').sort((a, b) => (b.vez === S.login) - (a.vez === S.login)), abertas = l.filter(d => d.estado === 'aberta'), fim = l.filter(d => eu(d) && d.estado === 'fim'), assiste = l.filter(d => !eu(d) && d.estado === 'jogando');
   const n = minhas.filter(d => d.vagas > 1 && d.vez === S.login).length; document.title = n ? tx`● ${n} na sua vez` : tx('Jogo');
   const bloco = (t, l, vazio) => l.length || vazio ? [el('h3', {}, t), ...(l.length ? l.map(cartao) : [el('p', { class: 'peq' }, vazio)])] : [];
-  troca(v, botoesIdioma(), el('h1', {}, tx('Partidas')), el('p', { class: 'peq' }, tx`Você entrou como ${nomeDe(S.login)}.`), el('button', { class: 'pri', onclick: nova }, tx('Nova partida')), ...bloco(tx('Suas partidas'), minhas, tx('Nenhuma em andamento.')), ...bloco(tx('Esperando jogadores'), abertas), ...(assiste.length ? [el('h3', {}, tx('De outras pessoas')), ...assiste.map(d => { const c = cartao(d); c.disabled = true; return c; })] : []), fim.length ? el('details', {}, el('summary', {}, tx`Terminadas (${fim.length})`), ...fim.map(cartao)) : null, el('p', { class: 'peq' }, el('a', { href: '../' }, tx('Voltar ao catálogo'))));
+  troca(v, botoesIdioma(), el('h1', {}, tx('Partidas')), el('p', { class: 'peq' }, tx`Você entrou como ${nomeDe(S.login)}.`), convite, el('button', { class: 'pri', onclick: nova }, tx('Nova partida')), ...bloco(tx('Suas partidas'), minhas, tx('Nenhuma em andamento.')), ...bloco(tx('Esperando jogadores'), abertas), ...(assiste.length ? [el('h3', {}, tx('De outras pessoas')), ...assiste.map(d => { const c = cartao(d); c.disabled = true; return c; })] : []), fim.length ? el('details', {}, el('summary', {}, tx`Terminadas (${fim.length})`), ...fim.map(cartao)) : null, el('p', { class: 'peq' }, el('a', { href: '../' }, tx('Voltar ao catálogo'))), el('button', { id: 'bSair', onclick: () => sair() }, tx('Sair desta conta')));
 }
 /** Pacotes de peças que entram em qualquer cenário: nome e o que trazem. */
 const NOME_PACOTE = { cartas: () => [tx('Cartas novas'), tx('Ações Avançadas, Artefatos e Feitiços')], units: () => [tx('Units novas'), tx('Thugs, Magic Familiars, Heroes, Delphana Masters e outras')], inimigos: () => [tx('Inimigos novos'), tx('fichas da Lost Legion em todas as pilhas')], tiles: () => [tx('Tiles novos'), tx('muralhas, Maze, Labyrinth, Refugee Camp e Deep Mine')], tezla: () => [tx('Shades of Tezla'), tx('inimigos de facção e as fichas de recompensa deles')], dragao: () => [tx('Apocalypse Dragon'), tx('Oasis, Ziggurat e Pyramid, com armadilhas e inimigos possuídos')], acampamento: () => [tx('Acampamento de Volkare'), tx('entra no sorteio das cities e pode aparecer no lugar de uma')], emboscada: () => [tx('Ambush'), tx('inimigos rampaging revelados na partida atacam a até 2 espaços')], perseguicao: () => [tx('Pursuit'), tx('inimigos rampaging perseguem quem revelou o tile deles')], nivel3: () => [tx('Começar no Level 3'), tx('cada um monta o seu herói com 18 de Influence')], cavalos: () => [tx('Cavalos dos cavaleiros'), tx('cada cavaleiro traz um monstro marrom que luta junto')], quests: () => [tx('Quests'), tx('missões do Apocalypse Dragon: uma oferta de cartas com etapas que dão prêmios e pontos')] };
@@ -558,7 +558,7 @@ async function abre(id) {
   $('#vInicio').hidden = true; $('#vJogo').hidden = false; tilesVistos = 0; cam.g = 0; pinta('tudo'); globalThis.partida = P; if (temPend()) envia();
 }
 async function comeca() {
-  if (!S) { $('#vLogin').hidden = false; return; } $('#vLogin').hidden = true; const c = $('#carga'); c.hidden = false; c.textContent = tx('Carregando…');
+  const c = $('#carga'); c.hidden = false; c.textContent = tx('Carregando…');
   try {
     const [raiz, p, i] = await Promise.all([gh('/contents/'), lerJson('pecas.json'), lerJson('idiomas.json').catch(() => null)]); if (i) usaIdioma(idioma(), i); pecas = new Map(p.map(x => [x.id, x])); shaDados = raiz.find(f => f.name === 'logica.json').sha; dados = await dadosDe(shaDados); cartas = new Map(dados.cartas.map(x => [x.key, x])); c.hidden = true; ronda();
     // Partida solo da versão anterior, que ficava só no aparelho: passa para a lista de partidas.
@@ -567,6 +567,5 @@ async function comeca() {
   } catch (e) { troca(c, tx(e.message), el('br'), el('button', { onclick: comeca }, tx('Tentar de novo'))); c.hidden = false; }
 }
 addEventListener('hashchange', async () => { const id = /^#p\/([a-z0-9]+)$/.exec(location.hash)?.[1]; if (!S || !dados || !id || id === ON?.id) return; try { if (ON) await envia(); await abre(id); } catch (e) { aviso(tx(e.message)); } });
-$('#vLogin form').onsubmit = async e => { e.preventDefault(); const b = $('#l_ok'); b.disabled = true; $('#l_erro').textContent = ''; try { await entrar($('#l_login').value, $('#l_senha').value); $('#l_senha').value = ''; comeca(); } catch (x) { $('#l_erro').textContent = tx(x.message); } finally { b.disabled = false; } };
 usaIdioma(localStorage.getItem(IDIOMA) === 'en' ? 'en' : 'pt'); traduzPagina(); globalThis.faltasDeTexto = faltas;
-comeca();
+globalThis.traduz = tx; Conta.abre(comeca); addEventListener('mk_pedidos', () => { if (emLobby && !ON) lobby(true); });
