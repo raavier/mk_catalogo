@@ -1,12 +1,12 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { Partida } from './motor/partida.js?v=23';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=23'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=23'; import { SETAS } from './motor/volkare.js?v=23'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=23'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO } from './motor/apocalipse.js?v=23'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=23'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO } from './motor/fas.js?v=23';
-import { COR, COR_M, golpe } from './motor/efeitos.js?v=23';
-import * as O from './online.js?v=23'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=23'; import * as Som from './som.js?v=23';
-import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=23';
+import { Partida } from './motor/partida.js?v=24';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=24'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=24'; import { SETAS } from './motor/volkare.js?v=24'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=24'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO } from './motor/apocalipse.js?v=24'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=24'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO } from './motor/fas.js?v=24';
+import { COR, COR_M, golpe } from './motor/efeitos.js?v=24';
+import * as O from './online.js?v=24'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=24'; import * as Som from './som.js?v=24';
+import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=24';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
-const REGRAS = 12, motorDe = async v => !v || [9, 10, 11, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
+const REGRAS = 13, motorDe = async v => !v || [9, 10, 11, 12, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
 const $ = s => document.querySelector(s), SALVO = 'mk_jogo_v1', IDIOMA = 'mk_jogo_idioma';
 const el = (t, a = {}, ...f) => { const e = document.createElement(t); for (const [k, v] of Object.entries(a)) k.startsWith('on') ? e[k] = v : v === true ? e.setAttribute(k, '') : v !== false && v != null && e.setAttribute(k, v); e.append(...f.flat().filter(x => x != null)); return e; };
 const troca = (e, ...f) => e.replaceChildren(...f.flat().filter(x => x != null));
@@ -46,9 +46,9 @@ let ON = null; // { id, d, eu, base, novas }: a partida aberta, a posição de q
 const EU = () => P.J.herois[ON.eu], nvDe = h => P.como(h, () => P.nv), minhaVez = () => !!P.pedido && P.pedido.quem === ON.eu && ON.d.estado === 'jogando';
 const nomeDe = l => l[0].toUpperCase() + l.slice(1), dono = i => nomeDe(ON.d.jogadores[i].login), CORH = { arythea: '#d5483b', tovak: '#4a8fe0', norowas: '#4fae58', goldyx: '#e0a83a', wolfhawk: '#d9dde4', krang: '#b06a35', braevalar: '#38b3a8', ymirgh: '#b58ad6' }, corH = i => CORH[P.config.herois[i]];
 const kPend = id => `mk_jogo_on_${id}`, kVisto = id => `mk_jogo_visto_${id}`, kVistas = id => `mk_jogo_vistas_${id}`;
-function resumo(d) { d.respostas = [...P.respostas]; d.vez = P.pedido ? d.jogadores[P.pedido.quem].login : null; d.resumo = { round: P.J.round, rounds: P.J.rounds, noite: P.J.noite }; if (P.fim) { d.estado = 'fim'; d.fim = P.fim.placar ? { vencedores: P.fim.vencedores.map(i => d.jogadores[i].login), placar: P.fim.placar.map(x => [d.jogadores[x.heroi].login, x.total]) } : { total: P.fim.total, vitoria: P.fim.vitoria }; } return d; }
+function resumo(d) { d.respostas = [...P.respostas]; if (P.config.v13 != null) d.config = { ...d.config, v13: P.config.v13 }; d.vez = P.pedido ? d.jogadores[P.pedido.quem].login : null; d.resumo = { round: P.J.round, rounds: P.J.rounds, noite: P.J.noite }; if (P.fim) { d.estado = 'fim'; d.fim = P.fim.placar ? { vencedores: P.fim.vencedores.map(i => d.jogadores[i].login), placar: P.fim.placar.map(x => [d.jogadores[x.heroi].login, x.total]) } : { total: P.fim.total, vitoria: P.fim.vitoria }; } return d; }
 let tEnvia, fila = Promise.resolve(), falhou = false;
-const anota = () => localStorage.setItem(kPend(ON.id), JSON.stringify({ base: ON.base, respostas: P.respostas, mandou: ON.mandou }));
+const anota = () => localStorage.setItem(kPend(ON.id), JSON.stringify({ base: ON.base, respostas: P.respostas, mandou: ON.mandou, v13: P.config.v13 }));
 function guarda(ja) { anota(); clearTimeout(tEnvia); tEnvia = setTimeout(envia, minhaVez() && !ja ? 6000 : 0); }
 const temPend = () => ON && !O.iguais(ON.base, P.respostas);
 /** Manda as jogadas novas. Uma gravação por vez; se falhar, tenta de novo sozinho. */
@@ -152,7 +152,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = localStorage.mk_jogo_mapa = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** O 3D só é baixado quando alguém o escolhe. Se o aparelho não conseguir, volta para as fotos. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=23').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=24').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
@@ -448,7 +448,7 @@ const mini = key => el('figure', {}, el('button', { style: 'padding:0;width:100%
 function pinta(centra) {
   const J = P.J, H = EU(), nv = nvDe(EU()), D = J.dummy, pd = P.pedido, minha = minhaVez(); document.title = minha && P.varios ? tx('● Sua vez') : tx('Jogo'); localStorage.setItem(kVisto(ON.id), P.log.length); localStorage.setItem(kVistas(ON.id), P.respostas.length);
   troca($('#topo'), el('b', {}, J.round ? tx`${J.noite ? '🌙' : '☀️'} Round ${J.round}/${J.rounds}` : tx('Preparação')), el('button', { class: 'lk', id: 'bQuadro', onclick: abreQuadro }, tx`Fame ${H.fame} · Rep. ${H.reputation > 0 ? '+' : ''}${H.reputation} · Level ${nv.level}`), el('button', { class: 'lk', id: 'bCenario', onclick: abreCenario }, tx('Cenário')), J.q ? el('button', { class: 'lk', id: 'bQuests', onclick: () => mostra(false, ...painelQuests()) }, `Quests ${H.qp}`) : null, el('span', {}, tx`Armor ${nv.armor}`), 
-    el('span', { id: 'sFonte' }, tx('Source '), bolas(J.fonte, 1)), el('span', { id: 'sCristais' }, tx('Cristais '), bolas(lista(H.cristais))), lista(H.manas).length ? el('span', { id: 'sManas' }, tx('Mana '), bolas(lista(H.manas))) : null,
+    el('span', { id: 'sFonte' }, tx('Source '), bolas(J.fonte, 1)), el('span', { id: 'sCristais' }, tx('Cristais '), bolas(lista(H.cristais))), P.T?.cura && P.H === H ? el('span', { id: 'sCura' }, tx`Heal guardado: ${P.T.cura}`) : null, lista(H.manas).length ? el('span', { id: 'sManas' }, tx('Mana '), bolas(lista(H.manas))) : null,
     pilhas(H, el('span', { class: 'fim' }, el('button', { id: 'volta', class: podeVoltar() ? '' : 'nao', 'aria-label': tx('Voltar jogadas'), onclick: abreVolta }, '↶'), el('button', { 'aria-label': tx('Menu'), onclick: menu },'⋯')))); const uf = $('#feito'), fe = ON.feito ?? []; uf.hidden = !fe.length; uf.textContent = fe.length ? `${fe.at(-1)}${fe.length > 1 ? ` (+${fe.length - 1})` : ''}` : ''; uf.onclick = () => mostra(false, el('h2', {}, tx('O que acabou de acontecer')), el('ul', {}, fe.map(x => el('li', {}, x))));
   pintaMapa(centra);
   const L = $('#luta'); L.hidden = !P.C; if (P.C) { const pv = minha && P.previa ? P.previa() : null; troca(L, pv?.todos ? el('div', { class: 'juntos' }, barra(tx('Todos juntos'), pv.todos)) : null, ...P.C.inimigos.map(i => cartaoInimigo(i, pv))); }
@@ -561,6 +561,8 @@ async function dadosDe(sha) {
 async function abre(id) {
   const { d } = await O.le(id), eu = d.jogadores.findIndex(j => j.login === S.login); if (d.estado === 'aberta') { await lobby(); return abreConvite(d); } if (eu < 0) throw new Error('Você não está nesta partida.');
   dados = await dadosDe(d.dados); cartas = mapaCartas(dados.cartas); let resp = d.respostas; const pend = JSON.parse(localStorage.getItem(kPend(id)) || 'null'), vale = pend && d.estado === 'jogando' && O.junta(pend.base, pend.respostas, d.respostas, pend.mandou) === 'minhas'; if (vale) resp = pend.respostas; else localStorage.removeItem(kPend(id));
+  // Partida solo começada antes da versão 13: a regra nova do Heal vale daqui em diante, sem mexer no que já foi jogado.
+  if (vale && pend.v13 != null) d.config.v13 = pend.v13; if (d.estado === 'jogando' && d.vagas === 1 && d.config.v >= 10 && d.config.v < 13) d.config.v13 ??= resp.length;
   // Com outros jogadores, refaz até onde você já tinha visto e joga o resto por cima: assim o 3D mostra o que eles fizeram.
   const vi = localStorage.getItem(kVistas(id)), ate = vi !== null && d.jogadores.length > 1 && +vi < resp.length ? +vi : resp.length; antes = null; rastro = {}; M3?.esquece?.();
   try { P = new (await motorDe(d.config.v))(dados, d.config, resp.slice(0, ate)); if (ate < resp.length) { antes = retrato(); for (const x of resp.slice(ate)) joga(x); } } catch (e) { console.error(e); throw new Error('Não consegui refazer esta partida: as regras mudaram desde a última jogada.'); }

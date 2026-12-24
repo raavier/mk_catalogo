@@ -1318,4 +1318,10 @@ export const TEXTOS = {
   'Uma vez por turno: Move 1, Influence 1, Bloqueio 1 ou Ataque 1.': ['Uma vez por turno: Movimento 1, Influência 1, Bloqueio 1 ou Ataque 1.', 'Once a turn: Move 1, Influence 1, Block 1 or Attack 1.'],
   'Uma vez por turno: Bloqueio 2 ou Ataque 2. Pague 1 mana azul para ele ser de Gelo, ou 1 vermelho para ser de Fogo.': ['Uma vez por turno: Bloqueio 2 ou Ataque 2. Pague 1 mana azul para ele ser de Gelo, ou 1 vermelho para ser de Fogo.', 'Once a turn: Block 2 or Attack 2. Pay 1 blue mana to make it Ice, or 1 red to make it Fire.'],
   'Uma vez na partida: pague 1 mana dourado de dia, ou 1 preto à noite, e descarte uma carta da mão que não seja Wound. Compre 2 Artifacts, ponha 1 no topo do seu Deed deck e devolva o outro. Depois este token sai do jogo.': ['Uma vez na partida: pague 1 mana dourado de dia, ou 1 preto à noite, e descarte uma carta da mão que não seja Ferimento. Compre 2 Artefatos, ponha 1 no topo do seu baralho de Façanhas e devolva o outro. Depois esta ficha sai do jogo.', 'Once per game: pay 1 gold mana by day, or 1 black at night, and discard a non-Wound card from your hand. Draw 2 Artifacts, put 1 on top of your Deed deck and return the other. Then this token leaves the game.'],
+  // Heal que sobra
+  'Heal guardado neste turno: {0}. {1}.': ['Cura guardada neste turno: {0}. {1}.', 'Healing saved this turn: {0}. {1}.'],
+  'Heal guardado neste turno: {0}': ['Cura guardada neste turno: {0}', 'Healing saved this turn: {0}'],
+  'Curar {0} custa {1}': ['Curar {0} custa {1}', 'Healing {0} costs {1}'],
+  'Usar o Heal guardado ({0})': ['Usar a Cura guardada ({0})', 'Use the saved Healing ({0})'],
+  'Heal guardado: {0}': ['Cura guardada: {0}', 'Saved Healing: {0}'],
 };

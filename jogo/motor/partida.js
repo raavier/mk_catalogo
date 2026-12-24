@@ -1,10 +1,10 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=23';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=23';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=23';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=23'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=23'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=23'; import { APOC, METODOS_APOC } from './apocalipse.js?v=23'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=23';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=23';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=23';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=24';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=24';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=24';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=24'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=24'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=24'; import { APOC, METODOS_APOC } from './apocalipse.js?v=24'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=24';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=24';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=24';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -41,7 +41,7 @@ export class Partida {
   limiteDe(e = this.passos.at(-1)?.quem) { let n = this.respostas.length; while (n > this.limite && this.passos[n - 1].quem === e) n--; return n; }
   podeDesfazer(e) { return this.respostas.length > this.limiteDe(e); }
   /** Volta a partida para quando só existiam as primeiras `n` respostas. */
-  voltar(n, e) { if (!(n >= this.limiteDe(e) && n < this.respostas.length)) return false; this.reinicia(this.respostas.slice(0, n)); return true; }
+  voltar(n, e) { if (!(n >= this.limiteDe(e) && n < this.respostas.length)) return false; if (this.config.v13 > n) this.config.v13 = n; this.reinicia(this.respostas.slice(0, n)); return true; }
   desfazer(e) { return this.voltar(this.respostas.length - 1, e); }
   salvar() { return { config: this.config, respostas: [...this.respostas] }; }
   /** Algo novo apareceu: as respostas dadas até aqui não voltam mais. */
@@ -69,6 +69,8 @@ export class Partida {
   *fazer(l, c) { for (const e of l) { const f = FEITOS[e.do]; if (!f) throw new Error(`efeito sem execução: ${e.do}`); yield* f.call(this, e, c); } }
   /** Partida criada depois das expansões (regras 10 em diante). */
   get novo() { return this.config.v >= 10; }
+  /** Os pontos de Heal que sobram ficam guardados até o próximo combate ou o fim do turno. Partida mais antiga passa a valer da resposta `config.v13` em diante. */
+  get guardaCura() { return this.config.v >= 13 || this.respostas.length >= (this.config.v13 ?? Infinity); }
   site(x) { return SITE[x]; }
   nomeTerreno(x) { return TERR[x]; }
   get noite() { return this.J.noite || !!this.C?.noturno || this.sombra(); }
@@ -171,13 +173,18 @@ export class Partida {
   }
   *curar(n) {
     if (this.T.juntando?.tipo === 'heal') { this.T.juntando.tem += n; this.T.curas += n; return; }
+    if (this.guardaCura) { n += this.T.cura ?? 0; this.T.cura = 0; }
     for (; n > 0;) {
       const ops = []; if (this.H.mao.some(x => x.key === 'wound')) ops.push({ texto: tx('Curar 1 Wound da mão (1)'), v: 'mao', confirma: 1 });
       for (const u of this.H.units) if (u.feridas && this.def(u.key).level <= n) ops.push({ texto: tx`Curar ${this.nomeUnit(u)} (${this.def(u.key).level})`, v: u });
-      if (!ops.length) return; const v = (yield* this.escolhe(tx`Heal: restam ${n}`, [...ops, { texto: tx('Parar de curar'), v: null }])).v; if (!v) return;
+      if (!ops.length) return this.sobraCura(n); const v = (yield* this.escolhe(tx`Heal: restam ${n}`, [...ops, { texto: tx('Parar de curar'), v: null }])).v; if (!v) return this.sobraCura(n);
       const g = v === 'mao' ? 1 : this.def(v.key).level; n -= g; this.T.curas += g;
       if (v === 'mao') { this.T.curadasMao++; this.tira('mao', this.H.mao.find(x => x.key === 'wound').id); for (const r of this.T.reacoes) if (r.e.event === 'wound_healed_from_hand') yield* this.fazer(r.e.effects, r.c); } else { v.feridas--; this.T.unitsCuradas.push(v.id); if (this.T.prontaCuradas) v.gasta = false; }
     }
+  }
+  sobraCura(n) {
+    if (!this.guardaCura) return; this.T.cura = n; const l = this.H.units.filter(u => u.feridas && this.def(u.key).level > n);
+    this.diz(l.length ? tx`Heal guardado neste turno: ${n}. ${l.map(u => tx`Curar ${this.nm(u.key)} custa ${this.def(u.key).level}`).join('. ')}.` : tx`Heal guardado neste turno: ${n}`);
   }
   *largar(e, c, verbo) {
     const serve = x => { const d = this.def(x.key), w = x.key === 'wound'; return x !== c.carta && { any_card: true, non_wound: !w, wound: w, action_card: /action/.test(d.type), colored_card: !w && Array.isArray(d.color) }[e.filter]; };
@@ -291,6 +298,7 @@ export class Partida {
   texto(key, i, m) { if (idioma()) return textoCarta(key, i, this.C_.get(key).modos[i] ?? { texto: m.text }); const f = this.C_.get(key).modos[i]?.frases?.filter(x => !x.startsWith('Custo')); return f?.join(' ') ?? m.text; }
   jogadas() {
     const l = [], H = this.H, T = this.T, põe = (o, exec) => l.push({ ...o, exec });
+    if (T.cura > 0 && !this.C && !T.juntando && (H.mao.some(x => x.key === 'wound') || H.units.some(u => u.feridas && this.def(u.key).level <= T.cura))) põe({ tipo: 'acao', texto: tx`Usar o Heal guardado (${T.cura})` }, function* () { yield* this.curar(0); });
     const vistas = new Set();
     for (const x of H.mao) {
       if (vistas.has(x.key)) continue; vistas.add(x.key); const d = this.def(x.key);
@@ -539,7 +547,7 @@ export class Partida {
     }
   }
   *combate({ inimigos, p = null, units = 'all', noturno = false, assalto = false, armadilha = false, quest = null }) {
-    if (this.J.q && !armadilha) yield* this.antesDaLuta(inimigos, units);
+    if (this.J.q && !armadilha) yield* this.antesDaLuta(inimigos, units); this.T.cura = 0;
     this.C = { inimigos, p, units, noturno, fase: 'ranged', feridas: this.T.feridasFora ?? 0, assalto, pagos: [], derrotadosFase: [], quest, resgate: assalto && !!this.J.q && this.emResgate(p) }; const T = this.T; T.podeMover = false; T.move = 0; T.influence = 0; T.agiu = true; T.lutou = true; this.diz(tx`Combate: ${inimigos.map(i => i.nome).join(', ')}`);
     for (const i of inimigos) if (!i.f.visivel) { i.f.visivel = true; this.trava(); }
     if (armadilha) { yield* this.bloqueia(); yield* this.recebe(); } else if (!quest?.semDistancia) yield* this.ataca('ranged'); if (!armadilha && this.vivos().length) { yield* this.bloqueia(); yield* this.recebe(); yield* this.ataca('attack'); }
