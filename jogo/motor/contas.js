@@ -1,5 +1,5 @@
 // Contas do combate e da progressão. Precisam dar o mesmo resultado que calculos.py (ver testes/contas.test.js).
-export const BLOQUEIO_FRACO = { physical: [], fire: ['physical', 'fire'], ice: ['physical', 'ice'], cold_fire: ['physical', 'fire', 'ice'] };
+export const BLOQUEIO_FRACO = { physical: [], fire: ['physical', 'fire'], ice: ['physical', 'ice'], cold_fire: ['physical', 'fire', 'ice'], psychic: ['physical', 'fire', 'ice', 'cold_fire'] };
 export const LINHAS_FAME = [0, 3, 8, 15, 24, 35, 48, 63, 80, 99, 120, 143];
 const LEVEL = { 1: [2, 5, 1], 3: [3, 5, 2], 5: [3, 6, 3], 7: [4, 6, 4], 9: [4, 7, 5], 11: [5, 7, 6] };
 const REPUTATION = [null, -5, -3, -2, -1, -1, 0, 0, 0, 1, 1, 2, 2, 3, 5];

@@ -14,6 +14,15 @@ Partida solo no navegador, com o mesmo login. `jogo/motor/` lê a lógica das ca
 - Testes: `cd jogo && npm test` (precisa de `mk_catalogo_dados` ao lado, ou de `MK_DADOS` e `MK_PECAS`). `PARTIDAS=200 npm test` joga mais partidas ao acaso.
 - Ao mudar qualquer arquivo, suba o `?v=` em `index.html`, `jogo/index.html` e nos imports de `jogo/`.
 
+## Expansões (`jogo/motor/expansoes.js`)
+
+Em Nova partida, a pessoa escolhe quais pacotes entram (`config.extras`): `cartas`, `units`, `inimigos` e `tiles` (The Lost Legion), `tezla` (inimigos e fichas de facção) e `dragao` (tiles com oasis, ziggurat e pyramid, inimigos possuídos). Qualquer combinação vale em qualquer cenário. Os sete heróis estão sempre disponíveis.
+
+- `NOVOS` traz os efeitos que só as expansões usam e `METODOS`, as regras delas; os dois entram em `Partida` no fim de `partida.js`. Sem pacote e com herói do jogo base, a partida corre igual à versão 9 das regras.
+- First Reconnaissance usa os tiles em ordem de número. Com `tiles` ou `dragao`, eles são embaralhados, senão os novos nunca apareceriam.
+- Muralhas ficam em `J.muros` (`"espaço|espaço"`); caminhos e andares conquistados, em `h.marcas`.
+- Ainda não entram: Volkare, facções com líder, e os cenários próprios de cada expansão.
+
 ## Voltar jogadas e prévias
 
 - **Voltar:** `limiteDe(herói)` diz até onde dá para voltar: nada novo revelado (`trava(motivo)` no motor) e nenhuma resposta de outro jogador depois. Todo efeito novo que mostre algo escondido precisa chamar `trava`.

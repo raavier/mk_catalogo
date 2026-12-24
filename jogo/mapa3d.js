@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=15';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=15';
+import * as T from './vendor/three.js?v=16';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=16';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 const VER = 'm3d1_', cor = c => new T.Color(c);
@@ -216,7 +216,13 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
         if (vira) virou = Math.max(virou, viraFicha(g, pousou + 140 * n++)); else if (A && !o) surge(g, novo ?? pousou);
       });
       for (const o of livres) caiu = Math.max(caiu, 1), E.caem = [...(E.caem ?? []).filter(c => c.id !== `${p}:${o.i}`), { id: `${p}:${o.i}`, o, p, em: E.fichas.get(`${p}:${o.i}`) ?? vagaFicha(p, o.i, a.inimigos.length, J, false) }];
+      Object.values(h.marcas ?? {}).forEach((i, n) => bandeira(E.corH(i), x + .5 - n * .3, z - .45 - n * .06));
       if (h.escudo) { const b = bandeira(E.corDono(h), x + .5, z - .45); if (a && !a.escudo) (E.hasteia ??= new Set()).add(p); b.userData.de = p; }
+    }
+    for (const m of J.muros ?? []) { // muralha: um murinho com ameias na borda entre os dois espaços
+      const [[x1, z1], [x2, z2]] = m.split('|').map(pos), g = new T.Group(), pedra = liso('#b9ab8c', { roughness: .95, flatShading: true }), bloco = (l, a, f, X, Y) => { const b = new T.Mesh(uma('bloco', () => new T.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4)), pedra); b.scale.set(l, a, f); b.position.set(X, Y, 0); g.add(b); }; bloco(.98, .26, .12, 0, .13);
+      for (let i = 0; i < 4; i++) bloco(.14, .1, .14, -.39 + i * .26, .31);
+      g.position.set((x1 + x2) / 2, ALTO, (z1 + z2) / 2); g.rotation.y = -Math.atan2(z2 - z1, x2 - x1) + Math.PI / 2; vivos.add(sombra(g));
     }
     // 4. o combate: cada lance na sua hora; quem perde só cai depois de levar o golpe
     const luta = planeja(A ? E.rastro?.lances : null, virou); n = 0;

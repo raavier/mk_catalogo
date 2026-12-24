@@ -1,11 +1,11 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=15';
-import { idioma, tabela, tx } from '../idioma.js?v=15';
+import { distancia, vizinhos } from './mapa.js?v=16';
+import { idioma, tabela, tx } from '../idioma.js?v=16';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 const CORES = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR = tabela(CORES);
 export const COR_M = tabela({ ...CORES, red: 'vermelho', white: 'branco', gold: 'dourado', black: 'preto' });
-const ELEM = tabela({ physical: '', fire: ' de Fogo', ice: ' de Gelo', cold_fire: ' de Fogo Frio' });
+const ELEM = tabela({ physical: '', fire: ' de Fogo', ice: ' de Gelo', cold_fire: ' de Fogo Frio', psychic: ' Psíquico' });
 const TIPO = tabela({ block: 'Bloqueio', melee: 'Ataque', ranged: 'Ataque à Distância', siege: 'Ataque de Cerco' });
 /** “Ataque de Fogo à Distância”, “Ranged Fire Attack”… com o valor junto, se houver. */
 export function golpe(tipo, elemento, n) {
@@ -17,22 +17,36 @@ const OPOSTA = { red: 'blue', blue: 'red', green: 'white', white: 'green', gold:
 
 /** Nomes dos verbos que o motor sabe executar; o teste de cobertura compara com os que as cartas usam. */
 export const FEITOS = {
-  *attack(e, c) { this.T.ataque.push({ kind: e.kind, element: e.element, value: this.soma('attack', this.valor(e.amount, c), c, e), c }); this.marcaAtaque(c); },
-  *block(e, c) { const v = this.valor(e.amount, c); this.T.bloqueio.push({ element: e.element, value: typeof v === 'function' ? a => this.bonusDe('block', c) + v(a) : this.soma('block', v, c, e), dobra: e.double_against, c }); this.marcaAtaque(c); },
-  *move(e, c) { this.T.move += this.soma('move', this.valor(e.amount, c), c, e); },
-  *influence(e, c) { this.T.influence += this.soma('influence', this.valor(e.amount, c), c, e); },
+  *attack(e, c) {
+    let kind = e.kind; if (this.T.fantasma && kind === 'melee' && c?.carta) { kind = 'ranged'; this.T.fantasma = false; }
+    const p = { kind, element: e.element, value: this.soma('attack', this.valor(e.amount, c), c, e), c }; this.T.ataque.push(p); if (c) c.ult = p; this.marcaAtaque(c);
+  },
+  *block(e, c) { const v = this.valor(e.amount, c); this.T.bloqueio.push({ element: e.element, value: typeof v === 'function' ? a => this.bonusDe('block', c) + v(a) : this.soma('block', v, c, e), dobra: e.double_against, c }); if (c) c.ult = this.T.bloqueio.at(-1); this.marcaAtaque(c); },
+  *move(e, c) { this.T.move += this.soma('move', this.valor(e.amount, c), c, e); if (c) c.ult = 'move'; },
+  *influence(e, c) { this.T.influence += this.soma('influence', this.valor(e.amount, c), c, e); if (c) c.ult = 'influence'; },
   *heal(e, c) { if (!this.C) yield* this.curar(this.valor(e.amount, c)); },
-  *draw_cards(e, c) { this.compra(this.valor(e.amount, c)); },
-  *gain_fame(e, c) { if (e.amount?.window === 'this_turn') this.T.depois.push({ e, c }); else this.fama(this.valor(e.amount, c)); },
-  *change_reputation(e, c) { if (e.amount?.window === 'this_turn') this.T.depois.push({ e, c }); else this.reputacao(this.valor(e.amount, c)); },
-  *take_wound(e) { if (e.to === 'hand' || !e.to) yield* this.ferir(1); else this.H.descarte.push(this.nova('wound')); },
+  *draw_cards(e, c) { this.compra(this.valor(e.amount, c)); if (e.amount?.per === 'wound_healed_from_hand') this.T.reacoes.push({ e: { event: 'wound_healed_from_hand', effects: [{ do: 'draw_cards', amount: e.amount.each }] }, c, n: 0 }); },
+  *gain_fame(e, c) { if (e.amount?.per === 'enemy_defeated_by_this_attack') this.T.porDerrota.push({ e, c }); else if (e.amount?.window === 'this_phase') this.T.nestaFase.push({ e, c }); else if (e.amount?.window === 'this_turn') this.T.depois.push({ e, c }); else this.fama(this.valor(e.amount, c)); },
+  *change_reputation(e, c) { if (e.amount?.per === 'enemy_defeated_by_this_attack') this.T.porDerrota.push({ e, c }); else if (e.amount?.window === 'this_turn') this.T.depois.push({ e, c }); else this.reputacao(this.valor(e.amount, c)); },
+  *take_wound(e) { if (e.to === 'hand_or_discard_pile' && (yield* this.escolhe(tx('Pôr o Wound onde?'), [{ texto: tx('Na mão'), v: 1 }, { texto: tx('No descarte'), v: 0 }])).v) yield* this.ferir(1); else if (e.to === 'hand' || !e.to) yield* this.ferir(1); else this.H.descarte.push(this.nova('wound')); },
   *choose_one(e, c) {
     const uteis = e.options.filter(o => this.util(o, c)), l = uteis.length ? uteis : e.options;
     yield* this.fazer((yield* this.escolhe(tx('Escolha um efeito'), l.map(o => ({ texto: this.frase(o, c), v: o })))).v, c);
   },
   *by_time(e, c) { yield* this.fazer(this.noite ? e.night : e.day, c); },
-  *if(e, c) { yield* this.fazer((this.condicao(e.condition, c) ? e.effects : e.otherwise) ?? [], c); },
-  *by_color(e, c) { yield* this.fazer(e.cases[c.cor] ?? [], c); },
+  *if(e, c) {
+    const T = this.T; switch (e.condition) { // condições que só se resolvem depois
+      case 'end_turn_in_hills': case 'end_turn_in_mountains': T.fimSe.push({ e, c }); return; case 'this_attack_defeated_enemy': T.porDerrota.push({ e: { ...e, do: 'if' }, c }); return;
+      case 'defeat_that_enemy_alone': if (c.alvo) c.alvo.duelo = 1; return; case 'recruited_this_turn': yield* this.fazer(e.effects, c); return;
+      case 'played_as_action': if (!this.C && !T.agiu && !T.conjunto && (yield* this.escolhe(tx('Jogar como a ação do turno?'), [{ texto: tx('Não'), v: 0 }, { texto: tx('Sim'), v: 1 }])).v) { T.agiu = true; T.podeMover = false; T.move = 0; yield* this.fazer(e.effects, c); } return;
+      case 'no_unit_recruited': if (!T.recrutouPagando) T.semRecrutar = true;
+    }
+    yield* this.fazer((this.condicao(e.condition, c) ? e.effects : e.otherwise) ?? [], c);
+  },
+  *by_color(e, c) {
+    if (e.of === 'source_die') { const l = BASICAS.filter(x => this.J.fonte.some(d => d.cor === x) && this.util(e.cases[x], c)); if (l.length) yield* this.fazer(e.cases[yield* this.escolheCor(tx('Qual cor da Source?'), l)], c); return; }
+    if (Array.isArray(c.cor) && c.cor.length > 1 && this.novo) c = { ...c, cor: yield* this.escolheCor(tx('A carta conta como qual cor?'), c.cor) }; yield* this.fazer(e.cases[c.cor] ?? [], c);
+  },
   *nothing() {},
   *in_phase(e, c) { this.T.naFase.push({ fase: e.phase, efeitos: e.effects, c }); },
   *gain_crystal(e, c) { for (let n = this.valor(e.amount, c); n > 0; n--) for (const cor of yield* this.corDe(e.color, c)) this.cristal(cor); },
@@ -56,7 +70,8 @@ export const FEITOS = {
   *discard(e, c) { yield* this.largar({ ...e, effects: [] }, c, 'descartar'); },
   *throw_away_wounds(e, c) {
     if (e.scope === 'received_this_turn') { for (const id of this.T.feridas) for (const z of ['mao', 'descarte']) this.tira(z, id); return; }
-    const n = e.scope === 'hand_up_to_two' ? 2 : Infinity; let i = 0;
+    if (e.scope === 'discard_pile_one') { const w = this.H.descarte.find(x => x.key === 'wound'); if (w) this.tira('descarte', w.id); return; }
+    const n = e.scope === 'hand_up_to_two' ? 2 : e.scope === 'hand_one' ? 1 : Infinity; let i = 0;
     for (; i < n; i++) { const w = this.H.mao.find(x => x.key === 'wound'); if (!w) break; this.tira('mao', w.id); if (c) c.feridasFora = i + 1; }
   },
   *gain_card(e, c) {
@@ -104,8 +119,12 @@ export const FEITOS = {
   *choose_color(e, c) { const cor = yield* this.escolheCor(tx('Escolha uma cor'), e.colors); yield* this.fazer(e.effects, { ...c, cor }); },
   *throw_away_that_wound() { for (const z of ['mao', 'descarte']) this.tira(z, this.T.feridas.at(-1)); },
   *spend_attached_unit(e, c) { c.unit.gasta = true; },
-  *move_cost(e) { this.T.custos.push(e); },
-  *allow_terrain(e) { this.T.permitido[e.terrain] = Math.min(e.cost, this.T.permitido[e.terrain] ?? 9); },
+  *move_cost(e, c) {
+    if (e.terrains === 'one_space') { this.T.umEspaco.push(e); return; }
+    if (e.terrains === 'one_terrain_type') { const l = ['plains', 'hills', 'forest', 'wasteland', 'desert', 'swamp'].filter(t => (this.J.custos[t]?.[this.J.noite ? 'night' : 'day'] ?? 0) > e.minimum), t = (yield* this.escolhe(tx('Desconto em qual terreno?'), l.map(t => ({ texto: this.nm(`terreno:${t}`), v: t })))).v; this.T.custos.push({ ...e, terrains: [t] }); return; }
+    this.T.custos.push(e);
+  },
+  *allow_terrain(e) { this.T.permitido[e.terrain] = Math.min(e.cost, this.T.permitido[e.terrain] ?? 9); if (e.safe) this.T.seguros.push(e.terrain); },
   *extended_reach(e) { this.T.alcance = e.spaces; },
   *no_provoke() { this.T.naoProvoca = true; },
   *reveal_as_day() { this.T.revelaComoDia = true; yield* this.revelaVizinhos(); },
@@ -120,22 +139,24 @@ export const FEITOS = {
   *start_assault() { if (this.T.assaltoDireto) this.T.assaltar = true; },
   *modify(e, c) {
     if (e.target === 'enemy_blocked_by_this' && !c.bloqueou) { (c.aoBloquear ??= []).push(e); return; }
+    if (e.target === 'other_own_units') { this.T.bonusUnits.push({ ...e, menos: c.unit }); return; }
     if (e.target === 'all_own_units' || e.target === 'attached_unit') { if (e.target === 'all_own_units') this.T.bonusUnits.push(e); return; }
-    for (const i of yield* this.alvos(e.target, c)) if (e.stats.includes('armor')) this.armor(i, e.amount_if_fortified !== undefined && this.camadas(i) ? e.amount_if_fortified : e.amount, e.minimum ?? 1);
+    for (const i of yield* this.alvos(e.target, c, c.unit?.key === 'shocktroops')) if (e.stats.includes('armor') && !this.arcano(i)) { const antes = i.armor; this.armor(i, e.amount_if_fortified !== undefined && this.camadas(i) ? e.amount_if_fortified : e.amount, e.minimum ?? 1); if (i.provocado === 0) i.provocado = antes - i.armor; }
   },
   *armor_per_resistance(e, c) { for (const i of yield* this.alvos('chosen_enemy', c)) this.armor(i, e.amount * i.res.length, e.minimum); },
   *lose_resistance(e, c) { for (const i of yield* this.alvos(e.target, c)) i.res = e.element === 'all' ? [] : i.res.filter(x => x !== e.element); },
-  *lose_fortification(e, c) { for (const i of yield* this.alvos(e.target, c)) { i.hab = i.hab.filter(x => x !== 'fortified'); i.local = false; } },
-  *ignore_site_fortifications() { for (const i of this.vivos()) i.local = false; },
-  *gain_resistance(e) { if (e.target === 'all_own_units') this.T.resUnits.push(...(e.element === 'all' ? ['physical', 'fire', 'ice'] : [e.element])); },
-  *enemy_does_not_attack(e, c) { for (const i of yield* this.alvos(e.target, c)) for (const a of i.ataques) a.fora = true; },
-  *attack_loses_abilities(e, c) { for (const i of yield* this.alvos(e.target, c)) { i.hab = i.hab.filter(x => !['swift', 'brutal', 'poison', 'paralyze', 'assassination', 'vampiric', 'cumbersome'].includes(x)); for (const a of i.ataques) if (a.hab) a.hab = []; } },
+  *lose_fortification(e, c) { for (const i of yield* this.alvos(e.target, c)) { i.hab = i.hab.filter(x => x !== 'fortified'); i.local = false; i.muro = false; } },
+  *ignore_site_fortifications() { for (const i of this.vivos()) if (!this.arcano(i)) i.local = false; },
+  *gain_resistance(e, c) { if (e.target === 'chosen_unit') { const l = this.H.units.filter(u => this.podeUnit(u)); if (l.length) this.T.resDaUnit.push({ u: (yield* this.escolhe(tx('Qual Unit ganha a resistência?'), l.map(u => ({ texto: this.nomeUnit(u), v: u })))).v.id, el: e.element }); return; }
+    if (e.target === 'all_own_units') this.T.resUnits.push(...(e.element === 'all' ? ['physical', 'fire', 'ice'] : [e.element])); },
+  *enemy_does_not_attack(e, c) { for (const i of yield* this.alvos(e.target, c)) this.impede(i); },
+  *attack_loses_abilities(e, c) { for (const i of yield* this.alvos(e.target, c, true)) { i.hab = i.hab.filter(x => !['swift', 'brutal', 'poison', 'paralyze', 'assassination', 'vampiric', 'cumbersome'].includes(x)); for (const a of i.ataques) if (a.hab) a.hab = []; } },
   *cancel_attack() { const l = this.ataquesAbertos(); if (l.length) (yield* this.escolhe(tx('Cancelar qual ataque?'), l.map(a => ({ texto: this.nomeAtaque(a), v: a })))).v.a.fora = true; },
   *target_more_enemies(e, c) {
     for (let custo = e.first_cost; custo <= this.T.move; custo += e.increase) {
-      const l = this.vivos().filter(i => i.ataques.some(a => !a.fora) && !this.imune(i, c)); if (!l.length) return;
+      const l = this.vivos().filter(i => i.ataques.some(a => !a.fora) && !this.imune(i, c) && !this.arcano(i)); if (!l.length) return;
       const i = (yield* this.escolhe(tx`Pagar ${custo} de Move para outro inimigo não atacar?`, [...l.map(i => ({ texto: i.nome, v: i })), { texto: tx('Parar'), v: null }])).v; if (!i) return;
-      this.T.move -= custo; for (const a of i.ataques) a.fora = true;
+      this.T.move -= custo; this.impede(i);
     }
   },
   *destroy(e, c) { for (const i of yield* this.alvos(e.target, c)) this.derrota(i); },
@@ -144,15 +165,20 @@ export const FEITOS = {
   *convert_move(e) { this.T.converteMove.push(...e.rates); },
   *multiply(e) { this.T.dobraFisico = e.factor; },
   *all_attacks_become(e) { this.T.vira.push(e); },
-  *boost_cards(e) { this.T.reforco = e.boosts; },
+  *boost_cards(e, c) { if (e.boosts[0].stat === 'move') this.T.reforcoMove.push({ resta: e.scope === 'next_card' ? 1 : Infinity, amount: e.boosts[0].amount, de: c.carta }); else this.T.reforco = e.boosts; },
   *boost_activated_unit(e) { this.T.lideranca = e.options; },
   *powered_card_bonus(e, c) { this.T.sobrecarga = { cor: c.marca, valor: e.amount }; },
   *repeat_per(e, c) {
     if (e.per === 'crystal_set_of_four') { for (let n = Math.min(...BASICAS.map(x => this.H.cristais[x])); n > 0; n--) yield* this.fazer(e.effects, c); }
+    else if (e.per === 'card_discarded_for_this') for (const x of c.largadasL ?? []) yield* this.fazer(e.effects, { ...c, largada: x });
     else this.T.aoDerrotar.push({ efeitos: e.effects, c });
   },
   *when(e, c) {
-    if (e.event === 'your_next_turn') this.H.proximo.push({ e, c });
+    if (e.event === 'attack_phase_start') { if (this.C?.fase !== 'attack') this.T.naFase.push({ fase: 'attack_phase', efeitos: e.effects, c, cond: e.condition }); else if (!e.condition || this.condicao(e.condition, c)) yield* this.fazer(e.effects, c); }
+    else if (e.event === 'target_blocked') { for (const i of yield* this.alvos('chosen_enemy', c)) i.destruir = true; }
+    else if (e.event === 'you_move_a_space') this.T.aoMover.push({ e, c });
+    else if (e.event === 'end_of_combat') { if (this.C) this.T.fimCombate.push({ e, c }); else yield* this.fazer(e.effects, c); }
+    else if (e.event === 'your_next_turn') this.H.proximo.push({ e, c });
     else if (e.event === 'other_player_uses_claimed_color') this.H.maldicao = this.H.dadoTomado?.cor ?? null;
     else if (e.event === 'turn_end') this.T.fim.push({ e, c });
     else if (e.event === 'turn_start') this.H.porTurno.push({ e, c });
@@ -169,6 +195,7 @@ export const FEITOS = {
   *return_played_cards() { this.H.mao.push(...this.H.jogo.splice(0)); }, *skip_draw() { this.T.naoCompra = true; }, *extra_turn() { this.T.outroTurno = true; },
   *return_spent_crystals() { for (const x of this.T.cristaisGastos) this.H.cristais[x] = Math.min(3, this.H.cristais[x] + 1); this.T.cristaisGastos = []; },
   *ready(e, c) {
+    if (e.target === 'units_healed') { this.T.prontaCuradas = true; for (const u of this.H.units) if (this.T.unitsCuradas.includes(u.id)) u.gasta = false; return; }
     if (e.target === 'all_own_units') { for (const u of this.H.units) u.gasta = false; return; }
     if (e.target === 'attached_unit') { c.unit.gasta = false; return; }
     const l = this.H.units.filter(u => u.gasta && u !== c.unit && this.def(u.key).level <= (e.max_level ?? 9)); if (!l.length) return;
@@ -179,6 +206,7 @@ export const FEITOS = {
     for (;;) { const l = this.H.units.filter(u => u.gasta && this.def(u.key).level <= n); if (!l.length) return; const u = (yield* this.escolhe(tx`Deixar Units Ready (restam ${n} Levels)`, [...l.map(u => ({ texto: this.nomeUnit(u), v: u })), { texto: tx('Parar'), v: null }])).v; if (!u) return; u.gasta = false; n -= this.def(u.key).level; }
   },
   *heal_unit(e, c) {
+    if (e.target === 'all_own_units') { for (const u of this.H.units) u.feridas = 0; return; }
     const l = e.target === 'that_unit' ? [c.prontaUnit].filter(u => u?.feridas) : this.H.units.filter(u => u.feridas); if (!l.length) return;
     (yield* this.escolhe(tx('Curar 1 Wound de qual Unit?'), l.map(u => ({ texto: this.nomeUnit(u), v: u })))).v.feridas--;
   },
@@ -187,7 +215,7 @@ export const FEITOS = {
     const n = Math.min(e.count, this.H.descarte.length), l = [];
     for (let i = 0; i < n; i++) l.push(...this.H.descarte.splice(e.pick === 'choose' ? (yield* this.escolhe(tx('Recupere uma carta do descarte'), this.H.descarte.map((x, j) => ({ texto: this.nome(x), carta: x.key, v: j })))).v : this.sorteia(this.H.descarte.length), 1));
     if (e.pick !== 'choose' && n) this.trava();
-    if (e.to === 'deck_shuffled') this.embaralha(this.H.deck.splice(0, 0, ...l) && this.H.deck);
+    if (e.to === 'deck_bottom') this.H.deck.push(...l); else if (e.to === 'deck_shuffled') this.embaralha(this.H.deck.splice(0, 0, ...l) && this.H.deck);
     else if (l.length) (yield* this.escolhe(tx('Pôr as cartas onde?'), [{ texto: tx('Em cima do Deed deck'), v: 1 }, { texto: tx('Embaixo do Deed deck'), v: 0 }])).v ? this.H.deck.unshift(...l) : this.H.deck.push(...l);
   },
   *shuffle_discard_into_deck() { this.H.deck.push(...this.H.descarte.splice(0)); this.embaralha(this.H.deck); },
@@ -206,16 +234,16 @@ export const FEITOS = {
   },
   *use_that_card(e, c) { for (let n = 0; n < e.times; n++) yield* this.fazer(this.def(c.largada.key).modes.find(m => m.mode === e.use).effects, { ...c, cores: this.def(c.largada.key).color, bonus: null }); },
   *use_offer_card(e, c) {
-    const l = this.J.ofertaSpells.filter(x => this.def(x).color.some(y => [].concat(c.cor).includes(y))).flatMap(x => this.def(x).modes.filter(m => this.podePagar(m.cost.mana) && this.naHora(m) && this.util(m.effects, { cores: this.def(x).color })).map(m => ({ x, m }))); if (!l.length) return;
-    const { x, m } = (yield* this.escolhe(tx('Lance uma Spell da oferta'), l.map(o => ({ texto: this.nm(o.x, this.def(o.x).modes.indexOf(o.m)), carta: o.x, v: o })))).v; yield* this.pagar(m.cost.mana); this.contaSpell(x); yield* this.fazer(m.effects, { ...c, cores: this.def(x).color });
+    const daVez = m => (e.use === 'as_from_hand' || (m.mode ?? 'basic') === e.use) && (e.free || this.podePagar(m.cost.mana)), l = (e.from === 'advanced_action_offer' ? this.J.ofertaAcoes : this.J.ofertaSpells).filter(x => x !== c.carta?.key).filter(x => e.color === 'any' || this.def(x).color.some(y => [].concat(c.cor).includes(y))).flatMap(x => this.def(x).modes.filter(m => daVez(m) && (!e.free || e.even_by_day || this.noite || !m.cost?.mana?.includes('black')) && this.naHora(m) && this.util(m.effects, { cores: this.def(x).color })).map(m => ({ x, m }))); if (!l.length) return;
+    const { x, m } = (yield* this.escolhe(e.from === 'advanced_action_offer' ? tx('Use qual Advanced Action da oferta?') : tx('Lance uma Spell da oferta'), l.map(o => ({ texto: this.nm(o.x, this.def(o.x).modes.indexOf(o.m)), carta: o.x, v: o })))).v; if (!e.free) yield* this.pagar(m.cost.mana); this.contaSpell(x); yield* this.fazer(m.effects, { ...c, cores: this.def(x).color });
   },
   *use_offer_unit() {
-    const l = this.J.ofertaUnits.filter(x => this.def(x).type === 'unit').flatMap(x => this.def(x).modes.filter(m => this.pagaModo(m) && this.naHora(m) && this.util(m.effects, {})).map(m => ({ x, m }))); if (!l.length) return;
+    const l = this.J.ofertaUnits.filter(x => this.def(x).type === 'unit' && !this.def(x).recruit.interaction_only).flatMap(x => this.def(x).modes.filter(m => this.pagaModo(m) && this.naHora(m) && this.util(m.effects, {})).map(m => ({ x, m }))); if (!l.length) return;
     const { x, m } = (yield* this.escolhe(tx('Use uma habilidade de Unit da oferta'), l.map(o => ({ texto: `${this.nm(o.x)}: ${this.frase(o.m.effects)}`, carta: o.x, v: o })))).v;
     if (m.cost.spend_unit_and_mana) yield* this.pagar(m.cost.spend_unit_and_mana); yield* this.fazer(m.effects, { cores: m.cost.spend_unit_and_mana ?? [], unit: { key: x, feridas: 0 } });
   },
   *recruit_free() { yield* this.recrutaGratis(); },
-  *spend_influence(e, c) { this.T.compraExtra.push({ e, c }); },
+  *spend_influence(e, c) { if (!e.effects.some(x => x.do === 'gain_card')) this.T.trocas.push({ e, c }); else this.T.compraExtra.push({ e, c }); },
   *sideways_bonus(e, c) { this.T.lado = { ...e, cor: c.cor }; }, *wound_sideways(e) { this.T.feridaDeLado = e.value; },
   *roll_mana_dice(e, c) { for (let n = 0; n < e.count; n++) { const cor = this.rolaDado(); this.diz(tx`Dado: ${COR_M[cor]}`); this.trava(); for (const r of e.results) if (r.colors.includes(cor)) yield* this.fazer(r.effects, { ...c, cor }); } },
   *push_attack(e, c) {

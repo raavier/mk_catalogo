@@ -40,3 +40,6 @@ table.pts{width:100%;border-collapse:collapse}.pts td{padding:6px 4px;border-bot
 #dlg .pt{margin:4px 0 8px;line-height:1.45}#dlg details{margin:10px 0}#dlg>img.skill{max-width:300px;margin:auto;display:block;border-radius:8px}.tira img.skill{aspect-ratio:1.52;border-radius:5px}
 .nc small{display:block;font-weight:400;font-size:.75em;opacity:.7}.idioma{max-width:260px;margin:8px 0 8px auto}.idioma button{min-height:40px;padding:6px 10px;font-size:.9rem}#vLogin .idioma{margin:0 auto 12px}
 .idioma button{text-align:center}
+
+.pacotes{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:8px 0}#vInicio .pacotes button{margin:0;text-align:left;padding:8px 10px}
+.ini .posse{display:flex;align-items:center;gap:4px}.ini .posse img{width:24px;height:24px}

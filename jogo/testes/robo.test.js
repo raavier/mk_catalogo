@@ -1,6 +1,6 @@
 // Um robô joga partidas inteiras ao acaso; a cada passo o estado precisa continuar coerente.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida, FORA } from '../motor/partida.js'; import { FEITOS } from '../motor/efeitos.js?v=15'; import { dados } from './dados.js'; import { robo } from './joga.js';
+import { Partida, FORA } from '../motor/partida.js'; import { FEITOS } from '../motor/efeitos.js?v=16'; import { dados } from './dados.js'; import { robo } from './joga.js';
 const N = +(process.env.PARTIDAS ?? 15);
 for (const cenario of ['first_reconnaissance', 'solo_conquest']) for (const heroi of ['arythea', 'tovak', 'norowas', 'goldyx']) test(`${cenario}, ${heroi}: ${N} partidas até o fim`, () => {
   for (let i = 1; i <= N; i++) { const p = new Partida(dados, { cenario, heroi, semente: i, treino: i % 3 > 0 }); try { robo(p, i * 7919); } catch (e) { e.message = `semente ${i}, resposta ${p.respostas.length}: ${e.message}`; throw e; } assert.ok(p.fim); }
