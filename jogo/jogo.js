@@ -1,9 +1,10 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { Partida } from './motor/partida.js?v=25';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=25'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=25'; import { SETAS } from './motor/volkare.js?v=25'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=25'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO } from './motor/apocalipse.js?v=25'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=25'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO } from './motor/fas.js?v=25'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=25';
-import { COR, COR_M, golpe } from './motor/efeitos.js?v=25';
-import * as O from './online.js?v=25'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=25'; import * as Som from './som.js?v=25';
-import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=25';
+import { avisoFim } from './motor/aviso.js?v=26';
+import { Partida } from './motor/partida.js?v=26';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=26'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=26'; import { SETAS } from './motor/volkare.js?v=26'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=26'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO } from './motor/apocalipse.js?v=26'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=26'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO } from './motor/fas.js?v=26'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=26';
+import { COR, COR_M, golpe } from './motor/efeitos.js?v=26';
+import * as O from './online.js?v=26'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=26'; import * as Som from './som.js?v=26';
+import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=26';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 13, motorDe = async v => !v || [9, 10, 11, 12, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -154,7 +155,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = localStorage.mk_jogo_mapa = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** O 3D só é baixado quando alguém o escolhe. Se o aparelho não conseguir, volta para as fotos. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=25').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=26').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; if (modo !== '3d') return; modo = localStorage.mk_jogo_mapa = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
@@ -460,11 +461,16 @@ function cartaoInimigo(i, pv) {
     pv?.tipo === 'ataque' && al.length ? barra(P.C.fase === 'ranged' ? tx('Ranged/Siege') : tx('Attack'), al[0]) : null);
 }
 const mini = key => el('figure', {}, el('button', { style: 'padding:0;width:100%', onclick: () => abreCarta(key, []) }, foto(key)), nm(key));
+/** Faixa no topo, sempre à vista, quando o Round ou a partida está acabando. */
+function faixaFim() {
+  const a = ON.d.estado === 'jogando' ? avisoFim(P, ON.eu) : null; if (!a) return null;
+  return el('button', { id: 'faixaFim', class: a.nivel, onclick: () => mostra(false, el('h2', {}, a.titulo), a.porque.map(x => el('p', {}, x))) }, `${a.nivel === 'ultimo' ? '⚠' : '⏳'} ${a.titulo}`);
+}
 function pinta(centra) {
   sincFichas(); const J = P.J, H = EU(), nv = nvDe(EU()), D = J.dummy, pd = P.pedido, minha = minhaVez(); document.title = minha && P.varios ? tx('● Sua vez') : tx('Jogo'); localStorage.setItem(kVisto(ON.id), P.log.length); localStorage.setItem(kVistas(ON.id), P.respostas.length);
   troca($('#topo'), el('b', {}, J.round ? tx`${J.noite ? '🌙' : '☀️'} Round ${J.round}/${J.rounds}` : tx('Preparação')), el('button', { class: 'lk', id: 'bQuadro', onclick: abreQuadro }, tx`Fame ${H.fame} · Rep. ${H.reputation > 0 ? '+' : ''}${H.reputation} · Level ${nv.level}`), el('button', { class: 'lk', id: 'bCenario', onclick: abreCenario }, tx('Cenário')), J.q ? el('button', { class: 'lk', id: 'bQuests', onclick: () => mostra(false, ...painelQuests()) }, `Quests ${H.qp}`) : null, J.qf ? el('button', { class: 'lk', id: 'bQf', onclick: () => mostra(false, ...painelQf(), el('details', {}, el('summary', {}, tx('Como funciona')), el('ul', {}, comoQf().map(x => el('li', { class: 'peq' }, x))))) }, `★ ${H.qf.length}`) : null, el('span', {}, tx`Armor ${nv.armor}`), 
     el('span', { id: 'sFonte' }, tx('Source '), bolas(J.fonte, 1)), el('span', { id: 'sCristais' }, tx('Cristais '), bolas(lista(H.cristais))), P.T?.cura && P.H === H ? el('span', { id: 'sCura' }, tx`Heal guardado: ${P.T.cura}`) : null, lista(H.manas).length ? el('span', { id: 'sManas' }, tx('Mana '), bolas(lista(H.manas))) : null,
-    pilhas(H, el('span', { class: 'fim' }, el('button', { id: 'volta', class: podeVoltar() ? '' : 'nao', 'aria-label': tx('Voltar jogadas'), onclick: abreVolta }, '↶'), el('button', { 'aria-label': tx('Menu'), onclick: menu },'⋯')))); const uf = $('#feito'), fe = ON.feito ?? []; uf.hidden = !fe.length; uf.textContent = fe.length ? `${fe.at(-1)}${fe.length > 1 ? ` (+${fe.length - 1})` : ''}` : ''; uf.onclick = () => mostra(false, el('h2', {}, tx('O que acabou de acontecer')), el('ul', {}, fe.map(x => el('li', {}, x))));
+    pilhas(H, el('span', { class: 'fim' }, el('button', { id: 'volta', class: podeVoltar() ? '' : 'nao', 'aria-label': tx('Voltar jogadas'), onclick: abreVolta }, '↶'), el('button', { 'aria-label': tx('Menu'), onclick: menu },'⋯'))), faixaFim()); const uf = $('#feito'), fe = ON.feito ?? []; uf.hidden = !fe.length; uf.textContent = fe.length ? `${fe.at(-1)}${fe.length > 1 ? ` (+${fe.length - 1})` : ''}` : ''; uf.onclick = () => mostra(false, el('h2', {}, tx('O que acabou de acontecer')), el('ul', {}, fe.map(x => el('li', {}, x))));
   pintaMapa(centra);
   const L = $('#luta'); L.hidden = !P.C; if (P.C) { const pv = minha && P.previa ? P.previa() : null; troca(L, pv?.todos ? el('div', { class: 'juntos' }, barra(tx('Todos juntos'), pv.todos)) : null, ...P.C.inimigos.map(i => cartaoInimigo(i, pv))); }
   const nv0 = $('#novas'); nv0.hidden = !ON.novas.length; troca(nv0, el('b', {}, tx('Enquanto você esperava')), el('ul', {}, ON.novas.slice(-40).map(x => el('li', {}, x)))); nv0.scrollTop = 1e6;

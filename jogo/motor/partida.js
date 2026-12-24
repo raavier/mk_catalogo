@@ -1,10 +1,10 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=25';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=25';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=25';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=25'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=25'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=25'; import { APOC, METODOS_APOC } from './apocalipse.js?v=25'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=25';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=25'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=25';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=25';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=26';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=26';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=26';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=26'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=26'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=26'; import { APOC, METODOS_APOC } from './apocalipse.js?v=26'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=26';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=26'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=26';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=26';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -816,7 +816,7 @@ export class Partida {
     while (J.round < J.rounds) { if (yield* this.rodada()) break; } if (J.volk && !J.volk.derrotado) J.perdeu ??= tx('o último Round acabou com Volkare em jogo'); this.H = H; this.termina(); return this.fim;
   }
   *rodada() {
-    const J = this.J, solo = !this.varios; this.trava(tx('começou outro Round')); J.round++; J.noite = (J.round % 2 === 0) !== !!J.fa?.noite; J.anunciado = null; this.diz(tx`— Round ${J.round} (${J.noite ? tx('noite') : tx('dia')}) —`, true);
+    const J = this.J, solo = !this.varios; this.fechando = false; this.trava(tx('começou outro Round')); J.round++; J.noite = (J.round % 2 === 0) !== !!J.fa?.noite; J.anunciado = null; this.diz(tx`— Round ${J.round} (${J.noite ? tx('noite') : tx('dia')}) —`, true);
     for (const p in J.mapa) if (J.mapa[p].ruina && !J.noite) J.mapa[p].ruina.visivel = true;
     if (J.round > 1) {
       const a = J.ofertaAcoes.pop(); if (a) { (J.dummy ? J.dummy.deck : J.baralhoAcoes).push(a); if (J.baralhoAcoes.length) J.ofertaAcoes.unshift(J.baralhoAcoes.shift()); }
@@ -848,6 +848,7 @@ export class Partida {
       if (J.finais) { J.finais.delete(e); if (!J.finais.size) return true; } else if (this.acabou() && !J.anunciado) { J.finais = new Set([...J.herois.keys()].filter(i => !J.herois[i].fora)); this.diz(tx('Objetivo cumprido: último turno'), true); }
       if (this.acabou() && solo && J.anunciado) return true;
     }
+    this.fechando = true; // o Round já acabou: avisoFim não tem o que dizer
     if (J.coop && !J.volk && !J.tz && !J.fa?.semDescarte && J.ap?.cen !== 'apocalypse_is_here' && J.rounds - J.round >= 2 && !this.acabou()) { this.H = J.herois[J.ordem[0]]; const x = (yield* this.escolhe(tx('Escolham uma Tactic usada neste Round para sair do jogo'), J.herois.map(h => ({ texto: this.nm(h.tatica.key), carta: h.tatica.key, v: h.tatica.key })))).v; J.taticas = J.taticas.filter(t => t !== x); this.diz(tx`${this.nm(x)} saiu do jogo`, true); }
     if (J.ap) yield* this.fimDoRoundApoc(); return this.acabou() || !!(J.ap && J.perdeu);
   }

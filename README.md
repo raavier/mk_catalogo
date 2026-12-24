@@ -76,6 +76,8 @@ As 30 cartas oficiais, como regra opcional (`quests` em `config.extras`) em qual
 - **Voltar:** `limiteDe(herói)` diz até onde dá para voltar: nada novo revelado (`trava(motivo)` no motor) e nenhuma resposta de outro jogador depois. Todo efeito novo que mostre algo escondido precisa chamar `trava`.
 - **Prévias:** `alcance()` (Move) e `previa()` (Block e Attack) só leem o estado e usam as mesmas contas das jogadas.
 
+- **Último turno:** `avisoFim(partida, herói)`, em `motor/aviso.js`, só lê o estado e diz se é o último turno, da Rodada ou da partida, e por quê. A faixa fica no topo da tela. `testes/aviso.test.js` compara o aviso com os turnos que de fato acontecem.
+
 ## Mapa em 3D
 
 - `jogo/mapa3d.js` só desenha: `leMapa()` e `pinta3d()`, em `jogo.js`, dizem o que cada espaço mostra, igual para os três mapas. A câmera (`cam`) e os gestos também são os mesmos.

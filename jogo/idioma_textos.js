@@ -1455,4 +1455,19 @@ export const TEXTOS = {
   // Quests feitas por fãs, mais
   'Qual Artifact está no topo do baralho?': ['Qual Artefato está no topo do baralho?', 'Which Artifact is on top of the deck?'],
   'O Artifact do topo é {0}': ['O Artefato do topo é {0}', 'The top Artifact is {0}'],
+  // Aviso de último turno
+  'Este é o último Round: com ele, a partida acaba.': ['Esta é a última Rodada: com ela, a partida acaba.', 'This is the last Round: the game ends with it.'],
+  'Último turno da partida': ['Último turno da partida', 'Last turn of the game'],
+  'Falta só um turno seu na partida': ['Falta só um turno seu na partida', 'You have only one turn left in the game'],
+  'O objetivo foi cumprido. Cada jogador tem um último turno, e a partida acaba.': ['O objetivo foi cumprido. Cada jogador tem um último turno, e a partida acaba.', 'The goal has been met. Each player gets one last turn, then the game ends.'],
+  'Você anunciou o fim do Round. Os outros jogam mais um turno cada, e o Round acaba.': ['Você anunciou o fim da Rodada. Os outros jogam mais um turno cada, e a Rodada acaba.', 'You announced the end of the Round. The others take one more turn each, then the Round ends.'],
+  '{0} anunciou o fim do Round. Os outros jogam mais um turno cada, e o Round acaba.': ['{0} anunciou o fim da Rodada. Os outros jogam mais um turno cada, e a Rodada acaba.', '{0} announced the end of the Round. The others take one more turn each, then the Round ends.'],
+  'O baralho do Dummy acabou, e ele anunciou o fim do Round. Cada jogador tem só mais um turno.': ['O baralho do jogador fictício acabou, e ele anunciou o fim da Rodada. Cada jogador tem só mais um turno.', 'The Dummy player\'s deck ran out, and it announced the end of the Round. Each player has only one more turn.'],
+  'Último turno do Round': ['Último turno da Rodada', 'Last turn of the Round'],
+  'Seu último turno neste Round': ['Seu último turno nesta Rodada', 'Your last turn this Round'],
+  'Seu Deed deck e sua mão acabaram. Se continuar assim, no próximo turno você só anuncia o fim do Round.': ['Seu baralho e sua mão acabaram. Se continuar assim, no próximo turno você só anuncia o fim da Rodada.', 'Your Deed deck and hand are empty. If they stay that way, next turn you can only announce the end of the Round.'],
+  'Seu Deed deck acabou': ['Seu baralho acabou', 'Your Deed deck is empty'],
+  'Depois deste, só mais um turno': ['Depois deste, só mais um turno', 'Only one more turn after this one'],
+  'Se terminar este turno sem cartas na mão, ele é o seu último neste Round. Com cartas na mão, no próximo turno você escolhe entre jogar e anunciar o fim do Round.': ['Se terminar este turno sem cartas na mão, ele é o seu último nesta Rodada. Com cartas na mão, no próximo turno você escolhe entre jogar e anunciar o fim da Rodada.', 'If you end this turn with no cards in hand, it is your last this Round. With cards in hand, next turn you choose between playing and announcing the end of the Round.'],
+  'O baralho do Dummy acabou: na vez dele, ele anuncia o fim do Round. Depois disso, cada jogador tem só mais um turno.': ['O baralho do jogador fictício acabou: na vez dele, ele anuncia o fim da Rodada. Depois disso, cada jogador tem só mais um turno.', 'The Dummy player\'s deck is empty: on its turn, it announces the end of the Round. After that, each player has only one more turn.'],
 };

@@ -1,6 +1,6 @@
 // Conteúdo criado por fãs: o herói Ymirgh (Planszowy Dobromir) e os cenários da comunidade. Nada disto é oficial.
 // Os textos são resumos nossos; os nomes traduzidos vêm de idiomas.json, no repositório privado.
-import { nome, tx } from '../idioma.js?v=25'; import { centro, distancia, k, tilesVizinhos, xy } from './mapa.js?v=25'; import { BASICAS, COR_M, FEITOS } from './efeitos.js?v=25';
+import { nome, tx } from '../idioma.js?v=26'; import { centro, distancia, k, tilesVizinhos, xy } from './mapa.js?v=26'; import { BASICAS, COR_M, FEITOS } from './efeitos.js?v=26';
 export const FAS = ['first_conquest', 'the_gauntlet', 'golden_grail', 'chaos_rift', 'fast_forwarded_conquest', 'ultimate_conquest', 'crusader_temple'];
 export const HEROIS_FAS = ['ymirgh'], CARTAS_DE_FAS = ['axe_throw', 'battle_rage'];
 export const AUTOR = { ymirgh: 'Planszowy Dobromir', the_gauntlet: 'Trevin', fast_forwarded_conquest: 'Gene Selfish', ultimate_conquest: 'ArthurDent', crusader_temple: 'Gabik' };

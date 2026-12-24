@@ -58,3 +58,4 @@ table.pts{width:100%;border-collapse:collapse}.pts td{padding:6px 4px;border-bot
 /* Marca do conteúdo feito por fãs. */
 .fas{display:inline-block;margin:2px 0 2px 6px;padding:1px 8px;border:1px solid #b58ad6;border-radius:10px;background:#3a2850;color:#ecdcff;font-size:11px;font-weight:600;line-height:1.5;vertical-align:middle}.herois .fas{display:block;margin:4px 0 0;padding:1px 4px}
 p>.fas:first-child,small+.fas{margin-left:0}
+#topo #faixaFim{width:100%;min-height:36px;padding:5px 10px;font-size:14px;font-weight:600;text-align:left}#topo #faixaFim.ultimo{background:var(--a);color:var(--at);border-color:var(--a);font-size:16px}#topo #faixaFim.perto{border-color:var(--a);color:var(--a);background:none}

@@ -1,5 +1,5 @@
 // Os lances que a tela mostra: nada some da mão, do baralho ou dos cristais sem aparecer em algum lance.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { Partida } from '../motor/partida.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=25'; import { dados } from './dados.js'; import { robo } from './joga.js'; import { frase1, lances, retratoDe } from '../cena.js?v=25'; import { compassoDe, EFEITOS } from '../som.js?v=25';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { Partida } from '../motor/partida.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=26'; import { dados } from './dados.js'; import { robo } from './joga.js'; import { frase1, lances, retratoDe } from '../cena.js?v=26'; import { compassoDe, EFEITOS } from '../som.js?v=26';
 test('cada mudança vira lance, com frase, em partidas inteiras', () => {
   const vistos = {}; let autos = 0; for (let i = 0; i < 24; i++) {
     const cfg = { cenario: ['solo_conquest', 'full_conquest', 'against_the_dragon'][i % 3], herois: i % 3 === 1 ? ['tovak', 'goldyx'] : [HEROIS[i % 7]], semente: 700 + i, v: 11, treino: i % 2 > 0, extras: i % 4 > 1 ? [...PACOTES] : [] }, a = new Partida(dados, cfg); robo(a, i * 31 + 5, 20000);
