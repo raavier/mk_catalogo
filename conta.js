@@ -32,11 +32,11 @@ const Conta=(()=>{
  const doc=c=>fs('/'+c).then(solta,e=>{if(e.cod===404)return null;throw e});
  const commit=writes=>fs(':commit','POST',{writes});
  const lido=x=>({id:x.name.split('/').pop(),quando:x.createTime,versao:x.updateTime,...solta(x)});
- /** Todos os documentos de uma coleção; `so` traz um campo só. */
- async function colecao(c,so){const l=[];let p='';do{const d=await fs(`/${c}?pageSize=300`+(so?'&mask.fieldPaths='+so:'')+(p&&'&pageToken='+encodeURIComponent(p)));for(const x of d.documents||[])l.push(lido(x));p=d.nextPageToken||''}while(p);return l}
+ /** Todos os documentos de uma coleção; `so` traz só estes campos. */
+ async function colecao(c,so){const l=[];let p='';do{const d=await fs(`/${c}?pageSize=300`+(so||[]).map(x=>'&mask.fieldPaths='+x).join('')+(p&&'&pageToken='+encodeURIComponent(p)));for(const x of d.documents||[])l.push(lido(x));p=d.nextPageToken||''}while(p);return l}
  const leDoc=c=>fs('/'+c).then(lido,e=>{if(e.cod===404)return null;throw e});
  /** Documentos em que `campo` é igual a `v` (ou, com `lista`, em que a lista `campo` tem `v`). */
- const consulta=async(c,campo,v,lista,max)=>(await fs(':runQuery','POST',{structuredQuery:{from:[{collectionId:c}],where:{fieldFilter:{field:{fieldPath:campo},op:lista?'ARRAY_CONTAINS':'EQUAL',value:valor(v)}},...(max?{limit:max}:{})}})).filter(x=>x.document).map(x=>lido(x.document));
+ const consulta=async(c,campo,v,lista,max,so)=>(await fs(':runQuery','POST',{structuredQuery:{...(so?{select:{fields:so.map(fieldPath=>({fieldPath}))}}:{}),from:[{collectionId:c}],where:{fieldFilter:{field:{fieldPath:campo},op:lista?'ARRAY_CONTAINS':'EQUAL',value:valor(v)}},...(max?{limit:max}:{})}})).filter(x=>x.document).map(x=>lido(x.document));
  /** Grava e devolve a versão nova. `versao` = a que foi lida (null = ainda não existe); se mudou no meio, dá erro 409. */
  const gravaDoc=async(c,o,versao)=>(await commit([{update:{name:nomeDoc(c),fields:campos(o)},currentDocument:versao?{updateTime:versao}:{exists:false}}])).writeResults[0].updateTime;
  // Estatísticas: uma ficha por partida, montada em jogo/placar.js.

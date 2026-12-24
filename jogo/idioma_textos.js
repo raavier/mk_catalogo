@@ -1776,4 +1776,20 @@ export const TEXTOS = {
   'Abra o menu do navegador, os três pontinhos.': ['Abra o menu do navegador, os três pontinhos.', 'Open the browser menu, the three dots.'],
   'Escolha "Instalar app" ou "Adicionar à tela inicial".': ['Escolha "Instalar app" ou "Adicionar à tela inicial".', 'Choose "Install app" or "Add to Home screen".'],
   'Confirme. O jogo aparece junto com os seus aplicativos.': ['Confirme. O jogo aparece junto com os seus aplicativos.', 'Confirm. The game shows up with your other apps.'],
+  // Contas abertas e dados no Firestore
+  'Relatar um problema': ['Relatar um problema', 'Report a problem'],
+  'Problemas relatados': ['Problemas relatados', 'Reported problems'],
+  'Exemplo: joguei uma carta de cura e o ferimento não saiu.': ['Exemplo: joguei uma carta de cura e o ferimento não saiu.', 'Example: I played a healing card and the wound did not go away.'],
+  'Descreva o problema primeiro.': ['Descreva o problema primeiro.', 'Describe the problem first.'],
+  'Relato enviado': ['Relato enviado', 'Report sent'],
+  'Obrigado! Você acompanha a resposta em Problemas relatados, na lista de partidas.': ['Obrigado! Você acompanha a resposta em Problemas relatados, na lista de partidas.', 'Thank you! You can follow the answer in Reported problems, in the list of games.'],
+  'O que aconteceu, e o que você esperava?': ['O que aconteceu, e o que você esperava?', 'What happened, and what did you expect?'],
+  'Vai junto a partida até este ponto, com as cartas de todos, os últimos erros do app e o modelo do navegador. Só quem cuida do jogo vê.': ['Vai junto a partida até este ponto, com as cartas de todos, os últimos erros do app e o modelo do navegador. Só quem cuida do jogo vê.', 'The game up to this point goes along, with everyone\'s cards, the app\'s latest errors and the browser model. Only the people who maintain the game see it.'],
+  'Recebido': ['Recebido', 'Received'],
+  'Em análise': ['Em análise', 'Being looked at'],
+  'Corrigido': ['Corrigido', 'Fixed'],
+  'Não era um erro': ['Não era um erro', 'Not a bug'],
+  'Nenhum ainda. Para relatar, abra a partida e toque nos três pontinhos.': ['Nenhum ainda. Para relatar, abra a partida e toque nos três pontinhos.', 'None yet. To report one, open the game and tap the three dots.'],
+  // Contas abertas e dados no Firestore
+  'Cancelar': ['Cancelar', 'Cancel'],
 };

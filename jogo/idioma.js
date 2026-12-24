@@ -1,7 +1,7 @@
 // Idioma do jogo. O texto escrito no código é a chave; o dicionário (idioma_textos.js) traz a frase em português e em inglês.
 // Nomes, textos de cartas e frases das regras vêm de idiomas.json, no repositório privado.
 // Sem idioma escolhido (nos testes do motor), tudo sai como está escrito no código.
-import { TEXTOS } from './idioma_textos.js?v=33';
+import { TEXTOS } from './idioma_textos.js?v=34';
 let atual = null, D = { nomes: {}, textos: {}, frases: {} };
 export const faltas = new Set();
 export const idioma = () => atual;

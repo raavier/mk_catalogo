@@ -64,3 +64,4 @@ p>.fas:first-child,small+.fas{margin-left:0}
 
 /* Aberto como app no iPhone, a faixa de baixo da tela fica livre. */
 body{padding-bottom:env(safe-area-inset-bottom)}
+.relato{border-top:1px solid var(--p2);padding:10px 0}.relato p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.relato .resposta{padding:8px 10px;border-radius:8px;background:var(--p2)}#rTexto{min-height:120px;margin-top:8px}

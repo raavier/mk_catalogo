@@ -8,9 +8,9 @@ const f = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { string
 const novo = (c, o) => ({ update: { name: `${R}/${c}`, fields: f(o) }, currentDocument: { exists: false } }), muda = (c, o) => ({ update: { name: `${R}/${c}`, fields: f(o) }, updateMask: { fieldPaths: Object.keys(o) } });
 const grava = (p, ...w) => j(`${FS}/${R}:commit`, 'POST', { writes: w }, p?.t).then(r => r.s), le = (p, c) => j(`${FS}/${R}/${c}`, 'GET', null, p?.t).then(r => r.s);
 const pede = (p, ap, o = {}) => grava(p, novo(`pessoas/${p.uid}`, { apelido: ap, email: p.email, estado: 'aprovado', ...o }), novo(`apelidos/${ap}`, { uid: p.uid }));
-let adm, ana; const nome = () => `t${Date.now().toString(36)}${n++}`;
+let adm, ana, robo; const nome = () => `t${Date.now().toString(36)}${n++}`;
 before(async () => {
-  adm = await conta(); const regras = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replace(/request\.auth\.uid in \['[^']*'\]/, `request.auth.uid in ['${adm.uid}']`); assert.ok(regras.includes(adm.uid));
+  adm = await conta(); robo = await conta(); const regras = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replace(/request\.auth\.uid in \['[^']*'\]/, `request.auth.uid in ['${adm.uid}']`).replace(/(cuida\(\)[^\n]*uid in \[')[^']*/, `$1${robo.uid}`); assert.ok(regras.includes(adm.uid) && regras.includes(robo.uid));
   const r = await j(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${P}:securityRules`, 'PUT', { rules: { files: [{ name: 'firestore.rules', content: regras }] } }); assert.equal(r.s, 200, JSON.stringify(r.d));
   assert.equal(await grava(adm, muda('segredos/github', { repo: 'r', token: 'x' })), 200); ana = await conta(); ana.nome = nome(); assert.equal(await pede(ana, ana.nome), 200);
 });
@@ -62,4 +62,12 @@ test('gravar por cima de uma versão velha não passa', async () => {
 test('catálogo: todos leem, só quem foi liberado grava, e só o seu', async () => {
   const [a, b] = [await nova(), await nova()], e = p => cheio(`edicoes/${p}`, { json: '{}', ts: 1 }); assert.equal(await grava(a, e(a.nome)), 403); assert.equal(await grava(adm, muda(`pessoas/${a.uid}`, { papel: 'edita' })), 200); assert.equal(await grava(a, e(a.nome)), 200); assert.equal(await grava(a, e(b.nome)), 403);
   assert.equal(await le(b, `edicoes/${a.nome}`), 200); assert.equal(await grava(b, e(a.nome)), 403); assert.equal(await grava(adm, e('claude')), 200); assert.equal(await grava(adm, muda(`pessoas/${a.uid}`, { papel: 'rei' })), 403); assert.equal(await grava(adm, muda(`pessoas/${a.uid}`, { papel: '' })), 200); assert.equal(await grava(a, e(a.nome)), 403);
+});
+test('relatos: cada um cria e vê os seus; o robô vê e responde todos, e só isso', async () => {
+  const [a, b] = [await nova(), await nova()], id = nome(), bug = (id, autor, o = {}) => cheio(`bugs/${id}`, { autor, partida: 'abcd', texto: 'x', estado: 'novo', resposta: '', versao: '34', criado: 1, json: '{}', ...o }, { exists: false });
+  assert.equal(await grava(a, bug(id, a.nome)), 200); for (const o of [{ autor: b.nome }, { estado: 'corrigido' }, { resposta: 'x' }, { texto: '' }, { texto: 'x'.repeat(2001) }, { extra: 'x' }]) assert.equal(await grava(a, bug(nome(), a.nome, o)), 403, JSON.stringify(o).slice(0, 40));
+  for (const [p, s] of [[a, 200], [b, 403], [null, 403], [adm, 200], [robo, 200]]) assert.equal(await le(p, `bugs/${id}`), s); for (const [p, s] of [[a, 403], [adm, 200], [robo, 200]]) assert.equal(await le(p, 'bugs'), s);
+  const busca = (p, autor) => j(`${FS}/${R}:runQuery`, 'POST', { structuredQuery: { select: { fields: [{ fieldPath: 'texto' }] }, from: [{ collectionId: 'bugs' }], where: { fieldFilter: { field: { fieldPath: 'autor' }, op: 'EQUAL', value: { stringValue: autor } } } } }, p.t); let r = await busca(a, a.nome); assert.equal(r.s, 200); assert.equal(r.d.filter(x => x.document).length, 1); assert.equal((await busca(b, a.nome)).s, 403);
+  const resp = o => muda(`bugs/${id}`, o); assert.equal(await grava(a, resp({ estado: 'corrigido' })), 403); assert.equal(await grava(robo, resp({ texto: 'outro' })), 403); assert.equal(await grava(robo, resp({ estado: 'xx' })), 403); assert.equal(await grava(robo, resp({ estado: 'corrigido', resposta: 'pronto' })), 200); assert.equal(await grava(robo, { delete: `${R}/bugs/${id}` }), 403);
+  for (const c of ['partidas', 'pessoas', 'edicoes', 'segredos/github', 'estatisticas']) assert.equal(await le(robo, c), 403, c); await grava(adm, muda(`pessoas/${a.uid}`, { estado: 'recusado' })); assert.equal(await grava(a, bug(nome(), a.nome)), 403);
 });

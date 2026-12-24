@@ -84,6 +84,23 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // Relatos de problema (jogo/relato.js). Cada um cria e vê os seus; quem administra e o robô de ferramentas/bugs.mjs veem todos e respondem.
+    match /bugs/{bug} {
+      function cuida() { return admin() || (dentro() && request.auth.uid in ['iMSXOdzoATVUwedjTD9HGTmsA1O2']); }
+      allow read: if cuida() || (comConta() && resource.data.autor == eu());
+      allow create: if comConta() && bug.matches('^[a-z0-9]{4,20}$')
+        && request.resource.data.keys().hasOnly(['autor', 'partida', 'texto', 'estado', 'resposta', 'versao', 'criado', 'json'])
+        && request.resource.data.autor == eu() && request.resource.data.estado == 'novo' && request.resource.data.resposta == ''
+        && request.resource.data.texto is string && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 2000
+        && request.resource.data.partida is string && request.resource.data.partida.size() <= 20
+        && request.resource.data.versao is string && request.resource.data.versao.size() <= 10 && request.resource.data.criado is int
+        && request.resource.data.json is string && request.resource.data.json.size() < 500000;
+      allow update: if cuida() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'resposta'])
+        && request.resource.data.estado in ['novo', 'vendo', 'corrigido', 'fechado']
+        && request.resource.data.resposta is string && request.resource.data.resposta.size() <= 2000;
+      allow delete: if admin();
+    }
+
     // A chave que lê as imagens e os textos. Ela é só de leitura.
     match /segredos/github {
       allow get: if admin() || comConta();

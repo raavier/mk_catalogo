@@ -31,7 +31,7 @@ function recalcular(){docs.clear();for(const[por,o]of[...[...pessoas].map(([p,x]
 const edicao=async p=>{const d=await Conta.leDoc('edicoes/'+p);return{versao:d?.versao??null,o:d?JSON.parse(d.json):{}}};
 // Busca só os documentos que mudaram. Devolve true se chegou algo novo.
 async function buscarEdicoes(){
- const l=await Conta.colecao('edicoes','ts');let novo=false;
+ const l=await Conta.colecao('edicoes',['ts']);let novo=false;
  await Promise.all(l.map(async f=>{const por=f.id;
   if(por===S.login){if(f.versao===versao||enviando)return;const d=await edicao(por);if(enviando)return;versao=d.versao;meu=maisNovo(meu,d.o);novo=true}
   else{const a=pessoas.get(por);if(a?.versao===f.versao)return;const d=await edicao(por);pessoas.set(por,{versao:d.versao,o:maisNovo(a?.o||{},d.o)});novo=true}}));
