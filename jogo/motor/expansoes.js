@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=27';
-import { danoTotal } from './contas.js?v=27';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=27';
-import { nome, tx } from '../idioma.js?v=27'; import { gira } from './quests.js?v=27';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=28';
+import { danoTotal } from './contas.js?v=28';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=28';
+import { nome, tx } from '../idioma.js?v=28'; import { gira } from './quests.js?v=28';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
@@ -51,6 +51,7 @@ export const NOVOS = {
   },
   *ataque_pronto(e, c) { this.T.ataque.push({ kind: 'melee', element: e.element, value: e.value, so: e.so, nao: e.nao, c: e.solto ? {} : c }); },
   *attack_same_enemy(e, c) {
+    if (this.C.duelo) { this.T.duelante = { unit: false }; yield* this.naFaseDeAtaque({ do: 'ataque_pronto', value: e.amount, element: 'physical' }, c); return; }
     const l = this.ataquesAbertos().map(o => o.i).filter((i, n, t) => t.indexOf(i) === n); if (!l.length) return; const i = c.alvo = (yield* this.escolhe(tx('Duelar com qual inimigo?'), l.map(i => ({ texto: i.nome, inimigo: i.id, v: i })))).v;
     for (const b of this.T.bloqueio) if (b.c === c) b.so = i; yield* this.naFaseDeAtaque({ do: 'ataque_pronto', value: e.amount, element: 'physical', so: i }, c);
   },

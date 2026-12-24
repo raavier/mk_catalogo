@@ -26,7 +26,16 @@ Mines Liberation, Druid Nights e Dungeon Lords, para 2 a 4 pessoas. O estado fic
 
 - O manual não diz quem esconde as entradas secretas dos primeiros tiles em Dungeon Lords: escolhe quem saiu primeiro no sorteio inicial.
 - As variantes (Epic de Druid Nights e limite de Shields por glade) não entraram.
-- Conquer and Hold e One to Return dependem de combate entre jogadores, que ainda não existe.
+
+Conquer and Hold e One to Return também estão em `base.js`, sempre com combate entre jogadores (`J.pvp`). Não contam Fame: `terminaBase` decide o vencedor, ou ninguém. Escolhas nossas: em One to Return, se sobrar um só herói quando o portal fecha, ele vence na hora; em Conquer and Hold, 4 jogadores são sempre duas equipes (1º e 3º a entrar contra 2º e 4º). As variantes (equipes e Epic de One to Return, mapa todo revelado) não entraram.
+
+## Combate entre jogadores (`jogo/motor/duelo.js`)
+
+Regra opcional `duelo` dos cenários competitivos. `lutaPvp` monta dois lados `{ H, T, C, outro }`; `noLado` troca o herói da vez, e a pergunta vai para quem precisa responder. As Units do outro entram em `C.inimigos` com `unidade`, para os efeitos que miram inimigo funcionarem sem mudança. `testes/duelo.test.js` confere regra por regra.
+
+- Defesa completa usa o próximo turno (`ordemVirada`); a parcial tem `T.parcial` e 0 dado; "não reagir mais" (`auto`) responde sozinho até o fim, para a luta não parar a cada golpe.
+- Quem não tem nada para jogar passa sozinho.
+- Escolhas nossas: quem expulsa o dono de um keep fica com o keep; Banner of Fortitude é usado sozinho quando a Unit seria ferida.
 
 ## Expansões (`jogo/motor/expansoes.js`)
 
@@ -64,7 +73,7 @@ Cinco cenários (`APOC`): Against the Apocalypse, Against the Horsemen, Against 
 - Local destruído: `h.local` fica vazio e `h.destruido` guarda o que havia ali. Restaurar é a ação do turno.
 - `cavalos` (The Horsemens' Horses) é uma regra opcional em `config.extras`, só nos dois cenários com cavaleiros.
 - Cavaleiros e locais destruídos não têm arte: a interface desenha os discos (`discoCav` e `discoDestruido`).
-- Fora do motor: o proxy player, o combate entre jogadores e, por isso, assaltar um local da própria facção. Os lados são escolhidos às claras.
+- Fora do motor: o proxy player e assaltar um local da própria facção. Os lados são escolhidos às claras.
 - `testes/apocalipse.test.js` também tem um robô caçador. Importe com `SO_CACADOR=1` para usar só o robô.
 
 ### Quests (`jogo/motor/quests.js`)
@@ -110,7 +119,7 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 
 - Cada partida é um arquivo `partidas/<id>.json` no repositório privado, com a configuração, os jogadores e a lista de respostas. Refazer as respostas refaz a partida, então qualquer aparelho com o login continua de onde parou.
 - As jogadas são enviadas alguns segundos depois da última, e na hora em que a vez passa. Sem conexão, ficam no aparelho e são enviadas depois.
-- Modos: solo, cooperativo (Full e Blitz Cooperation) e competitivo (First Reconnaissance, Full e Blitz Conquest). Ainda não há combate entre jogadores.
+- Modos: solo, cooperativo (Full e Blitz Cooperation) e competitivo (First Reconnaissance, Full e Blitz Conquest). O combate entre jogadores é opcional.
 - **Antes de mudar uma regra no motor** que altere partidas em andamento: copie `jogo/motor/` para `jogo/motores/<REGRAS atual>/` e some 1 em `REGRAS`, no `jogo.js`. Cada partida continua com as regras e os dados (`logica.json`) com que começou. Na cópia, troque `../idioma.js` por `../../idioma.js`.
 - O jogo confia em quem tem login: o aparelho de cada um conhece a semente da partida, e só a tela esconde a mão do outro.
 

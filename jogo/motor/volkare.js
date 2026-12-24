@@ -1,5 +1,5 @@
 // General Volkare: exército, turno dele, ataque, assalto e defesa. Vale nos cenários Volkare's Return e Volkare's Quest.
-import { tx } from '../idioma.js?v=27'; import { centro, DIR, distancia, k, vizinhos, xy } from './mapa.js?v=27';
+import { tx } from '../idioma.js?v=28'; import { centro, DIR, distancia, k, vizinhos, xy } from './mapa.js?v=28';
 const BASICAS = ['red', 'blue', 'white', 'green'], RODA = ['E', 'NE', 'NW', 'W', 'SW', 'SE'], ELITE = ['white', 'red'], CORES = { cinza: 'gray', branco: 'white', vermelho: 'red', verde: 'green' };
 // A carta de cada cenário fica encaixada girada 60° em relação ao mapa (ver os desenhos das págs. 12 e 15): as setas dela, já no mapa, são estas.
 export const SETAS = { volkares_return: { green: 'SE', blue: 'E', white: 'NE' }, volkares_quest: { green: 'W', blue: 'SW', white: 'SW' } };

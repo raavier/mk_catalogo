@@ -1,6 +1,6 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=27';
-import { idioma, tabela, tx } from '../idioma.js?v=27';
+import { distancia, vizinhos } from './mapa.js?v=28';
+import { idioma, tabela, tx } from '../idioma.js?v=28';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 const CORES = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR = tabela(CORES);
@@ -132,7 +132,7 @@ export const FEITOS = {
     const livre = p => this.J.mapa[p] && !(e.forbidden ?? []).includes(this.J.mapa[p].terreno), ini = this.H.pos, d = { [ini]: 0 }, fila = [ini];
     while (fila.length) { const p = fila.shift(); if (d[p] < e.spaces) for (const v of vizinhos(p)) if (!(v in d) && livre(v)) { d[v] = d[p] + 1; fila.push(v); } }
     const custo = p => (e.cost_per_space ?? 0) * d[p] + (e.cost_total ?? 0), assalto = e.end === 'fortified_site_or_player';
-    const l = Object.keys(d).filter(p => p !== ini && custo(p) <= this.T.move && (assalto ? this.fortificado(p) : this.seguro(p)));
+    const l = Object.keys(d).filter(p => p !== ini && custo(p) <= this.T.move && (assalto ? this.J.pvp && this.ocupado(p) ? !!this.rivalEm(p) : this.fortificado(p) : this.seguro(p)));
     if (!l.length) return; const p = (yield* this.escolhe(tx('Mover direto para onde?'), [...l.map(p => ({ texto: this.nomeEspaco(p), espaco: p, v: p })), { texto: tx('Não mover'), v: null }])).v; if (!p) return;
     this.T.move -= custo(p); if (assalto) { this.T.assaltoDireto = ini; } yield* this.entra(p, !assalto);
   },
@@ -146,7 +146,7 @@ export const FEITOS = {
   *armor_per_resistance(e, c) { for (const i of yield* this.alvos('chosen_enemy', c)) this.armor(i, e.amount * i.res.length, e.minimum); },
   *lose_resistance(e, c) { for (const i of yield* this.alvos(e.target, c)) i.res = e.element === 'all' ? [] : i.res.filter(x => x !== e.element); },
   *lose_fortification(e, c) { for (const i of yield* this.alvos(e.target, c)) { i.hab = i.hab.filter(x => x !== 'fortified'); i.local = false; i.muro = false; } },
-  *ignore_site_fortifications() { for (const i of this.vivos()) if (!this.arcano(i)) i.local = false; },
+  *ignore_site_fortifications() { if (this.C.duelo) this.C.semForte = true; for (const i of this.vivos()) if (!this.arcano(i)) i.local = false; },
   *gain_resistance(e, c) { if (e.target === 'chosen_unit') { const l = this.H.units.filter(u => this.podeUnit(u)); if (l.length) this.T.resDaUnit.push({ u: (yield* this.escolhe(tx('Qual Unit ganha a resistência?'), l.map(u => ({ texto: this.nomeUnit(u), v: u })))).v.id, el: e.element }); return; }
     if (e.target === 'all_own_units') this.T.resUnits.push(...(e.element === 'all' ? ['physical', 'fire', 'ice'] : [e.element])); },
   *enemy_does_not_attack(e, c) { for (const i of yield* this.alvos(e.target, c)) this.impede(i); },

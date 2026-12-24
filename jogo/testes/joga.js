@@ -13,6 +13,6 @@ function confereHeroi(p, H) {
 }
 export function robo(p, semente, max = 6000) {
   let s = semente, n = 0; const r = m => (s = (Math.imul(s, 1103515245) + 12345) >>> 0, (s >>> 8) % m);
-  while (p.pedido) { assert.ok(n++ < max, 'partida sem fim'); const o = p.pedido.opcoes, bons = o.map((x, i) => i).filter(i => !(o[i].fim || o[i].a === 'nada' || o[i].a === 'descansar') || r(6) === 0); const calmo = n > 2500 ? o.findIndex(x => x.a === 'descansar' || /Anunciar|^Terminar sem/.test(x.texto)) : -1; p.responder(calmo >= 0 ? calmo : bons.length ? bons[r(bons.length)] : r(o.length)); confere(p); }
+  while (p.pedido) { assert.ok(n++ < max, 'partida sem fim'); const o = p.pedido.opcoes, bons = o.map((x, i) => i).filter(i => o[i].a !== 'desistir' && !(o[i].fim || o[i].a === 'nada' || o[i].a === 'descansar') || r(6) === 0); const calmo = n > 2500 ? o.findIndex(x => x.a === 'descansar' || /Anunciar|^Terminar sem/.test(x.texto)) : -1; p.responder(calmo >= 0 ? calmo : bons.length ? bons[r(bons.length)] : r(o.length)); confere(p); }
   return n;
 }
