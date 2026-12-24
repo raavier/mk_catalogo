@@ -1,66 +1,61 @@
-// Leitura/gravação no repositório privado e imagens. Nenhum conteúdo do jogo fica neste repositório.
+// Leitura do repositório privado, edições do catálogo (no Firestore, por conta.js) e imagens. Nenhum conteúdo do jogo fica neste repositório.
 'use strict';
 const API='https://api.github.com/repos/';
-const te=new TextEncoder(),td=new TextDecoder();
-const b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
-const deb64=s=>Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0));
-const hex=u=>[...u].map(b=>b.toString(16).padStart(2,'0')).join('');
 const normLogin=s=>s.trim().toLowerCase();
 const falha=(m,cod)=>Object.assign(new Error(m),{cod});
 let S=null; // {login,repo,token}: só na memória, preenchido por conta.js quando a pessoa tem acesso
 
 async function sair(){Conta.esquece();await caches.delete('mk_img');location.hash='';location.reload()}
 
-async function gh(rota,{metodo='GET',corpo,cru,denovo}={}){
- let r;try{r=await fetch(API+S.repo+rota,{method:metodo,cache:'no-store',headers:{Authorization:'Bearer '+S.token,Accept:cru?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'},body:corpo&&JSON.stringify(corpo)})}
+/** Só leitura: a chave não grava. */
+async function gh(rota,{cru,denovo}={}){
+ let r;try{r=await fetch(API+S.repo+rota,{cache:'no-store',headers:{Authorization:'Bearer '+S.token,Accept:cru?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}})}
  catch{throw falha('Sem conexão',0)}
  if(r.ok)return cru?r:r.json();
- if(r.status===401&&!denovo&&await Conta.renovaChave())return gh(rota,{metodo,corpo,cru,denovo:true});
+ if(r.status===401&&!denovo&&await Conta.renovaChave())return gh(rota,{cru,denovo:true});
  if(r.status===401)throw falha('O acesso expirou. Quem administra o app precisa renovar a chave.',401);
  if(r.status===403||r.status===429)throw falha('O GitHub recusou agora (limite de uso ou permissão). Tente daqui a pouco.',r.status);
  throw falha('Erro do GitHub ('+r.status+')',r.status);
 }
 const lerJson=async p=>(await gh('/contents/'+p,{cru:true})).json();
 
-/* Edições: cada pessoa grava só em edicoes/<login>.json = {chave:{v,ts}}. Nada de uma pessoa apaga o arquivo da outra. */
-const docs=new Map(),pessoas=new Map();let meu={},sha=null,ouvinte=()=>{},tF,enviando=null;
+/* Edições: cada pessoa grava só em edicoes/<apelido>, cujo texto `json` é {chave:{v,ts}}. Nada de uma pessoa apaga o documento da outra. */
+const docs=new Map(),pessoas=new Map();let meu={},versao=null,ouvinte=()=>{},tF,enviando=null;
 const kP=()=>'mk_pend_'+S.login;
 let pend={};
 const salvarPend=()=>localStorage.setItem(kP(),JSON.stringify(pend));
-const meuArq=()=>'edicoes/'+S.login+'.json';
+const meuDoc=()=>'edicoes/'+S.login;
 const maisNovo=(a,b)=>{const o={...a};for(const[k,d]of Object.entries(b))if(!o[k]||d.ts>=o[k].ts)o[k]=d;return o};
 const minhas=()=>({...meu,...pend});
 function recalcular(){docs.clear();for(const[por,o]of[...[...pessoas].map(([p,x])=>[p,x.o]),[S.login,minhas()]])for(const[k,d]of Object.entries(o)){const a=docs.get(k);if(!a||d.ts>=a.ts)docs.set(k,{...d,por})}}
-const listar=()=>gh('/contents/edicoes').catch(e=>{if(e.cod===404)return[];throw e});
-const blob=async h=>(await gh('/git/blobs/'+h,{cru:true})).json();
-// Busca só os arquivos que mudaram. Devolve true se chegou algo novo.
+const edicao=async p=>{const d=await Conta.leDoc('edicoes/'+p);return{versao:d?.versao??null,o:d?JSON.parse(d.json):{}}};
+// Busca só os documentos que mudaram. Devolve true se chegou algo novo.
 async function buscarEdicoes(){
- const l=(await listar()).filter(f=>f.name.endsWith('.json'));let novo=false;
- await Promise.all(l.map(async f=>{const por=f.name.slice(0,-5);
-  if(por===S.login){if(f.sha===sha||enviando)return;const o=await blob(f.sha);if(enviando)return;sha=f.sha;meu=maisNovo(meu,o);novo=true}
-  else{const a=pessoas.get(por);if(a?.sha===f.sha)return;pessoas.set(por,{sha:f.sha,o:maisNovo(a?.o||{},await blob(f.sha))});novo=true}}));
+ const l=await Conta.colecao('edicoes','ts');let novo=false;
+ await Promise.all(l.map(async f=>{const por=f.id;
+  if(por===S.login){if(f.versao===versao||enviando)return;const d=await edicao(por);if(enviando)return;versao=d.versao;meu=maisNovo(meu,d.o);novo=true}
+  else{const a=pessoas.get(por);if(a?.versao===f.versao)return;const d=await edicao(por);pessoas.set(por,{versao:d.versao,o:maisNovo(a?.o||{},d.o)});novo=true}}));
  if(novo)recalcular();return novo}
-async function carregarEdicoes(){pessoas.clear();if(!enviando){sha=null;meu={}}
+async function carregarEdicoes(){pessoas.clear();if(!enviando){versao=null;meu={}}
  pend=JSON.parse(localStorage.getItem(kP())||'{}');await buscarEdicoes();recalcular();if(Object.keys(pend).length)agendar(500)}
 const ler=k=>docs.get(k)?.v,lerMeu=k=>(pend[k]||meu[k])?.v;
 const todos=k=>[[S.login,minhas()],...[...pessoas].map(([p,x])=>[p,x.o])].filter(([,o])=>o[k]).map(([por,o])=>({por,...o[k]}));
 const agoraApos=ts=>Math.max(Date.now(),(ts||0)+1);
-function gravar(k,v){const d={v:JSON.parse(JSON.stringify(v)),ts:agoraApos(docs.get(k)?.ts)};pend[k]=d;docs.set(k,{...d,por:S.login});salvarPend();ouvinte('salvando');agendar(1800)}
+function gravar(k,v){if(!Conta.edita())return ouvinte('leitura');const d={v:JSON.parse(JSON.stringify(v)),ts:agoraApos(docs.get(k)?.ts)};pend[k]=d;docs.set(k,{...d,por:S.login});salvarPend();ouvinte('salvando');agendar(1800)}
 function agendar(ms){clearTimeout(tF);tF=setTimeout(enviar,ms)}
 async function enviar(){
  clearTimeout(tF);if(enviando)return enviando;if(!Object.keys(pend).length)return;
  enviando=(async()=>{
   for(let n=0;n<5;n++){
    const lote={...pend},novo=maisNovo(meu,lote);
-   try{const r=await gh('/contents/'+meuArq(),{metodo:'PUT',corpo:{message:'Edições de '+S.login,content:b64(te.encode(JSON.stringify(novo))),...(sha?{sha}:{})}});
-    sha=r.content.sha;meu=novo;for(const k in lote)if(pend[k]?.ts===lote[k].ts)delete pend[k];salvarPend();
+   try{versao=await Conta.gravaDoc(meuDoc(),{json:JSON.stringify(novo),ts:Date.now()},versao);meu=novo;for(const k in lote)if(pend[k]?.ts===lote[k].ts)delete pend[k];salvarPend();
     if(Object.keys(pend).length)continue;ouvinte('salvo');return}
-   catch(e){if(e.cod!==409&&e.cod!==422)throw e; // outro aparelho gravou: relê e junta
+   catch(e){if(e.cod!==409)throw e; // outro aparelho gravou: relê e junta
     if(n)await new Promise(r=>setTimeout(r,600*n));
-    const f=(await listar()).find(x=>x.name===S.login+'.json');sha=f?.sha||null;if(f)meu=maisNovo(meu,await blob(f.sha));recalcular()}
+    const d=await edicao(S.login);versao=d.versao;meu=maisNovo(meu,d.o);recalcular()}
   }
   throw falha('Muitas gravações ao mesmo tempo');
- })().catch(e=>{ouvinte('pendente',e.message);if(e.cod!==401)agendar(8000)}).finally(()=>{enviando=null;});
+ })().catch(e=>{ouvinte('pendente',e.message);if(e.cod!==401&&e.cod!==403)agendar(8000)}).finally(()=>{enviando=null;});
  return enviando;
 }
 addEventListener('online',()=>S&&enviar());

@@ -1,34 +1,34 @@
 rules_version = '2';
-// Cadastro com aprovação. Publicar: firebase deploy --only firestore:rules
+// Quem pode o quê. Publicar: colar em Firestore > Regras, ou firebase deploy --only firestore:rules
 service cloud.firestore {
   match /databases/{db}/documents {
     function dentro() { return request.auth != null; }
     function admin() { return dentro() && request.auth.uid in ['ADMIN_UID']; }
-    function aprovado() {
-      return dentro() && get(/databases/$(db)/documents/pessoas/$(request.auth.uid)).data.estado == 'aprovado';
-    }
+    function pessoa() { return get(/databases/$(db)/documents/pessoas/$(request.auth.uid)).data; }
+    function comConta() { return dentro() && pessoa().estado == 'aprovado'; }
+    function eu() { return pessoa().apelido; }
 
+    // Quem cria a conta já entra. Só o apelido guardado para alguém espera a confirmação.
     match /pessoas/{uid} {
       allow get: if admin() || (dentro() && request.auth.uid == uid);
       allow list: if admin();
-      // A pessoa só cria o próprio cadastro, sempre pendente e junto com o apelido.
       allow create: if dentro() && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['apelido', 'email', 'estado'])
-        && request.resource.data.estado == 'pendente'
+        && request.resource.data.estado == (request.resource.data.apelido in ['rubico'] ? 'pendente' : 'aprovado')
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.apelido is string
         && request.resource.data.apelido.matches('^[a-z0-9_-]{2,20}$')
         && getAfter(/databases/$(db)/documents/apelidos/$(request.resource.data.apelido)).data.uid == uid;
-      // Depois disso, só quem administra muda, e só o estado.
       allow update: if admin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado'])
-        && request.resource.data.estado in ['pendente', 'aprovado', 'recusado'];
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'papel'])
+        && request.resource.data.estado in ['pendente', 'aprovado', 'recusado']
+        && request.resource.data.get('papel', '') in ['', 'edita'];
       allow delete: if admin();
     }
 
     match /apelidos/{apelido} {
       allow get: if dentro();
-      allow create: if dentro() && !(apelido in ['claude'])
+      allow create: if dentro() && apelido != 'claude' && (apelido != 'ravi' || admin())
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
         && !exists(/databases/$(db)/documents/pessoas/$(request.auth.uid))
@@ -36,24 +36,57 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    // Uma ficha por partida (jogo/placar.js). Quem tem acesso vê todas; só quem jogou grava a dela.
+    // Uma partida por documento (jogo/online.js). Só quem está nela grava; numa aberta, cada um só põe ou tira a si mesmo.
+    match /partidas/{partida} {
+      function certa(d) {
+        return partida.matches('^[a-z0-9]{4,20}$')
+          && d.keys().hasOnly(['logins', 'ativos', 'estado', 'ts', 'json'])
+          && d.logins is list && d.logins.size() <= 5 && d.ts is int
+          && d.estado in ['aberta', 'jogando', 'fim', 'encerrada']
+          && d.ativos == (d.estado in ['aberta', 'jogando'] ? d.logins : [])
+          && d.json is string && d.json.size() < 500000;
+      }
+      function soEuMudei(a, d) {
+        return a.logins.toSet().difference(d.logins.toSet()).hasOnly([eu()])
+          && d.logins.toSet().difference(a.logins.toSet()).hasOnly([eu()]);
+      }
+      allow read: if comConta();
+      allow create: if certa(request.resource.data)
+        && (admin() || (comConta() && request.resource.data.logins == [eu()] && request.resource.data.estado in ['aberta', 'jogando']));
+      allow update: if certa(request.resource.data) && comConta()
+        && (resource.data.estado == 'aberta'
+          ? (eu() in resource.data.logins || (eu() in request.resource.data.logins && request.resource.data.estado in ['aberta', 'jogando']))
+            && soEuMudei(resource.data, request.resource.data)
+          : eu() in resource.data.logins && request.resource.data.logins == resource.data.logins && request.resource.data.estado != 'aberta');
+      allow delete: if admin();
+    }
+
+    // Edições do catálogo: um documento por pessoa, só para quem foi liberado.
+    match /edicoes/{apelido} {
+      allow read: if comConta();
+      allow create, update: if request.resource.data.keys().hasOnly(['json', 'ts'])
+        && request.resource.data.json is string && request.resource.data.json.size() < 900000
+        && (admin() || (comConta() && pessoa().get('papel', '') == 'edita' && apelido == eu()));
+      allow delete: if admin();
+    }
+
+    // Uma ficha por partida (jogo/placar.js). Quem tem conta vê todas; só quem jogou grava a dela.
     match /estatisticas/{partida} {
-      function jogou(d) { return get(/databases/$(db)/documents/pessoas/$(request.auth.uid)).data.apelido in d.jogadores; }
-      allow read: if admin() || aprovado();
-      allow create, update: if (admin() || aprovado())
+      allow read: if comConta();
+      allow create, update: if comConta()
         && partida.matches('^[a-z0-9]{4,20}$')
         && request.resource.data.keys().hasOnly(['cenario', 'modo', 'estado', 'jogadores', 'herois', 'extras', 'criada', 'ts', 'round', 'escolhas', 'vencedores', 'pontos', 'fama', 'nivel'])
         && request.resource.data.estado in ['jogando', 'fim', 'encerrada']
         && request.resource.data.jogadores is list && request.resource.data.jogadores.size() <= 5
         && request.resource.data.vencedores is list && request.resource.data.jogadores.hasAll(request.resource.data.vencedores)
-        && jogou(request.resource.data)
+        && eu() in request.resource.data.jogadores
         && (resource == null || resource.data.jogadores == request.resource.data.jogadores);
       allow delete: if admin();
     }
 
-    // A chave que abre o repositório dos dados.
+    // A chave que lê as imagens e os textos. Ela é só de leitura.
     match /segredos/github {
-      allow get: if admin() || aprovado();
+      allow get: if admin() || comConta();
       allow create, update: if admin();
     }
   }

@@ -32,8 +32,8 @@ function porVocab({tipo,grupo,palavra}){const gs=D.vocab[tipo]??=[];if(gs.some(g
 const titulo=i=>i.nome||i.nome_pt||i.caminho.split('/').pop().split('-')[0]+(i.colunas*i.linhas>1?' #'+i.posicao:'');
 
 /* ---------- gravação automática ---------- */
-const TX={salvando:'Salvando…',salvo:'Salvo',pendente:'Guardado no aparelho; envio pendente'};let est='salvo',avisado=false;
-ouvinte=(s,m)=>{est=s;document.querySelectorAll('.est').forEach(e=>e.textContent=TX[s]);if(s==='pendente'&&!avisado){avisado=true;aviso(m+'. Suas edições estão guardadas neste aparelho e serão enviadas depois.',1)}if(s==='salvo')avisado=false};
+const TX={salvando:'Salvando…',salvo:'Salvo',pendente:'Guardado no aparelho; envio pendente',leitura:'Só leitura'};let est='salvo',avisado=false;
+ouvinte=(s,m)=>{est=s;document.querySelectorAll('.est').forEach(e=>e.textContent=TX[s]);if(s==='pendente'&&!avisado){avisado=true;aviso(m+'. Suas edições estão guardadas neste aparelho e serão enviadas depois.',1)}if(s==='salvo')avisado=false;if(s==='leitura')aviso('O catálogo é só leitura para a sua conta. Esta mudança não foi gravada.',1)};
 /* Cada pessoa guarda só o que mudou em cada peça: {campos:{c:[valor,ts]},tags:{tag:[ligada,ts]}}. Assim as edições de todos se somam. */
 const copia=x=>JSON.parse(JSON.stringify(x)),SIMPLES=CAMPOS.filter(c=>c!=='tags');
 const foto=i=>{i._visto={c:Object.fromEntries(SIMPLES.map(c=>[c,i[c]])),t:new Set(i.tags.map(t=>JSON.stringify(t)))}};
@@ -311,7 +311,7 @@ function baixar(f){const it=D.itens.filter(i=>i.status!=='ignorado');let t;
   t='\ufeff'+[[...cs,'grupo','palavra_chave','valor','modo'],...it.flatMap(i=>(i.tags.length?i.tags:[['','','','']]).map(g=>[...cs.map(c=>i[c]),...g]))].map(l=>l.map(q).join(';')).join('\r\n')}
  const u=URL.createObjectURL(new Blob([t])),a=el('a',{href:u,download:'catalogo.'+f});a.click();setTimeout(()=>URL.revokeObjectURL(u),5000)}
 $('#menu').onclick=()=>{const d=$('#dlg'),b=(t,f)=>el('button',{style:'width:100%;margin-top:8px;text-align:left',onclick(){d.close();f()}},t);
- por(d,el('h2',{},'Conectado como '+S.login),estado(),b('Atualizar dados',async()=>{await enviar();iniciar()}),el('div',{class:'peq',style:'margin-top:8px'},'Já editaram: '+[...new Set([S.login,...pessoas.keys()])].map(nomeP).join(', ')),b('Baixar em CSV',()=>baixar('csv')),b('Baixar em JSON',()=>baixar('json')),Conta.admin()?el('button',{style:'width:100%;margin-top:8px;text-align:left',onclick:()=>Conta.painel()},'Pessoas e pedidos de acesso'):null,b('Sair',async()=>{await enviar();if(Object.keys(pend).length&&!confirm('Há edições ainda não enviadas. Elas ficam guardadas neste aparelho até você entrar de novo. Sair?'))return;sair()}),el('div',{class:'lin'},el('button',{class:'cresce',onclick:()=>d.close()},'Fechar')));d.showModal()};
+ por(d,el('h2',{},'Conectado como '+S.login),estado(),b('Atualizar dados',async()=>{await enviar();iniciar()}),el('div',{class:'peq',style:'margin-top:8px'},'Já editaram: '+[...new Set([S.login,...pessoas.keys()])].map(nomeP).join(', ')),b('Baixar em CSV',()=>baixar('csv')),b('Baixar em JSON',()=>baixar('json')),Conta.admin()?el('button',{style:'width:100%;margin-top:8px;text-align:left',onclick:()=>Conta.painel()},'Pessoas'):null,b('Sair',async()=>{await enviar();if(Object.keys(pend).length&&!confirm('Há edições ainda não enviadas. Elas ficam guardadas neste aparelho até você entrar de novo. Sair?'))return;sair()}),el('div',{class:'lin'},el('button',{class:'cresce',onclick:()=>d.close()},'Fechar')));d.showModal()};
 async function iniciar(){$('#carga').hidden=false;$('#carga').textContent='Carregando…';
  try{await carregar();$('#carga').hidden=true;$('nav').hidden=false;rota();marcaPedidos()}
  catch(e){$('#carga').replaceChildren(el('p',{},e.cod===undefined?'Erro ao abrir: '+e.message:e.message),el('button',{onclick:iniciar},'Tentar de novo'),' ',el('button',{onclick:sair},'Sair'))}}

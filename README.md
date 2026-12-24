@@ -6,22 +6,32 @@ App pessoal, de acesso restrito. Este repositório tem só o código: os dados f
 - `conta.js`: criar conta, entrar, esperar a aprovação e, para quem administra, o painel Pessoas. Vale para o catálogo e para o jogo.
 - `firestore.rules`: as regras que valem no servidor.
 
-## Contas
+## Contas e dados
 
-Login pelo Firebase Authentication (e-mail e senha) e cadastro no Firestore, pela API REST, no plano grátis (Spark).
+Firebase no plano grátis (Spark), pela API REST: login por e-mail e senha no Authentication, dados no Firestore. `conta.js` cuida de tudo isso, e **quem manda são as regras em `firestore.rules`**.
 
-- `pessoas/<uid>` traz `apelido`, `email` e `estado` (`pendente`, `aprovado` ou `recusado`); `apelidos/<apelido>` garante que cada apelido tenha um dono só; `segredos/github` guarda a chave do repositório de dados, que as regras só entregam a quem foi aprovado.
-- O apelido é o login usado em `edicoes/` e `partidas/`. Excluir um cadastro libera o apelido, e com ele as partidas e edições antigas.
-- A chave fica só na memória do aparelho e é lida de novo a cada abertura. Bloquear alguém vale na abertura seguinte; se a pessoa puder ter copiado a chave, troque-a no painel e apague a antiga no GitHub.
+| Coleção | O que é | Quem lê | Quem grava |
+|---|---|---|---|
+| `pessoas/<uid>` | `apelido`, `email`, `estado` (`aprovado`, `pendente`, `recusado`) e `papel` (`edita` = pode editar o catálogo) | a própria pessoa e quem administra | a pessoa cria; depois, só quem administra |
+| `apelidos/<apelido>` | garante um dono por apelido | quem tem conta | quem cria a conta |
+| `partidas/<id>` | uma partida; o texto `json` traz tudo, e `logins`, `ativos` e `estado` servem às regras e às buscas | quem tem conta | quem está nela |
+| `edicoes/<apelido>` | edições do catálogo de uma pessoa | quem tem conta | só ela, se tiver o papel `edita` |
+| `estatisticas/<id>` | ficha da partida | quem tem conta | quem jogou |
+| `segredos/github` | chave **só de leitura** do repositório privado (imagens e textos) | quem tem conta | quem administra |
+
+- Quem cria a conta já joga. Apelidos guardados (lista em `firestore.rules` e em `GUARDADOS`, no `conta.js`) esperam a confirmação de quem administra.
+- Todo jogador recebe a chave do GitHub, por isso o app recusa uma que grave.
+- As gravações levam a versão lida (`updateTime`). Se outra pessoa gravou no meio, o Firestore recusa e o app relê e tenta de novo.
+- O Firestore não guarda versões antigas: **Pessoas → Cópia de segurança** baixa tudo em JSON. O mesmo lugar traz do repositório privado o que ainda não está no Firestore, sem escrever por cima.
+- Limite grátis: 50 mil leituras e 20 mil gravações por dia. A lista de partidas só relê as que estão em andamento.
 - Quem administra: o uid em `CONTA.admin` (`conta.js`, só para a tela) e em `admin()` (`firestore.rules`, o que vale).
-- Publicar regras e login: `npx firebase-tools deploy --only firestore:rules,auth --project <projeto>`.
-- Testes: `npx firebase-tools emulators:exec --only auth,firestore --project demo-mk "node --test testes_conta/"` (precisa de Java).
+- Testes das regras: `npx firebase-tools emulators:exec --only auth,firestore --project demo-mk "node --test testes_conta/"` (precisa de Java).
 
 ## Estatísticas
 
-- `estatisticas/<id da partida>` guarda uma ficha por partida: cenário, modo, jogadores, heróis, estado, vencedores, pontos, Fame e Level. As jogadas continuam só em `partidas/`, no repositório privado.
+- `estatisticas/<id da partida>` guarda uma ficha por partida: cenário, modo, jogadores, heróis, estado, vencedores, pontos, Fame e Level. As jogadas ficam só em `partidas/`.
 - `jogo/placar.js` monta a ficha e soma os números. A ficha é gravada quando a lista de partidas abre, no começo e no fim de cada partida, pelo aparelho de quem jogou; as partidas antigas entram do mesmo jeito.
-- Quem tem acesso vê todas as fichas, e só quem jogou grava a sua. O resultado vem do aparelho, então o app confia em quem foi aprovado.
+- Quem tem conta vê todas as fichas, e só quem jogou grava a sua. O resultado vem do aparelho, então dá para alguém adulterar a própria partida, mas não a dos outros.
 
 ## Jogo (`jogo/`)
 
@@ -138,11 +148,11 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 
 ## Partidas online
 
-- Cada partida é um arquivo `partidas/<id>.json` no repositório privado, com a configuração, os jogadores e a lista de respostas. Refazer as respostas refaz a partida, então qualquer aparelho com o login continua de onde parou.
+- Cada partida é um documento `partidas/<id>` no Firestore, com a configuração, os jogadores e a lista de respostas. Refazer as respostas refaz a partida, então qualquer aparelho com a conta continua de onde parou.
 - As jogadas são enviadas alguns segundos depois da última, e na hora em que a vez passa. Sem conexão, ficam no aparelho e são enviadas depois.
 - Modos: solo, cooperativo (Full e Blitz Cooperation) e competitivo (First Reconnaissance, Full e Blitz Conquest). O combate entre jogadores é opcional.
 - **Antes de mudar uma regra no motor** que altere partidas em andamento: copie `jogo/motor/` para `jogo/motores/<REGRAS atual>/` e some 1 em `REGRAS`, no `jogo.js`. Cada partida continua com as regras e os dados (`logica.json`) com que começou. Na cópia, troque `../idioma.js` por `../../idioma.js`.
-- O jogo confia em quem tem login: o aparelho de cada um conhece a semente da partida, e só a tela esconde a mão do outro.
+- O jogo confia em quem está na partida: o aparelho de cada um conhece a semente da partida, e só a tela esconde a mão do outro.
 
 ### Idiomas (português e inglês)
 
