@@ -141,10 +141,23 @@ Só o jogo tem as duas línguas; o catálogo continua em português. A escolha �
 Nada disto é oficial, e a tela sempre diz: o selo "Feito por fãs" aparece no herói, no cenário, na lista de partidas, no convite, nas cartas e nas Skills. `AUTOR` traz quem criou, quando se sabe.
 
 - Ymirgh (Planszowy Dobromir): `CARTAS_FAS` tem o herói e as 11 Skills, com textos nossos. Só entram no sorteio se ele estiver na partida, e ele nunca é o Dummy.
-- Sete cenários (`FAS`): First Conquest, The Gauntlet, Quest for the Golden Grail e The Chaos Rift (solo); Fast Forwarded Conquest, Ultimate Conquest e Raiders of the Crusader Temple (qualquer modo). O estado fica em `J.fa`; `RESUMO` explica cada um na tela.
+- Oito cenários (`FAS`): First Conquest, The Gauntlet, Quest for the Golden Grail e The Chaos Rift (solo); Fast Forwarded Conquest, Ultimate Conquest e Raiders of the Crusader Temple (qualquer modo); The War of Four (solo e cooperativo). O estado fica em `J.fa`; `RESUMO` explica cada um na tela.
 - Sem tabela de pontos própria, valem as do cenário oficial mais parecido (`regraPontos`).
 - The Chaos Rift é o único em que um espaço pode ter mais de um inimigo rampaging (`montaErrantes`).
-- Ainda não entram: War of Four e Fury of the Dragon.
+
+### A Guerra dos Quatro (`jogo/motor/quatro.js`)
+
+The War of Four, de Jesse Stern: junta Volkare's Quest e Life and Death. Só solo e cooperativo (`SEM_DISPUTA`); o modo competitivo do manual ainda não existe aqui. Usa `J.volk` e `J.tz` ao mesmo tempo, e `J.qt` guarda quem comanda cada facção (`donos`) e a ordem das cities conquistadas (`cities`). A dificuldade é `config.combate` (0 a 2), com os números em `NIVEIS_GUERRA`.
+
+Escolhas onde o manual não é claro:
+
+- Na linha do meio do mapa, cada inimigo rampaging e cada glade sorteia a sua facção, como em Life and Death, sempre pela tabela de perto do meio.
+- Se as fichas de uma facção acabam, entra uma comum da mesma cor. Ela conta como da facção (`f.de`).
+- A regra de Volkare's Quest que faz Volkare perder um turno quando perde o dobro de tropas do número de jogadores continua valendo. O portal não fecha.
+- Quem defende uma city e perde sai dela. Se ela resiste, Volkare fica no espaço de onde veio e o turno dele acaba.
+- Vários heróis atacados ao mesmo tempo fazem uma defesa conjunta e dividem as tropas; dá para um deles ficar com zero.
+- Seguidores perseguem pelo caminho mais curto do mapa revelado, sem passar por locais com aventura, keeps, mage towers nem cities.
+- Os pontos são os de Volkare's Quest (sem o multiplicador de pressa), mais 10 por líder: o manual só diz quem vence.
 
 ### Quests de fãs (`jogo/motor/quests_fas.js`)
 

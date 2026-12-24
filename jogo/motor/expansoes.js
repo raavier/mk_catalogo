@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=29';
-import { danoTotal } from './contas.js?v=29';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=29';
-import { nome, tx } from '../idioma.js?v=29'; import { gira } from './quests.js?v=29';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=30';
+import { danoTotal } from './contas.js?v=30';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=30';
+import { nome, tx } from '../idioma.js?v=30'; import { gira } from './quests.js?v=30';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
@@ -197,7 +197,7 @@ export const METODOS = {
     if (i.f.id === T.espiada) this.fama(1); if (i.duelo && !i.unitUsada) this.fama(i.duelo); if (i.f.cor || i.f.fac) T.fichasDerrotadas.push(i.f); this.C?.derrotadosFase.push(i);
   },
   ganhaFicha(f) { const p = this.J.pilhaFaccao ??= {}; if (!p[f]?.length) p[f] = this.embaralha([...FACCOES[f], ...FACCOES[f]]); const x = p[f].shift(); this.H.faccao.push(x); this.trava(tx('uma ficha de facção foi revelada')); this.diz(tx`Ganhou a ficha ${this.nm(x)}`); },
-  usaFicha(x) { const l = this.H.faccao; l.splice(l.indexOf(x), 1); this.T.fichasUsadas.push(x); this.diz(tx`Usou a ficha ${this.nm(x)}`); },
+  usaFicha(x) { const l = this.H.faccao, c = this.H.compradas; l.splice(l.indexOf(x), 1); if (c?.includes(x)) c.splice(c.indexOf(x), 1); this.T.fichasUsadas.push(x); this.diz(tx`Usou a ficha ${this.nm(x)}`); },
   fichasLivres() { return [...new Set(this.H.faccao)].filter(x => !this.T.fichasUsadas.includes(x)); },
   /** Uma ficha desta cor que não seja de invocador; as que saírem antes dela voltam. */
   fichaSemInvocar(cor) { const fora = []; for (;;) { const f = this.ficha(cor); if (this.def(f.key).attacks.some(a => a.summon) && fora.length < 30) { fora.push(f); continue; } for (const x of fora) this.devolve(x); return f; } },

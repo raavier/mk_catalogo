@@ -1,6 +1,6 @@
-// Conteúdo feito por fãs: o herói Ymirgh e os sete cenários da comunidade.
+// Conteúdo feito por fãs: o herói Ymirgh e os cenários da comunidade.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=29'; import { CARTAS_FAS, FAS, HEROIS_FAS } from '../motor/fas.js?v=29'; import { centro, k, vizinhos } from '../motor/mapa.js?v=29'; import { dados } from './dados.js'; import { robo } from './joga.js';
+import { Partida } from '../motor/partida.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=30'; import { CARTAS_FAS, FAS, HEROIS_FAS } from '../motor/fas.js?v=30'; import { centro, k, vizinhos } from '../motor/mapa.js?v=30'; import { dados } from './dados.js'; import { robo } from './joga.js';
 const N = +(process.env.PARTIDAS ?? 1), def = k => dados.cartas.find(c => c.key === k).estrutura, eq = assert.deepEqual, ok = assert.ok;
 const nova = (o = {}) => { const p = new Partida(dados, { cenario: 'solo_conquest', herois: ['ymirgh'], semente: 5, v: 12, ...o }); while (!/^Seu turno/.test(p.pedido.texto)) p.responder(p.pedido.opcoes.length - 1); p.T = p.novoTurno(); return p; };
 const cena = (p, g) => { p.gen = g.call(p); p.pedido = undefined; p.avanca(); return p; }, toca = (p, re) => { const i = p.pedido.opcoes.findIndex(o => re.test(o.texto)); ok(i >= 0, `${re} em ${p.pedido.texto}: ${p.pedido.opcoes.map(o => o.texto).join(' | ')}`); p.responder(i); };
@@ -93,5 +93,5 @@ test(`robô: os sete cenários e o Ymirgh, com e sem expansões (${N} de cada)`,
   for (const c of FAS) for (const g of def(`cenario:${c}`).games) for (let i = 1; i <= N; i++) { const p = new Partida(dados, { cenario: c, herois: [...(i + g.players) % 2 ? HEROIS_FAS : [], ...HEROIS].slice(0, g.players), semente: i * 7, v: 12, extras: (i + g.players) % 3 ? PACOTES : [], treino: true, ...(g.players > 1 ? { modo: g.mode } : {}) }); robo(p, i * 7919, 40000); ok(p.fim, c); eq(new Partida(dados, p.config, p.respostas).fim, p.fim); }
 });
 test('nenhum módulo de regras apaga sem querer um método de outro', async () => {
-  const de = new Map(); for (const [f, n] of [['expansoes', 'METODOS'], ['volkare', 'METODOS_VOLKARE'], ['tezla', 'METODOS_TEZLA'], ['apocalipse', 'METODOS_APOC'], ['quests', 'METODOS_QUEST'], ['fas', 'METODOS_FAS']]) for (const x of Object.keys((await import(`../motor/${f}.js?v=29`))[n])) { ok(!de.has(x), `${x} está em ${de.get(x)} e em ${f}`); de.set(x, f); }
+  const de = new Map(); for (const [f, n] of [['expansoes', 'METODOS'], ['volkare', 'METODOS_VOLKARE'], ['tezla', 'METODOS_TEZLA'], ['apocalipse', 'METODOS_APOC'], ['quests', 'METODOS_QUEST'], ['fas', 'METODOS_FAS']]) for (const x of Object.keys((await import(`../motor/${f}.js?v=30`))[n])) { ok(!de.has(x), `${x} está em ${de.get(x)} e em ${f}`); de.set(x, f); }
 });

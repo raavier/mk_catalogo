@@ -17,7 +17,7 @@ async function carregar(){
  const[p,v,l]=await Promise.all([lerJson('pecas.json'),lerJson('vocab.json'),lerJson('logica.json'),carregarEdicoes()]);
  B={pecas:p.map(i=>({...i,id:String(i.id)})),vocab:v.vocab};D.csv=v.csv;LG=l;
  // Este cenário é um bônus gratuito da WizKids: o mod não dizia, e a lógica ficou gravada como de fã.
- const f=l.cartas.find(c=>c.key==='cenario:fury_of_the_dragon');if(f){f.conjunto='Apocalypse Dragon';f.estrutura.rules=[{rule:'Cenário oficial, distribuído de graça pela WizKids para a expansão The Apocalypse Dragon.',source:'The Fury of the Apocalypse Dragon, folha do cenário'}]}montar()}
+ const f=l.cartas.find(c=>c.key==='cenario:fury_of_the_dragon');if(f){f.conjunto='Apocalypse Dragon';f.estrutura.rules=[{rule:'Cenário oficial, distribuído de graça pela WizKids para a expansão The Apocalypse Dragon.',source:'The Fury of the Apocalypse Dragon, folha do cenário'}]}const w=l.cartas.find(c=>c.key==='cenario:war_of_four');if(w){w.estrutura.rules=[{rule:'Cenário criado por fãs, de Jesse Stern. No jogo dá para jogar sozinho ou no cooperativo.',source:'The War of Four, manual do autor'}];w.estrutura.sections=(w.estrutura.sections??[]).filter(s=>s.when==='end')}montar()}
 const CAMPOS=['nome','nome_pt','tipo','conjunto','lado','status','notas','tags'];
 function montar(){
  const itens=B.pecas.map(i=>({...i,tags:i.tags.map(t=>[...t])}));

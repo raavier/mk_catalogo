@@ -1,9 +1,11 @@
 // Conteúdo criado por fãs: o herói Ymirgh (Planszowy Dobromir) e os cenários da comunidade. Nada disto é oficial.
 // Os textos são resumos nossos; os nomes traduzidos vêm de idiomas.json, no repositório privado.
-import { nome, tx } from '../idioma.js?v=29'; import { centro, distancia, k, tilesVizinhos, xy } from './mapa.js?v=29'; import { BASICAS, COR_M, FEITOS } from './efeitos.js?v=29';
-export const FAS = ['first_conquest', 'the_gauntlet', 'golden_grail', 'chaos_rift', 'fast_forwarded_conquest', 'ultimate_conquest', 'crusader_temple'];
+import { nome, tx } from '../idioma.js?v=30'; import { centro, distancia, k, tilesVizinhos, xy } from './mapa.js?v=30'; import { BASICAS, COR_M, FEITOS } from './efeitos.js?v=30'; import { GUERRA } from './quatro.js?v=30';
+export const FAS = ['first_conquest', 'the_gauntlet', 'golden_grail', 'chaos_rift', 'fast_forwarded_conquest', 'ultimate_conquest', 'crusader_temple', 'war_of_four'];
+/** Cenários de fãs que só existem no solo e no cooperativo, por enquanto. */
+export const SEM_DISPUTA = [GUERRA];
 export const HEROIS_FAS = ['ymirgh'], CARTAS_DE_FAS = ['axe_throw', 'battle_rage'];
-export const AUTOR = { ymirgh: 'Planszowy Dobromir', the_gauntlet: 'Trevin', fast_forwarded_conquest: 'Gene Selfish', ultimate_conquest: 'ArthurDent', crusader_temple: 'Gabik' };
+export const AUTOR = { ymirgh: 'Planszowy Dobromir', the_gauntlet: 'Trevin', fast_forwarded_conquest: 'Gene Selfish', ultimate_conquest: 'ArthurDent', crusader_temple: 'Gabik', war_of_four: 'Jesse Stern' };
 export const FEITO_POR_FAS = 'Criado por fãs';
 /** Pacotes que o cenário sempre usa. */
 export const EXIGE = { ultimate_conquest: ['tiles', 'acampamento'] };
@@ -19,6 +21,7 @@ export const RESUMO = {
   fast_forwarded_conquest: () => [tx('Pula o começo da partida: são 3 Rounds, o primeiro é uma noite, e cada um já começa no Level 6.'), tx('Cada um escolhe 3 Skills, ganha 2 Advanced Actions e 2 cristais, e monta o resto com 36 de Influence.'), tx('Algumas Tactics já saíram do jogo antes do começo.'), tx('Os pontos são contados como na conquista oficial do mesmo modo.')],
   ultimate_conquest: () => [tx('A partida mais longa: 12 Rounds e todos os tiles do mapa, sempre com os da Lost Legion e o acampamento de Volkare.'), tx('Cada um usa cada Tactic uma vez só na partida inteira.'), tx('Com o pacote Shades of Tezla ligado, dois líderes esperam nos tiles 3 e 10: Dark Tezla e Tezla’s Spirit. O level deles é o da última city revelada, e é preciso derrotar os dois também.'), tx('Sem esse pacote, basta conquistar todas as cities.')],
   crusader_temple: () => [tx('Complete todas as ruins do mapa. Quando a última for completada, cada um ainda joga um turno.'), tx('Os tiles com ruins entram primeiro no sorteio. A city vermelha é amiga: não tem defensores, e todos podem interagir nela.'), tx('Valem Fame e os títulos de sempre, sem os das cities. No cooperativo, nenhuma Tactic sai do jogo.')],
+  war_of_four: () => [tx('Volkare marcha do outro lado do mapa para o portal, com um exército enorme. Derrotem-no antes: se ele entrar no portal, todos perdem. Não há limite de Rounds.'), tx('O norte é dos Dark Crusaders e o sul, dos Elementalists. Na borda do mapa, mais inimigos rampaging são deles. Dois líderes de facção guardam a Necropolis e o Hidden Valley.'), tx('Quem mais ferir um líder até ele cair passa a comandar a facção. As fichas dela no mapa viram seguidores: ninguém mais luta com elas, e elas não atrapalham o caminho.'), tx('No começo de cada Round, o comandante dá ordens: perseguir Volkare ou armar uma emboscada. Quando Volkare topa com seguidores, eles se infiltram no exército dele.'), tx('Na próxima luta com Volkare, os infiltrados se revelam: viram tropas dele ao acaso e as derrubam, enquanto a Fame delas couber na força deles. Uma das viradas pode ser da cor que você quiser. Ninguém ganha Fame por isso.'), tx('O comandante interage na sede da facção, como na city que está embaixo dela, e nos Graveyards do norte ou nas glades do sul. Ali ele recruta seguidores por 3, 5 ou 7 de Influence (um por local e por turno) e compra fichas de facção por 4 (até 3).'), tx('Há duas cities perto do portal. Quando uma é conquistada, Volkare vai até ela antes de ir para o portal. Se ele a atacar e perder menos tropas do que o número de jogadores, a city é destruída; com o triplo, ele ainda recua 1 espaço.'), tx('Se um assalto conjunto não derrubar todas as tropas, quem venceu a sua parte pode assumir a de quem não venceu.'), tx('Graveyards libertados e a Necropolis conquistada também tiram 1 Wound no fim do turno.'), tx('O manual dos fãs não diz como contar pontos. Aqui usamos os de Volkare’s Quest, mais 10 por líder derrotado; vale mesmo é vencer ou perder.')],
 };
 
 // ---------- Ymirgh ----------
@@ -83,6 +86,7 @@ export const METODOS_FAS = {
   // ---------- preparação dos cenários ----------
   preparaFas(par, X) {
     const J = this.J, cen = this.config.cenario, fa = J.fa = { cen, noite: cen === 'fast_forwarded_conquest', semDescarte: ['ultimate_conquest', 'crusader_temple'].includes(cen) || (cen === 'fast_forwarded_conquest' && par.players === 4), orcs: 0, guardados: 0 };
+    if (cen === GUERRA) return this.preparaQuatro();
     if (['the_gauntlet', 'crusader_temple'].includes(cen)) J.amigas = true; if (cen === 'chaos_rift') J.nDados++;
     fa.reliquia = { golden_grail: 'golden_grail', chaos_rift: 'amulet_of_the_sun' }[cen]; if (fa.reliquia) { fa.feridas = J.baralhoArtefatos.length < 20; J.baralhoArtefatos = J.baralhoArtefatos.filter(x => x !== fa.reliquia); }
     if (cen === 'chaos_rift') { const n = J.ofertaSpells.indexOf('space_bending'); if (n >= 0) J.ofertaSpells.splice(n, 1); J.baralhoSpells = J.baralhoSpells.filter(x => x !== 'space_bending'); if (n >= 0) J.ofertaSpells.push(J.baralhoSpells.shift()); }
@@ -93,7 +97,7 @@ export const METODOS_FAS = {
   },
   /** O baralho de tiles de cada cenário; null = a regra comum serve. */
   tilesFas(par, verdes, cid, sem) {
-    const J = this.J, cen = J.fa.cen, tem = (x, l) => Object.values(this.def(x).spaces).some(s => l.includes(s.site)), num = x => +this.def(x).number, prefere = (l, f) => [...l.filter(f), ...l.filter(x => !f(x))]; let fim = null;
+    if (this.J.qt) return; const J = this.J, cen = J.fa.cen, tem = (x, l) => Object.values(this.def(x).spaces).some(s => l.includes(s.site)), num = x => +this.def(x).number, prefere = (l, f) => [...l.filter(f), ...l.filter(x => !f(x))]; let fim = null;
     if (BUSCA.includes(cen)) { const f = x => tem(x, ['monastery', 'mage_tower']), a = verdes.filter(f), b = verdes.filter(x => !f(x)), v = this.embaralha([...a.slice(0, 4), ...b.slice(0, 3)]); verdes = [...v, ...verdes.filter(x => !v.includes(x))]; }
     if (cen === 'the_gauntlet') { verdes = verdes.filter(x => num(x) !== 11); const l = sem.filter(x => [2, 4, 9, 10].includes(num(x))); sem = [...l, ...sem.filter(x => !l.includes(x))]; }
     if (cen === 'crusader_temple') { const f = x => tem(x, ['ancient_ruins']); verdes = prefere(verdes, f); verdes = [...this.embaralha(verdes.slice(0, par.countryside)), ...verdes.slice(par.countryside)]; sem = prefere(sem, f); }
@@ -113,6 +117,7 @@ export const METODOS_FAS = {
   },
   /** O que os cenários mudam num espaço recém-revelado. Devolve true se já resolveu o espaço. */
   poeFas(h, p, e, t, s, a, b) {
+    if (this.J.qt) return this.poeQuatro(h, p, e, t, a, b);
     const J = this.J, fa = J.fa, põe = (cor, visivel, x) => { const f = Object.assign(this.ficha(cor), { visivel }, x); h.inimigos.push(f); return f; }, solta = (cor, x) => { this.marcaErrante(põe(cor, true, x)); };
     if (fa.cen === 'the_gauntlet' && e.site === 'city') { J.citiesReveladas++; J.cityNova = true; h.amiga = h.escudo = true; h.fichas = Array(fa.guardados).fill(0); fa.guardados = 0; return true; }
     if (fa.cen === 'ultimate_conquest' && J.tz && s === 'C' && t.group === 'core_non_city' && [3, 10].includes(+t.number)) {
@@ -214,14 +219,14 @@ export const METODOS_FAS = {
   // ---------- fim ----------
   ruinasProntas() { return Object.values(this.J.mapa).filter(h => h.ruina && h.escudo).length; },
   fasPronto() {
-    const J = this.J, fa = J.fa, c = fa.cen; if (c === 'the_gauntlet') return !!fa.comprou; if (c === 'golden_grail') return !!fa.venceu; if (c === 'chaos_rift') return !!fa.selou; if (c === 'crusader_temple') return this.ruinasProntas() >= fa.alvo;
+    const J = this.J, fa = J.fa, c = fa.cen; if (J.qt) return !!J.volk?.derrotado; if (c === 'the_gauntlet') return !!fa.comprou; if (c === 'golden_grail') return !!fa.venceu; if (c === 'chaos_rift') return !!fa.selou; if (c === 'crusader_temple') return this.ruinasProntas() >= fa.alvo;
     return J.citiesConquistadas >= J.niveis.length && (!J.tz || this.tezlaPronto());
   },
   /** Nestes cenários não há último turno: a partida acaba no fim do turno em que o objetivo é cumprido. */
-  acabaJa() { return ['the_gauntlet', ...BUSCA].includes(this.J.fa.cen) && this.fasPronto(); },
+  acabaJa() { return ['the_gauntlet', GUERRA, ...BUSCA].includes(this.J.fa.cen) && this.fasPronto(); },
   /** Sem tabela própria de pontos, valem as do cenário oficial mais parecido. */
   regraPontos() {
-    const J = this.J, c = J.fa.cen; if (['the_gauntlet', ...BUSCA].includes(c)) return []; const l = this.def(`cenario:${J.disputa ? 'full_conquest' : J.coop ? 'full_cooperation' : 'solo_conquest'}`).sections.find(x => x.when === 'scoring').effects;
+    const J = this.J, c = J.fa.cen; if (['the_gauntlet', GUERRA, ...BUSCA].includes(c)) return []; const l = this.def(`cenario:${J.disputa ? 'full_conquest' : J.coop ? 'full_cooperation' : 'solo_conquest'}`).sections.find(x => x.when === 'scoring').effects;
     return CONQUISTA.includes(c) ? l : l.filter(e => !['city_conquered', 'city_led', 'all_cities', 'every_player_leads'].includes(e.per ?? e.if));
   },
   pontosFas() {
@@ -230,7 +235,7 @@ export const METODOS_FAS = {
   },
   /** Como vai o objetivo, para a tela. */
   progressoFas() {
-    const J = this.J, fa = J.fa, H = this.H, c = fa.cen, l = []; if (CONQUISTA.includes(c)) l.push(tx`Cities conquistadas: ${J.citiesConquistadas} de ${J.niveis.length}.`);
+    if (this.J.qt) return this.progressoQuatro(); const J = this.J, fa = J.fa, H = this.H, c = fa.cen, l = []; if (CONQUISTA.includes(c)) l.push(tx`Cities conquistadas: ${J.citiesConquistadas} de ${J.niveis.length}.`);
     if (c === 'the_gauntlet') l.push(tx('Chegue à city vermelha, no fim da linha, e compre um Artifact nela.'), tx`Orcs rampaging derrotados: ${fa.orcs}. Shields na city: ${fa.guardados + (Object.values(J.mapa).find(h => h.local === 'city')?.fichas.length ?? 0)}.`);
     const zonas = { mao: tx('na sua mão'), deck: tx('no seu Deed deck'), descarte: tx('no seu descarte'), jogo: tx('em jogo'), deLado: tx('à parte'), guardadas: tx('à parte') }, onde = key => Object.entries(zonas).find(([z]) => H[z].some(x => x.key === key))?.[1];
     if (c === 'golden_grail') l.push(tx('Ache o Golden Grail e volte ao portal com ele na mão.'), tx`Golden Grail: ${onde('golden_grail') ?? tx('ainda não está com você')}.`);
