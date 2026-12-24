@@ -22,7 +22,7 @@ Em Nova partida, a pessoa escolhe quais pacotes entram (`config.extras`): `carta
 - First Reconnaissance usa os tiles em ordem de número. Com `tiles` ou `dragao`, eles são embaralhados, senão os novos nunca apareceriam.
 - Muralhas ficam em `J.muros` (`"espaço|espaço"`); caminhos e andares conquistados, em `h.marcas`.
 - `acampamento`: o tile de Volkare entra no sorteio das cities. Conquistado, vale no espaço dele e nos vizinhos (recrutar, perseguir, Hand limit). Não tem efeito nos cenários sem city a conquistar nem nos do próprio Volkare.
-- Ainda não entram: facções com líder, e os cenários de Shades of Tezla e do Apocalypse Dragon.
+- Ainda não entram: os cenários do Apocalypse Dragon.
 
 ### General Volkare (`jogo/motor/volkare.js`)
 
@@ -33,6 +33,16 @@ Dois cenários, solo ou cooperativo até 4: Volkare's Return (versões epic e bl
 - A carta do cenário fica girada 60° ao lado do mapa: `SETAS` já traz as direções no mapa.
 - Estes cenários sempre incluem os tiles da Lost Legion, porque com 4 jogadores o jogo base não tem tiles suficientes.
 - Não há figura dele nos modelos: no 3D aparece a ficha grande, em pé.
+
+### Shades of Tezla (`jogo/motor/tezla.js`)
+
+Quatro cenários (`TEZLA`), solo, cooperativos ou competitivos: Life and Death, The Realm of the Dead, The Hidden Valley e The Lost Relic. Com mais de um jogador, `config.modo` (`coop` ou `competitive`) escolhe a montagem.
+
+- `VARIANTES` são regras opcionais que também entram em `config.extras` e valem em qualquer cenário: `emboscada`, `perseguicao` e `nivel3`.
+- `J.tz` guarda os líderes (level, levels tirados, quem marcou), os Graveyards selados e as partes da relíquia. `LIDERES` é a tabela dos discos, level por level.
+- No espaço: `guardado` (líder ou city em ruínas ainda não vencidos), `preso` (glade ou Graveyard por libertar), `amiga` (city sem defesa nem líder). Na ficha: `emboscada` e `persegue`.
+- Necropolis, Graveyard e Hidden Valley são desenhados por cima do tile, recortados das cartas deles (`POR_CIMA`, em `jogo.js`). Os líderes aparecem como ficha, porque não há figura deles nos modelos.
+- `testes/tezla.test.js` tem um robô caçador, que vai atrás do objetivo: o robô ao acaso quase nunca chega lá.
 
 ## Voltar jogadas e prévias
 

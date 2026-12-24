@@ -1,5 +1,5 @@
 // General Volkare: exército, turno dele, ataque, assalto e defesa. Vale nos cenários Volkare's Return e Volkare's Quest.
-import { tx } from '../idioma.js?v=18'; import { centro, DIR, distancia, k, vizinhos, xy } from './mapa.js?v=18';
+import { tx } from '../idioma.js?v=19'; import { centro, DIR, distancia, k, vizinhos, xy } from './mapa.js?v=19';
 const BASICAS = ['red', 'blue', 'white', 'green'], RODA = ['E', 'NE', 'NW', 'W', 'SW', 'SE'], ELITE = ['white', 'red'], CORES = { cinza: 'gray', branco: 'white', vermelho: 'red', verde: 'green' };
 // A carta de cada cenário fica encaixada girada 60° em relação ao mapa (ver os desenhos das págs. 12 e 15): as setas dela, já no mapa, são estas.
 export const SETAS = { volkares_return: { green: 'SE', blue: 'E', white: 'NE' }, volkares_quest: { green: 'W', blue: 'SW', white: 'SW' } };
@@ -118,7 +118,7 @@ export const METODOS_VOLKARE = {
   noForte(p) { const h = this.J.mapa[p]; return ['keep', 'mage_tower', 'city'].includes(h?.local); },
   /** Ataque de um herói: entrou no espaço dele. */
   *assaltaVolkare({ p, de, prov, muro }) {
-    const l = this.J.volk.exercito, T = this.T; this.rolaVolkare(); const g = this.tropas(l, { fortificado: this.noForte(p), muro }); for (const x of prov) g.push(this.montaErrante(x)); yield* this.chama(g, [...prov]);
+    const l = this.J.volk.exercito, T = this.T; this.rolaVolkare(); const g = this.tropas(l, { fortificado: this.noForte(p), muro }); const ja = [...prov]; for (const x of prov) g.push(this.montaErrante(x)); yield* this.juntaPerseguidores(g, ja, true); yield* this.chama(g, ja);
     yield* this.combate({ inimigos: g, assalto: true }); this.confereVolkare(); if (!this.J.volk.derrotado) { this.H.pos = de; T.caminho.pop(); this.diz(tx('O assalto falhou: voltou ao espaço anterior')); }
   },
   *conjuntoVolkare(p) {
@@ -134,7 +134,7 @@ export const METODOS_VOLKARE = {
   },
   /** Muitos inimigos de uma vez: em vez de listar todos os grupos possíveis, a pessoa monta o grupo. */
   *juntaAlvos(v, fase, partes) {
-    const g = []; for (;;) { const r = g.length ? this.contaAtaque(g, fase, partes) : null, o = (yield* this.escolhe(g.length ? tx`Grupo: ${g.map(i => i.nome).join(', ')} (${r.total} de ${r.needed})` : tx('Quais inimigos atacar juntos?'), [...(r?.defeated ? [{ tipo: 'alvo', texto: tx`Derrotar os ${g.length}`, alvos: g.map(i => i.id), v: 1 }] : []), ...v.filter(i => !g.includes(i) && !(fase === 'ranged' && this.camadas(i) > 1)).map(i => ({ texto: `+ ${i.nome} (${i.armor})`, inimigo: i.id, v: i })), { texto: tx('Desistir do grupo'), v: 0, confirma: 1 }])).v; if (!o) return null; if (o === 1) return g; g.push(o); }
+    const g = []; for (;;) { const r = g.length ? this.contaAtaque(g, fase, partes) : null, o = (yield* this.escolhe(g.length ? tx`Grupo: ${g.map(i => i.nome).join(', ')} (${r.total} de ${r.needed})` : tx('Quais inimigos atacar juntos?'), [...(r?.defeated ? [{ tipo: 'alvo', texto: this.fraseGrupo(g, r) ?? tx`Derrotar os ${g.length}`, alvos: g.map(i => i.id), v: 1 }] : []), ...v.filter(i => !g.includes(i) && !(fase === 'ranged' && this.camadas(i) > 1)).map(i => ({ texto: `+ ${i.nome} (${i.armor})`, inimigo: i.id, v: i })), { texto: tx('Desistir do grupo'), v: 0, confirma: 1 }])).v; if (!o) return null; if (o === 1) return g; g.push(o); }
   },
   // ---------- acampamento no lugar de uma city ----------
   /** Acampamento já conquistado neste espaço ou num vizinho. */

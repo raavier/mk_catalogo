@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=18';
-import { danoTotal } from './contas.js?v=18';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=18';
-import { nome, tx } from '../idioma.js?v=18';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=19';
+import { danoTotal } from './contas.js?v=19';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=19';
+import { nome, tx } from '../idioma.js?v=19';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
@@ -93,7 +93,7 @@ export const NOVOS = {
   *explore_free(e) {
     const J = this.J, l = this.lugaresLivres(e.range); if (!l.length) return; const p = (yield* this.escolhe(tx('Revelar um tile onde?'), l.map(([a, b]) => ({ texto: tx('Revelar aqui'), espaco: centro(a, b), v: [a, b] })))).v; yield* this.explora(...p, 0);
   },
-  *reveal_garrisons(e) { this.T.revela = e.range; yield* this.revelaVizinhos(); }, *enemies_ignore_you() {}, *charge(e) { this.T.carga = e.attack; },
+  *reveal_garrisons(e) { this.T.revela = e.range; yield* this.revelaVizinhos(); }, *enemies_ignore_you() { this.T.despista = true; }, *charge(e) { this.T.carga = e.attack; },
   *peek_token(e) {
     const J = this.J, l = Object.keys(J.mapa).filter(p => distancia(p, this.H.pos) <= e.range).flatMap(p => { const h = J.mapa[p]; return [...h.inimigos.filter(f => !f.visivel).map(f => ({ p, f })), ...(h.ruina && !h.ruina.visivel ? [{ p, f: h.ruina, ruina: true }] : [])]; });
     const v = (yield* this.escolhe(tx('Espiar qual ficha?'), [...l.map(v => ({ texto: this.nomeEspaco(v.p), espaco: v.p, v })), ...Object.keys(J.pilhas).filter(c => J.pilhas[c].length).map(cor => ({ texto: tx`Topo da pilha ${this.nomePilha(cor)}`, v: { cor } }))])).v;
@@ -135,7 +135,7 @@ export const NOVOS = {
   *flip_this_token(e, c) { if (c.skill) c.skill.virada = true; }, *flip_back() {}, *ignore_damage() {}, *ignore_one_wound() {}, *ignore_enemy_wounds() {}, *ignore_that_wound() {}, // ver defende() e recebe()
   *chaos_start(e, c) { const s = c.skill; s.cor = this.rolaDado(); this.trava(); this.diz(tx`Master of Chaos começa no ${COR_M[s.cor]}`); },
   *chaos_advance(e, c) { const o = this.proximoCaos(c.skill, e); c.skill.cor = o.colors[0]; yield* this.fazer(o.effects, c); }, *chaos_idle() {},
-  *keep_enemy_token(e, c) { const l = this.T.fichasDerrotadas; if (!l.length) return; const f = (yield* this.escolhe(tx('Guardar qual inimigo derrotado?'), l.map(f => ({ texto: this.nm(f.key), carta: f.key, v: f })))).v; l.splice(l.indexOf(f), 1); const d = this.J.descartadas[f.cor], n = d.indexOf(f.key); if (n >= 0) d.splice(n, 1); (c.skill.guardadas ??= []).push({ key: f.key, cor: f.cor }); },
+  *keep_enemy_token(e, c) { const l = this.T.fichasDerrotadas; if (!l.length) return; const f = (yield* this.escolhe(tx('Guardar qual inimigo derrotado?'), l.map(f => ({ texto: this.nm(f.key), carta: f.key, v: f })))).v; l.splice(l.indexOf(f), 1); const d = this.descarteDe(f), n = d.indexOf(f.key); if (n >= 0) d.splice(n, 1); (c.skill.guardadas ??= []).push({ key: f.key, cor: f.cor, ...(f.fac ? { fac: f.fac } : {}) }); },
   *use_kept_token(e, c) {
     const s = c.skill, f = (yield* this.escolhe(tx('Usar qual inimigo guardado?'), s.guardadas.map(f => ({ texto: this.nm(f.key), carta: f.key, v: f })))).v; s.guardadas.splice(s.guardadas.indexOf(f), 1); this.devolve(f); let d = this.def(f.key); const meio = n => Math.ceil(n / 2);
     if (this.C.fase === 'block') { const r = d.resistances ?? [], q = r.includes('fire'), g = r.includes('ice'); this.T.bloqueio.push({ element: q && g ? 'cold_fire' : q ? 'ice' : g ? 'fire' : 'physical', value: meio(d.armor), c }); return; }
@@ -201,7 +201,7 @@ export const METODOS = {
   /** Ficha que um inimigo invoca: nunca outro invocador e, para inimigos de facção, sempre da mesma facção. */
   fichaInvocada(i, cor) {
     const fac = this.C_.get(i.key)?.estrutura.faction, J = this.J; if (!fac && cor === 'brown') return this.ficha(cor);
-    const serve = x => { const d = this.def(x); return !d.attacks.some(a => a.summon) && (!fac || d.faction === fac); }, p = J.pilhas[cor]; if (!p.some(serve)) p.push(...this.embaralha(J.descartadas[cor].splice(0))); const n = p.findIndex(serve); if (n < 0) return this.ficha(cor); return { id: ++this.ids, key: p.splice(n, 1)[0], cor, visivel: false };
+    if (J.fac?.[fac]) return this.fichaFac(fac, cor, x => !this.def(x).attacks.some(a => a.summon)); const serve = x => { const d = this.def(x); return !d.attacks.some(a => a.summon) && (!fac || d.faction === fac); }, p = J.pilhas[cor]; if (!p.some(serve)) p.push(...this.embaralha(J.descartadas[cor].splice(0))); const n = p.findIndex(serve); if (n < 0) return this.ficha(cor); return { id: ++this.ids, key: p.splice(n, 1)[0], cor, visivel: false };
   },
   /** O que os símbolos das expansões mudam num inimigo que entra em combate. */
   ajustaInimigo(i, f, d, o) {
@@ -283,8 +283,8 @@ export const METODOS = {
 
   // ---------- mapa ----------
   muro(a, b) { return this.J.muros.includes([a, b].sort().join('|')); },
-  custoExplora() { return Math.max(0, 2 - this.T.explorarMenos - +this.H.skills.some(s => s.key === 'feral_allies')); },
-  lugaresLivres(raio) { if (this.J.virados) return Object.keys(this.J.virados).map(xy).filter(([a, b]) => { const c = centro(a, b); return [c, ...vizinhos(c)].some(p => distancia(p, this.H.pos) <= raio); }); const J = this.J, extra = !J.baralhoTiles.length, prox = J.baralhoTiles[0] ?? J.reserva[0]; return prox ? this.lugares(this.def(prox).back, extra ? 3 : 2).filter(([a, b]) => { const c = centro(a, b); return [c, ...vizinhos(c)].some(p => distancia(p, this.H.pos) <= raio); }) : []; },
+  custoExplora() { return Math.max(0, 2 - this.T.explorarMenos - +this.H.skills.some(s => s.key === 'feral_allies')) * (this.J.explVezes ?? 1); },
+  lugaresLivres(raio) { if (this.J.virados) return Object.keys(this.J.virados).map(xy).filter(([a, b]) => { const c = centro(a, b); return [c, ...vizinhos(c)].some(p => distancia(p, this.H.pos) <= raio); }); const J = this.J, extra = !J.baralhoTiles.length, prox = J.baralhoTiles[0] ?? J.reserva[0]; return prox ? this.lugares(this.def(prox).back, extra ? 3 : 2).filter(([a, b]) => { if (!this.cabeAlgum(a, b)) return false; const c = centro(a, b); return [c, ...vizinhos(c)].some(p => distancia(p, this.H.pos) <= raio); }) : []; },
   marcaTile(t, q, r) { for (const [a, b] of t.walls ?? []) { const p = s => { const [x, y] = s === 'C' ? [0, 0] : DIR[s]; return k(q + x, r + y); }; this.J.muros.push([p(a), p(b)].sort().join('|')); } },
   *aoAndar() {
     for (const x of [...this.T.aoMover]) { const l = this.H.mao.filter(y => y.key !== 'wound'); if (!l.length) return; const y = (yield* this.escolhe(tx`${this.nome(x.c.carta)}: descartar uma carta por 1 cristal da cor dela?`, [{ texto: tx('Não'), v: null }, ...l.map(y => ({ texto: this.nome(y), carta: y.key, v: y }))])).v; if (!y) continue;
@@ -294,13 +294,13 @@ export const METODOS = {
   acoesNovas(h, livre) {
     const l = [], eu = this.eu, H = this.H, jaFui = Object.values(h.marcas ?? {}).includes(eu); if (livre && ['maze', 'labyrinth'].includes(h.local) && !jaFui && Object.keys(h.marcas).length < 3) l.push({ tipo: 'acao', texto: tx`Entrar em ${this.site(h.local)}`, a: 'labirinto' });
     if (livre && ANDARES[h.local] && !jaFui && Object.keys(h.marcas).length < 3) l.push({ tipo: 'acao', texto: tx`Entrar em ${this.site(h.local)}`, a: 'andares' });
-    if (livre && h.local === 'magical_glade' && this.J.ofertaUnits.includes('magic_familiars')) l.push({ tipo: 'acao', texto: tx`Recrutar ${this.nm('magic_familiars')} aqui`, a: 'familiares' });
+    if (livre && h.preso) l.push({ tipo: 'acao', texto: tx`Libertar: ${this.site(h.local)}`, a: 'libertar' }); if (livre && this.clareira(h) && this.J.ofertaUnits.includes('magic_familiars')) l.push({ tipo: 'acao', texto: tx`Recrutar ${this.nm('magic_familiars')} aqui`, a: 'familiares' });
     if (!HABITADOS.includes(h.local) && this.influenciaReputation() !== null && this.fichasLivres().includes('scroll_of_seeking')) l.push({ tipo: 'acao', texto: tx`${this.nm('scroll_of_seeking')}: recrutar como em uma village`, a: 'pergaminho' });
     for (const s of H.skills) if (s.virada && this.volta(s) === 'as_action') l.push({ tipo: 'acao', texto: tx`Desvirar ${this.nm(s.key)}`, a: 'desvirar', s }); return l;
   },
   *fazAcaoNova(o) {
     const H = this.H; if (o.a === 'labirinto') yield* this.labirinto(H.pos); if (o.a === 'andares') yield* this.andares(H.pos); if (o.a === 'desvirar') { o.s.virada = false; this.diz(tx`Desvirou ${this.nm(o.s.key)}`); }
-    if (o.a === 'familiares') yield* this.interage('magical_glade'); if (o.a === 'pergaminho') { this.usaFicha('scroll_of_seeking'); yield* this.interage('village'); }
+    if (o.a === 'libertar') yield* this.liberta(H.pos); if (o.a === 'enfrentar') yield* this.enfrentaPerseguidores(); if (o.a === 'familiares') yield* this.interage('magical_glade'); if (o.a === 'pergaminho') { this.usaFicha('scroll_of_seeking'); yield* this.interage('village'); }
   },
   /** Maze e labyrinth: 1 Unit, um caminho de 2, 4 ou 6 Move, um inimigo. */
   *labirinto(p) {

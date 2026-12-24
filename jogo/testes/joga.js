@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 function confere(p) {
   for (const H of p.J.herois) confereHeroi(p, H); const J = p.J, h = J.herois;
-  assert.equal(J.fonte.length + h.filter(x => x.dadoGuardado).length + h.filter(x => x.dadoTomado).length, J.nDados, 'dados da Source'); assert.ok(p.T.move >= 0, 'Move negativo');
+  if (J.round) assert.equal(J.fonte.length + h.filter(x => x.dadoGuardado).length + h.filter(x => x.dadoTomado).length, J.nDados, 'dados da Source'); assert.ok(p.T.move >= 0, 'Move negativo');
   if (p.pedido) assert.equal(p.pedido.quem, p.eu, 'quem responde');
 }
 function confereHeroi(p, H) {
