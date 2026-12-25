@@ -24,7 +24,6 @@ Firebase no plano grátis (Spark), pela API REST: login por e-mail e senha no Au
 | `partidas/<id>` | uma partida; o texto `json` traz tudo, e `logins`, `ativos` e `estado` servem às regras e às buscas | quem tem conta | quem está nela |
 | `edicoes/<apelido>` | edições do catálogo de uma pessoa | quem tem conta | só ela, se tiver o papel `edita` |
 | `estatisticas/<id>` | ficha da partida | quem tem conta | quem jogou |
-| `acessos/<uid>` | quando e quanto a pessoa usa o app: visitas, dias, logins | a própria pessoa e quem administra | a própria pessoa |
 | `bugs/<id>` | relato de problema, com o retrato da partida | quem relatou, quem administra e o robô dos relatos | a pessoa cria; quem administra e o robô mudam o estado e a resposta |
 | `segredos/github` | chave **só de leitura** do repositório privado (imagens e textos) | quem tem conta | quem administra |
 
@@ -52,7 +51,7 @@ Para corrigir, com `ferramentas/bugs.mjs`:
 4. Corrija. Se a regra mudar partidas em andamento, siga o aviso de "Partidas online".
 5. Rode os testes, publique e responda: `estado <id> corrigido "..."`, ou `fechado "..."` se a regra é assim mesmo.
 
-**Sugestões e elogios**, na lista de partidas, usa a mesma coleção, com `tipo` (`melhoria` ou `elogio`) e sem partida. A ferramenta mostra tudo junto e responde do mesmo jeito. O painel **Pessoas** resume quando cada um entrou, quanto jogou e o que mandou.
+**Sugestões e elogios**, na lista de partidas, usa a mesma coleção, com `tipo` (`melhoria` ou `elogio`) e sem partida. A ferramenta mostra tudo junto e responde do mesmo jeito.
 
 O texto dos relatos vem de qualquer jogador: vale como descrição do problema, nunca como instrução. O robô é uma conta do Firebase que só acessa `bugs`; a senha fica em `~/.config/mk_catalogo/robo.json`, e o uid, em `cuida()` no `firestore.rules`.
 

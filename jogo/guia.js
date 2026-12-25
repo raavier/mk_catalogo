@@ -1,5 +1,5 @@
 // "Conhecendo juntos": o passeio que mostra cada botão na primeira vez. Só olha a tela: não responde nada pela pessoa nem mexe na partida.
-import { tx } from './idioma.js?v=36';
+import { tx } from './idioma.js?v=37';
 
 /** Neste aparelho ficam guardadas as partes que não devem mais aparecer sozinhas: "lista", "jogo" ou "lista jogo". */
 export const CHAVE = 'mk_jogo_guia', PARTES = ['lista', 'jogo'];

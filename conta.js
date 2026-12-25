@@ -78,7 +78,7 @@ const Conta=(()=>{
   criar:()=>form(tx('Criar conta'),null,[campoApelido(),campoEmail(),campoSenha(true)],tx('Criar conta'),async()=>{
    const ap=normLogin(v('apelido'));if(!APELIDO.test(ap))throw falha(tx('Apelido: de 2 a 20 letras sem acento, números, - ou _.'));
    abreSessao(await auth('signUp',{email:v('email').trim(),password:v('senha'),returnSecureToken:true}));digitou=true;
-   try{await pedeAcesso(ap)}catch(e){tela='apelido';nota=e.message;return pinta()}await segue()},cria('p',{class:'peq'},tx('Quem administra vê quando e quanto você usa o app.')),troca('entrar',tx('Já tenho conta'))),
+   try{await pedeAcesso(ap)}catch(e){tela='apelido';nota=e.message;return pinta()}await segue()},troca('entrar',tx('Já tenho conta'))),
   esqueci:()=>form(tx('Esqueci a senha'),tx('Você recebe um e-mail com um link para criar outra senha.'),[campoEmail()],tx('Enviar'),async m=>{
    try{await auth('sendOobCode',{requestType:'PASSWORD_RESET',email:v('email').trim()})}catch(e){if(e.motivo!=='EMAIL_NOT_FOUND')throw e}
    m.className='certa';m.textContent=tx('Se houver uma conta com este e-mail, o link chega em alguns minutos. Olhe também o spam.')},troca('entrar',tx('Voltar'))),
