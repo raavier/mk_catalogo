@@ -732,7 +732,6 @@ export const TEXTOS = {
   'Volkare level {0}, city {1}': ['Volkare nível {0}, Cidade nível {1}', 'Volkare level {0}, city level {1}'],
   'Pressa de Volkare': ['Pressa de Volkare', 'Volkare\'s speed'],
   '{0} Wounds no baralho dele': ['{0} Ferimentos no baralho dele', '{0} Wounds in his deck'],
-  'Quanto menos Wounds, mais rápido ele anda. Este cenário sempre usa os tiles da Lost Legion.': ['Quanto menos Ferimentos, mais rápido ele anda. Este cenário sempre usa as peças de Mapa da Legião Perdida.', 'The fewer Wounds, the faster he moves. This scenario always uses the Lost Legion map tiles.'],
   'Atacar vários juntos': ['Atacar vários juntos', 'Attack several together'],
   'Propor assalto conjunto a Volkare': ['Propor invasão conjunta a Volkare', 'Propose a cooperative assault on Volkare'],
   'o último Round acabou com Volkare em jogo': ['a última Rodada acabou com Volkare em jogo', 'the last Round ended with Volkare still in play'],
@@ -1792,6 +1791,12 @@ export const TEXTOS = {
   'Nenhum ainda. Para relatar, abra a partida e toque nos três pontinhos.': ['Nenhum ainda. Para relatar, abra a partida e toque nos três pontinhos.', 'None yet. To report one, open the game and tap the three dots.'],
   // Contas abertas e dados no Firestore
   'Cancelar': ['Cancelar', 'Cancel'],
+  // Nova partida em etapas
+  'Modo de jogo': ['Modo de jogo', 'Game mode'],
+  'Continuar': ['Continuar', 'Continue'],
+  '{0} de {1}': ['{0} de {1}', '{0} of {1}'],
+  'Quanto menos Wounds, mais rápido ele anda.': ['Quanto menos Ferimentos, mais rápido ele anda.', 'The fewer Wounds, the faster he moves.'],
+  'Este cenário sempre usa os tiles da Lost Legion.': ['Este cenário sempre usa as peças de Mapa da Legião Perdida.', 'This scenario always uses the Lost Legion map tiles.'],
   // Conhecendo juntos
   'Conhecendo juntos': ['Conhecendo juntos', 'Getting to know it together'],
   'Um passeio rápido pelos botões desta tela. Nada é apertado de verdade, e dá para pular quando quiser.': ['Um passeio rápido pelos botões desta tela. Nada é apertado de verdade, e dá para pular quando quiser.', 'A quick tour of the buttons on this screen. Nothing is really pressed, and you can skip it at any time.'],
@@ -1840,7 +1845,6 @@ export const TEXTOS = {
   'Próximo': ['Próximo', 'Next'],
   'Concluir': ['Concluir', 'Done'],
   'Pular': ['Pular', 'Skip'],
-  '{0} de {1}': ['{0} de {1}', '{0} of {1}'],
   'Ao abrir: ligado': ['Ao abrir: ligado', 'On opening: on'],
   'Ao abrir: desligado': ['Ao abrir: desligado', 'On opening: off'],
   'Ver agora': ['Ver agora', 'See it now'],

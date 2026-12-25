@@ -66,6 +66,11 @@ p>.fas:first-child,small+.fas{margin-left:0}
 body{padding-bottom:env(safe-area-inset-bottom)}
 .relato{border-top:1px solid var(--p2);padding:10px 0}.relato p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.relato .resposta{padding:8px 10px;border-radius:8px;background:var(--p2)}#rTexto{min-height:120px;margin-top:8px}
 
+/* Nova partida: uma etapa aberta por vez, as outras em uma linha. */
+#vInicio button.etapa{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:10px 12px;background:none;border-color:var(--l)}.etapa>span{flex:none;color:var(--s);font-size:14px}.etapa>b{min-width:0;text-align:right;font-weight:400;color:var(--s)}.etapa.feita>b{font-weight:600;color:inherit}.etapa.feita>span::before{content:'✓ ';color:var(--a)}
+section.etapa{margin-top:10px;padding:4px 12px 14px;border:1px solid var(--a);border-radius:10px;scroll-margin-top:calc(8px + env(safe-area-inset-top))}#vInicio .etapa h3{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 4px;outline:none}.etapa h3 small{color:var(--s);font-weight:400;font-size:13px}.etapa h4{margin:20px 0 4px}.sobre{padding:0 12px}#vInicio .sobre details{margin-top:8px}#vInicio .continua{margin-top:14px}
+.comeca{position:sticky;bottom:0;z-index:5;margin:14px -16px 0;padding:0 16px calc(10px + env(safe-area-inset-bottom));background:var(--f);border-top:1px solid var(--l);display:flex;flex-direction:row-reverse;gap:8px}#vInicio .comeca button{flex:1}#vInicio .comeca .pri{flex:2}
+
 /* Conhecendo juntos: o recorte claro é o buraco de uma sombra enorme. */
 #guia{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;overflow:hidden;background:none;color:var(--t);touch-action:none;overscroll-behavior:contain;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#guia::backdrop{background:none}#guia.semAlvo{background:#000c}#guia.semAlvo #guiaFoco{display:none}
 #guiaFoco{position:absolute;border:2px solid var(--a);border-radius:12px;box-shadow:0 0 0 200vmax #000b;pointer-events:none;transition:left .22s,top .22s,width .22s,height .22s}

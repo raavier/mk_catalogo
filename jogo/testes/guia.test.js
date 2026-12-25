@@ -22,7 +22,7 @@ test('os alvos existem na página ou no código da tela', () => {
 });
 test('o balão fica abaixo, acima ou no canto livre, sempre dentro da tela', () => {
   const r = (top, bottom) => ({ left: 0, right: 100, top, bottom }); assert.equal(lugarDoBalao(null, 200, 0, 800), 300); assert.equal(lugarDoBalao(r(50, 90), 200, 0, 800), 104); assert.equal(lugarDoBalao(r(700, 760), 200, 0, 800), 486);
-  assert.equal(lugarDoBalao(r(20, 700), 200, 0, 800), 600); assert.equal(lugarDoBalao(r(300, 1500), 200, 0, 800), 0);
+  assert.equal(lugarDoBalao(r(20, 700), 200, 0, 800), 600); assert.equal(lugarDoBalao(r(300, 1500), 200, 0, 800), 86); assert.equal(lugarDoBalao(r(100, 1500), 200, 0, 800), 0);
   for (let a = -300; a < 1100; a += 37) for (let h = 10; h < 900; h += 61) { const y = lugarDoBalao(r(a, a + h), 220, 20, 780); assert.ok(y >= 20 && y + 220 <= 780, `${a} ${h} ${y}`); }
 });
 test('rola só quando precisa, e o alvo para logo abaixo do cabeçalho', () => {
