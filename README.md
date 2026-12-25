@@ -24,6 +24,7 @@ Firebase no plano grátis (Spark), pela API REST: login por e-mail e senha no Au
 | `partidas/<id>` | uma partida; o texto `json` traz tudo, e `logins`, `ativos` e `estado` servem às regras e às buscas | quem tem conta | quem está nela |
 | `edicoes/<apelido>` | edições do catálogo de uma pessoa | quem tem conta | só ela, se tiver o papel `edita` |
 | `estatisticas/<id>` | ficha da partida | quem tem conta | quem jogou |
+| `desafios/<semana>_<apelido>` | o melhor resultado de cada um no desafio da semana | quem tem conta | a própria pessoa, só com a semana aberta e só para melhorar |
 | `bugs/<id>` | relato de problema, com o retrato da partida | quem relatou, quem administra e o robô dos relatos | a pessoa cria; quem administra e o robô mudam o estado e a resposta |
 | `segredos/github` | chave **só de leitura** do repositório privado (imagens e textos) | quem tem conta | quem administra |
 
@@ -59,6 +60,16 @@ O texto dos relatos vem de qualquer jogador: vale como descrição do problema, 
 
 - **Desistir** (`desiste`, em `jogo/online.js`) acaba a partida para todos e grava `desistiu`. Conta como derrota de todos no solo e no cooperativo, e só de quem desistiu na disputa. As encerradas antes da versão 40 não têm `desistiu` e ficam sem resultado.
 - `jogo/resumo.js` monta o resumo e o texto para compartilhar. Quando alguém desiste, os pontos saem de uma cópia da partida encerrada naquele momento. `sofridos` e `abatidos`, no herói, existem só para isso.
+
+## Desafio da semana
+
+`jogo/desafio.js` decide tudo pelo número da semana, então ninguém precisa publicar um desafio: a `LISTA` tem 16, com cenário, herói e expansões, e quando acaba recomeça com outros heróis. Só a configuração é igual para todos: o mapa e as cartas são sorteados em cada partida.
+
+- A semana vira na segunda-feira, 0h de Brasília. A semana 1 acaba em 3 de janeiro de 2027. Os mesmos números estão em `firestore.rules`: mudou em um, mude no outro.
+- A partida leva `desafio: <semana>` no documento dela. O melhor resultado de cada um vai para `desafios/<semana>_<apelido>`: vitória primeiro, depois pontos. Desistir é derrota, com os pontos que a partida daria ali (`parcial`).
+- As regras só aceitam resultado de uma partida acabada da própria pessoa, na semana aberta, e nunca um pior. Os pontos são os que o aparelho dela calculou.
+- As medalhas não ficam gravadas: `medalhas()` as calcula das semanas que já acabaram, que não mudam mais e ficam guardadas no aparelho.
+- Mexer em um desafio da lista muda também as semanas passadas em que ele valeu. Para trocar um que ainda vem, mude a linha dele antes da semana começar.
 
 ## Cache
 

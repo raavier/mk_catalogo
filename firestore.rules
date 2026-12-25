@@ -85,6 +85,26 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // Desafio da semana (jogo/desafio.js): o melhor resultado de cada um em cada semana. Só entra enquanto a semana está aberta, e nunca piora.
+    match /desafios/{id} {
+      // O fim da semana 1, em milissegundos, e o tamanho de uma semana: os mesmos números de jogo/desafio.js.
+      function aberta(n) { return n is int && n >= 1 && request.time.toMillis() < 1799031600000 + (n - 1) * 604800000 && (n == 1 || request.time.toMillis() >= 1799031600000 + (n - 2) * 604800000); }
+      function certo(d) {
+        return d.keys().hasOnly(['semana', 'login', 'venceu', 'pontos', 'partida', 'ts']) && d.login == eu() && id == string(d.semana) + '_' + d.login
+          && d.venceu in [0, 1] && d.pontos is int && d.pontos > -1000 && d.pontos < 2000 && d.ts is int && d.partida is string && d.partida.matches('^[a-z0-9]{4,20}$');
+      }
+      function minha(d) {
+        let p = get(/databases/$(db)/documents/partidas/$(d.partida)).data;
+        return p.logins == [eu()] && p.estado in ['fim', 'encerrada'] && (d.venceu == 0 || p.estado == 'fim');
+      }
+      function melhora(a, d) { return d.venceu > a.venceu || (d.venceu == a.venceu && d.pontos > a.pontos); }
+      allow read: if comConta();
+      allow create: if comConta() && certo(request.resource.data) && aberta(request.resource.data.semana) && minha(request.resource.data);
+      allow update: if comConta() && certo(request.resource.data) && aberta(request.resource.data.semana)
+        && melhora(resource.data, request.resource.data) && minha(request.resource.data);
+      allow delete: if admin();
+    }
+
     // Quando e quanto cada um usa o app (registra(), em conta.js). Cada um grava o seu; quem administra lê todos.
     match /acessos/{uid} {
       function certo(d) {

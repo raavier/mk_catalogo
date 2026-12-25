@@ -1,6 +1,6 @@
 // Resumo da partida: como acabou, de onde vieram os pontos e os números de cada um. Também vira um texto para mandar aos amigos.
 // Só faz contas em cima da partida refeita; não mexe nela nem na tela.
-import { tx } from './idioma.js?v=40';
+import { tx } from './idioma.js?v=41';
 
 const FERIDA = 'wound', feridasDe = h => ['mao', 'deck', 'descarte', 'jogo', 'deLado', 'guardadas'].flatMap(z => h[z] ?? []).filter(x => x.key === FERIDA).length + h.units.reduce((s, u) => s + (u.feridas || 0), 0);
 /** Os pontos: os do fim ou, se alguém desistiu, os que a partida daria se acabasse agora. A conta é feita em uma cópia. */

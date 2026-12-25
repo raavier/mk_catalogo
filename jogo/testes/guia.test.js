@@ -1,7 +1,7 @@
 // Conhecendo juntos: a ordem dos passos, o que fica guardado e onde o balão cabe.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { conta, lugarDoBalao, marca, PARTES, PASSOS, quantoRolar, uniao, vistas, vizinho } from '../guia.js';
-import { usaIdioma } from '../idioma.js?v=40';
+import { usaIdioma } from '../idioma.js?v=41';
 const existe = (...fora) => p => !fora.includes(p.id);
 test('cada parte guarda o seu "não mostrar mais"', () => {
   assert.deepEqual(vistas(null), []); assert.deepEqual(vistas('jogo lixo lista jogo'), PARTES); assert.equal(marca(null, 'lista', true), 'lista'); assert.equal(marca('lista', 'jogo', true), 'lista jogo');
