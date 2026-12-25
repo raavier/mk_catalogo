@@ -65,3 +65,10 @@ p>.fas:first-child,small+.fas{margin-left:0}
 /* Aberto como app no iPhone, a faixa de baixo da tela fica livre. */
 body{padding-bottom:env(safe-area-inset-bottom)}
 .relato{border-top:1px solid var(--p2);padding:10px 0}.relato p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.relato .resposta{padding:8px 10px;border-radius:8px;background:var(--p2)}#rTexto{min-height:120px;margin-top:8px}
+
+/* Conhecendo juntos: o recorte claro é o buraco de uma sombra enorme. */
+#guia{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;overflow:hidden;background:none;color:var(--t);touch-action:none;overscroll-behavior:contain;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}#guia::backdrop{background:none}#guia.semAlvo{background:#000c}#guia.semAlvo #guiaFoco{display:none}
+#guiaFoco{position:absolute;border:2px solid var(--a);border-radius:12px;box-shadow:0 0 0 200vmax #000b;pointer-events:none;transition:left .22s,top .22s,width .22s,height .22s}
+#guiaBalao{position:absolute;width:min(360px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;touch-action:pan-y;padding:14px 16px;background:var(--p);border:1px solid var(--a);border-radius:14px;box-shadow:0 10px 30px #000a}#guiaBalao h2{margin:0 0 6px;font-size:18px}#guiaBalao p{margin:0 0 8px;line-height:1.45}
+.guiaPe{display:flex;align-items:center;gap:8px;margin-top:12px}#guiaN{margin-right:auto;font-size:13px;color:var(--s);white-space:nowrap}.guiaOp{display:flex;gap:12px;align-items:flex-start;margin-top:12px;padding:10px 12px;background:var(--p2);border-radius:10px;cursor:pointer}.guiaOp input{flex:none;width:22px;height:22px;min-height:0;margin:1px 0;accent-color:var(--a)}.guiaOp small{display:block;margin-top:2px;color:var(--s)}
+@media(prefers-reduced-motion:reduce){#guiaFoco{transition:none}}
