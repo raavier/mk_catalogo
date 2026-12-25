@@ -84,12 +84,24 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
-    // Relatos de problema (jogo/relato.js). Cada um cria e vê os seus; quem administra e o robô de ferramentas/bugs.mjs veem todos e respondem.
+    // Quando e quanto cada um usa o app (registra(), em conta.js). Cada um grava o seu; quem administra lê todos.
+    match /acessos/{uid} {
+      function certo(d) {
+        return d.keys().hasOnly(['ts', 'dia', 'visitas', 'dias', 'logins', 'login']) && d.ts is int && d.login is int
+          && d.visitas is int && d.dias is int && d.logins is int && d.dia is string && d.dia.size() <= 10;
+      }
+      allow get: if admin() || (dentro() && request.auth.uid == uid);
+      allow list, delete: if admin();
+      allow create, update: if comConta() && request.auth.uid == uid && certo(request.resource.data);
+    }
+
+    // Relatos de problema (jogo/relato.js) e, com `tipo`, sugestões e elogios. Cada um cria e vê os seus; quem administra e o robô de ferramentas/bugs.mjs veem todos e respondem.
     match /bugs/{bug} {
       function cuida() { return admin() || (dentro() && request.auth.uid in ['iMSXOdzoATVUwedjTD9HGTmsA1O2']); }
       allow read: if cuida() || (comConta() && resource.data.autor == eu());
       allow create: if comConta() && bug.matches('^[a-z0-9]{4,20}$')
-        && request.resource.data.keys().hasOnly(['autor', 'partida', 'texto', 'estado', 'resposta', 'versao', 'criado', 'json'])
+        && request.resource.data.keys().hasOnly(['autor', 'tipo', 'partida', 'texto', 'estado', 'resposta', 'versao', 'criado', 'json'])
+        && request.resource.data.get('tipo', 'melhoria') in ['melhoria', 'elogio']
         && request.resource.data.autor == eu() && request.resource.data.estado == 'novo' && request.resource.data.resposta == ''
         && request.resource.data.texto is string && request.resource.data.texto.size() > 0 && request.resource.data.texto.size() <= 2000
         && request.resource.data.partida is string && request.resource.data.partida.size() <= 20

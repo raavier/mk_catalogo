@@ -64,7 +64,7 @@ p>.fas:first-child,small+.fas{margin-left:0}
 
 /* Aberto como app no iPhone, a faixa de baixo da tela fica livre. */
 body{padding-bottom:env(safe-area-inset-bottom)}
-.relato{border-top:1px solid var(--p2);padding:10px 0}.relato p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.relato .resposta{padding:8px 10px;border-radius:8px;background:var(--p2)}#rTexto{min-height:120px;margin-top:8px}
+.relato{border-top:1px solid var(--p2);padding:10px 0}.relato p{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.relato .resposta{padding:8px 10px;border-radius:8px;background:var(--p2)}#rTexto,#sTexto{min-height:120px;margin-top:8px}#dlg .lado+label{display:block;margin-top:14px}
 
 /* Nova partida: uma etapa aberta por vez, as outras em uma linha. */
 #vInicio button.etapa{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:10px 12px;background:none;border-color:var(--l)}.etapa>span{flex:none;color:var(--s);font-size:14px}.etapa>b{min-width:0;text-align:right;font-weight:400;color:var(--s)}.etapa.feita>b{font-weight:600;color:inherit}.etapa.feita>span::before{content:'✓ ';color:var(--a)}

@@ -67,3 +67,4 @@ select.conj{margin-top:8px;font-weight:600}
 .rola{overflow-x:auto}table{border-collapse:collapse;font-size:13px}th,td{border:1px solid var(--l);padding:5px 8px;text-align:left}th{color:var(--s);font-weight:600}
 @media(max-width:799px){.faixa{display:flex;gap:8px;overflow-x:auto}.faixa img{flex:0 0 46%;width:46%;margin:10px 0 0;border-radius:8px}}
 .pessoa{border-top:1px solid var(--p2);padding:10px 0}
+.uso{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:8px 0;font-size:14px}.uso dt{color:var(--s)}.uso dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}.resumo{padding:10px 12px;border-radius:10px;background:var(--p2);font-size:15px}.resumo dd{font-weight:600}

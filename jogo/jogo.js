@@ -1,11 +1,11 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { BASE, RESUMO_BASE } from './motor/base.js?v=35'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=35';
-import { avisoFim } from './motor/aviso.js?v=35';
-import { Partida } from './motor/partida.js?v=35';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=35'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=35'; import { SETAS } from './motor/volkare.js?v=35'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=35'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=35'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=35'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=35'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=35'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=35';
-import { COR, COR_M, golpe } from './motor/efeitos.js?v=35';
-import * as O from './online.js?v=35'; import * as Placar from './placar.js?v=35'; import * as Relato from './relato.js?v=35'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=35'; import * as Som from './som.js?v=35'; import * as Guia from './guia.js?v=35';
-import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=35';
+import { BASE, RESUMO_BASE } from './motor/base.js?v=36'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=36';
+import { avisoFim } from './motor/aviso.js?v=36';
+import { Partida } from './motor/partida.js?v=36';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=36'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=36'; import { SETAS } from './motor/volkare.js?v=36'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=36'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=36'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=36'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=36'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=36'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=36';
+import { COR, COR_M, golpe } from './motor/efeitos.js?v=36';
+import * as O from './online.js?v=36'; import * as Placar from './placar.js?v=36'; import * as Relato from './relato.js?v=36'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=36'; import * as Som from './som.js?v=36'; import * as Guia from './guia.js?v=36';
+import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=36';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 14, motorDe = async v => !v || [9, 10, 11, 12, 13, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -158,7 +158,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** Toda partida abre em 3D, que só é baixado nessa hora. Se o aparelho não conseguir, ficam as fotos até o app ser reaberto. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=35').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=36').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
@@ -552,7 +552,7 @@ async function lobby(quieto) {
   if (ON || (quieto && !emLobby)) return; emLobby = true; const eu = d => d.jogadores.some(j => j.login === S.login), minhas = l.filter(d => eu(d) && d.estado === 'jogando').sort((a, b) => (b.vez === S.login) - (a.vez === S.login)), abertas = l.filter(d => d.estado === 'aberta'), fim = l.filter(d => eu(d) && d.estado === 'fim');
   if (!quieto) registra(l); const n = minhas.filter(d => d.vagas > 1 && d.vez === S.login).length; document.title = n ? tx`● ${n} na sua vez` : tx('Jogo');
   const bloco = (t, l, vazio) => l.length || vazio ? [el('h3', {}, t), ...(l.length ? l.map(cartao) : [el('p', { class: 'peq' }, vazio)])] : [];
-  troca(v, botoesIdioma(), el('h1', {}, tx('Partidas')), el('p', { class: 'peq' }, tx`Você entrou como ${nomeDe(S.login)}.`), Conta.botao(), el('button', { class: 'pri', onclick: nova }, tx('Nova partida')), el('button', { id: 'bEstat', onclick: () => estatisticas() }, tx('Estatísticas')), el('button', { id: 'bRelatos', onclick: relatos }, tx('Problemas relatados')), el('button', { id: 'bGuia', onclick: () => Guia.mostra('lista') }, tx('Conhecendo juntos')), ...bloco(tx('Suas partidas'), minhas, tx('Nenhuma em andamento.')), ...bloco(tx('Esperando jogadores'), abertas), fim.length ? el('details', {}, el('summary', {}, tx`Terminadas (${fim.length})`), ...fim.map(cartao)) : null, el('p', { class: 'peq' }, el('a', { href: '../' }, tx('Voltar ao catálogo'))), Instalar.cabe() ? el('button', { id: 'bInstala', onclick: instala }, tx('Instalar no celular')) : null, el('button', { id: 'bSair', onclick: () => sair() }, tx('Sair desta conta')));
+  troca(v, botoesIdioma(), el('h1', {}, tx('Partidas')), el('p', { class: 'peq' }, tx`Você entrou como ${nomeDe(S.login)}.`), Conta.botao(), el('button', { class: 'pri', onclick: nova }, tx('Nova partida')), el('button', { id: 'bEstat', onclick: () => estatisticas() }, tx('Estatísticas')), el('button', { id: 'bRelatos', onclick: relatos }, tx('Problemas relatados')), el('button', { id: 'bSugere', onclick: () => sugestoes() }, tx('Sugestões e elogios')), el('button', { id: 'bGuia', onclick: () => Guia.mostra('lista') }, tx('Conhecendo juntos')), ...bloco(tx('Suas partidas'), minhas, tx('Nenhuma em andamento.')), ...bloco(tx('Esperando jogadores'), abertas), fim.length ? el('details', {}, el('summary', {}, tx`Terminadas (${fim.length})`), ...fim.map(cartao)) : null, el('p', { class: 'peq' }, el('a', { href: '../' }, tx('Voltar ao catálogo'))), Instalar.cabe() ? el('button', { id: 'bInstala', onclick: instala }, tx('Instalar no celular')) : null, el('button', { id: 'bSair', onclick: () => sair() }, tx('Sair desta conta')));
   Guia.oferece('lista', () => emLobby && !ON);
 }
 // ---------- relatos de problema ----------
@@ -569,12 +569,31 @@ function relata(r = Relato.retrato(ON.d, P, { eu: ON.eu, enviadas: ON.base.lengt
   }
   d.classList.remove('largo'); troca(d, el('h2', {}, tx('Relatar um problema')), el('label', { for: 'rTexto' }, tx('O que aconteceu, e o que você esperava?')), t, m, el('p', { class: 'peq' }, tx('Vai junto a partida até este ponto, com as cartas de todos, os últimos erros do app e o modelo do navegador. Só quem cuida do jogo vê.')), b, el('button', { onclick: () => { rascunho = null; d.close(); } }, tx('Cancelar'))); if (!d.open) d.showModal(); d.scrollTop = 0;
 }
-const NOME_RELATO = tabela({ novo: 'Recebido', vendo: 'Em análise', corrigido: 'Corrigido', fechado: 'Não era um erro' });
-/** Os meus relatos; para quem administra, os de todos. */
+const NOME_RELATO = tabela({ novo: 'Recebido', vendo: 'Em análise', corrigido: 'Corrigido', fechado: 'Não era um erro' }), NOME_MELHORIA = tabela({ novo: 'Recebida', vendo: 'Em análise', corrigido: 'Feita', fechado: 'Fica para depois' });
+const nomeEstado = x => x.tipo === 'elogio' ? x.estado === 'novo' ? tx('Enviado') : tx('Lido') : (x.tipo ? NOME_MELHORIA : NOME_RELATO)[x.estado];
+/** Problemas (sem `tipo`) ou sugestões e elogios: os meus ou, para quem administra, os de todos. */
+async function mensagens(sugestao) {
+  const campos = ['autor', 'tipo', 'texto', 'estado', 'resposta', 'criado'], l = await (Conta.admin() ? Conta.colecao('bugs', campos) : Conta.consulta('bugs', 'autor', S.login, false, 0, campos)); return l.filter(x => !!x.tipo === sugestao).sort((a, b) => b.criado - a.criado);
+}
+const mensagem = x => el('div', { class: 'relato' }, el('b', {}, x.tipo ? `${x.tipo === 'elogio' ? tx('Elogio') : tx('Sugestão')} · ${nomeEstado(x)}` : nomeEstado(x)), el('div', { class: 'peq' }, `${nomeDe(x.autor)} · ${ha(x.criado)}`), el('p', {}, x.texto), x.resposta ? el('p', { class: 'resposta' }, x.resposta) : null);
 async function relatos() {
-  const t = el('h2', {}, tx('Problemas relatados')), campos = ['autor', 'partida', 'texto', 'estado', 'resposta', 'criado']; mostra(false, t, el('p', { role: 'status' }, tx('Carregando…'))); let l;
-  try { l = await (Conta.admin() ? Conta.colecao('bugs', campos) : Conta.consulta('bugs', 'autor', S.login, false, 0, campos)); } catch (e) { return mostra(false, t, el('p', { class: 'errada' }, tx(e.message))); } if (!$('#dlg').open) return;
-  mostra(false, t, l.length ? null : el('p', {}, tx('Nenhum ainda. Para relatar, abra a partida e toque nos três pontinhos.')), ...l.sort((a, b) => b.criado - a.criado).map(x => el('div', { class: 'relato' }, el('b', {}, NOME_RELATO[x.estado]), el('div', { class: 'peq' }, `${nomeDe(x.autor)} · ${ha(x.criado)}`), el('p', {}, x.texto), x.resposta ? el('p', { class: 'resposta' }, x.resposta) : null)));
+  const t = el('h2', {}, tx('Problemas relatados')); mostra(false, t, el('p', { role: 'status' }, tx('Carregando…'))); let l;
+  try { l = await mensagens(false); } catch (e) { return mostra(false, t, el('p', { class: 'errada' }, tx(e.message))); } if (!$('#dlg').open) return;
+  mostra(false, t, l.length ? null : el('p', {}, tx('Nenhum ainda. Para relatar, abra a partida e toque nos três pontinhos.')), ...l.map(mensagem));
+}
+const recado = { tipo: 'melhoria', texto: '' }; // fica guardado se a janela fechar antes de enviar
+/** Sugestões e elogios: o formulário e, embaixo, o que já foi mandado, com as respostas. */
+function sugestoes(aviso = '') {
+  const m = el('p', { class: aviso ? 'certa' : 'errada', role: aviso ? 'status' : 'alert' }, aviso), antes = el('div', {}, el('p', { role: 'status' }, tx('Carregando…'))), dica = () => recado.tipo === 'elogio' ? tx('Conte do que você gostou.') : tx('O que deixaria o jogo melhor para você?');
+  const t = el('textarea', { id: 'sTexto', rows: 5, maxlength: 2000, oninput: () => { recado.texto = t.value; m.textContent = ''; } }), nome = el('label', { for: 'sTexto' }, dica()), b = el('button', { class: 'pri', id: 'sEnvia', onclick: manda }, tx('Enviar')); t.value = recado.texto;
+  const tipos = [['melhoria', tx('Sugerir melhoria')], ['elogio', tx('Fazer um elogio')]].map(([k, n]) => el('button', { 'data-tipo': k, class: k === recado.tipo ? 'on' : '', 'aria-pressed': String(k === recado.tipo), onclick: () => { recado.tipo = k; nome.textContent = dica(); for (const x of tipos) { x.className = x.dataset.tipo === k ? 'on' : ''; x.setAttribute('aria-pressed', String(x.dataset.tipo === k)); } } }, n));
+  async function manda() {
+    const texto = t.value.trim(); m.className = 'errada'; if (!texto) { m.textContent = tx('Escreva a sua mensagem primeiro.'); return t.focus(); } b.disabled = true; m.textContent = '';
+    try { await Conta.gravaDoc(`bugs/${O.novoId()}`, { autor: S.login, tipo: recado.tipo, partida: '', texto, estado: 'novo', resposta: '', versao: VERSAO, criado: Date.now(), json: JSON.stringify({ aparelho: aparelho() }) }, null); } catch (e) { b.disabled = false; m.textContent = tx(e.message); return; }
+    recado.texto = ''; if ($('#dlg').open) sugestoes(tx('Enviado. Obrigado!'));
+  }
+  mostra(false, el('h2', {}, tx('Sugestões e elogios')), el('div', { class: 'lado' }, tipos), nome, t, m, b, el('p', { class: 'peq' }, tx('Só quem cuida do jogo lê. A resposta aparece aqui embaixo. Para um erro, use Relatar um problema dentro da partida.')), antes);
+  mensagens(true).then(l => troca(antes, l.length ? el('h3', {}, tx('Já enviados')) : null, ...l.map(mensagem)), e => troca(antes, el('p', { class: 'errada' }, tx(e.message))));
 }
 /** Instala pela janela do celular ou mostra o passo a passo. */
 async function instala() {

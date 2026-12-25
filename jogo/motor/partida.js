@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=35';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=35';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=35';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=35'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=35'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=35'; import { APOC, METODOS_APOC } from './apocalipse.js?v=35'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=35';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=35'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=35'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=35';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=35'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=35';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=35';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=36';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=36';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=36';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=36'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=36'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=36'; import { APOC, METODOS_APOC } from './apocalipse.js?v=36'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=36';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=36'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=36'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=36';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=36'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=36';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=36';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
