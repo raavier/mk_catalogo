@@ -35,6 +35,10 @@ Firebase no plano grátis (Spark), pela API REST: login por e-mail e senha no Au
 - Quem administra: o uid em `CONTA.admin` (`conta.js`, só para a tela) e em `admin()` (`firestore.rules`, o que vale).
 - Testes das regras: `npx firebase-tools emulators:exec --only auth,firestore --project demo-mk "node --test testes_conta/"` (precisa de Java).
 
+## Conhecendo juntos
+
+`jogo/guia.js` mostra cada botão na primeira vez, em duas partes: a lista de partidas e a mesa. Só destaca o que está na tela, sem apertar nada. Botão novo pede um passo em `PASSOS`; passo sem elemento na tela é pulado. O que já foi visto fica no aparelho, em `mk_jogo_guia`. Nos roteiros de navegador, grave `lista jogo` ali antes de abrir a página, senão o guia cobre a tela.
+
 ## Relatos de problema
 
 No menu da partida (⋯), **Relatar um problema** grava em `bugs/<id>` a descrição e um retrato daquele momento (`jogo/relato.js`): configuração, respostas (mesmo as ainda não enviadas), versão dos dados, registro, erros do app e navegador. O mesmo botão aparece quando uma jogada trava ou a partida não abre. As respostas aparecem em **Problemas relatados**, na lista de partidas.
