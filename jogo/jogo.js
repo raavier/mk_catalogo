@@ -1,11 +1,11 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { BASE, RESUMO_BASE } from './motor/base.js?v=37'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=37';
-import { avisoFim } from './motor/aviso.js?v=37';
-import { Partida } from './motor/partida.js?v=37';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=37'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=37'; import { SETAS } from './motor/volkare.js?v=37'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=37'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=37'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=37'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=37'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=37'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=37';
-import { COR, COR_M, golpe } from './motor/efeitos.js?v=37';
-import * as O from './online.js?v=37'; import * as Placar from './placar.js?v=37'; import * as Relato from './relato.js?v=37'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=37'; import * as Som from './som.js?v=37'; import * as Guia from './guia.js?v=37';
-import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=37';
+import { BASE, RESUMO_BASE } from './motor/base.js?v=38'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=38';
+import { avisoFim } from './motor/aviso.js?v=38';
+import { Partida } from './motor/partida.js?v=38';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=38'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=38'; import { SETAS } from './motor/volkare.js?v=38'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=38'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=38'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=38'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=38'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=38'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=38';
+import { COR, COR_M, golpe } from './motor/efeitos.js?v=38';
+import * as O from './online.js?v=38'; import * as Placar from './placar.js?v=38'; import * as Relato from './relato.js?v=38'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=38'; import * as Som from './som.js?v=38'; import * as Guia from './guia.js?v=38';
+import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=38';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 14, motorDe = async v => !v || [9, 10, 11, 12, 13, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -53,7 +53,7 @@ const kPend = id => `mk_jogo_on_${id}`, kVisto = id => `mk_jogo_visto_${id}`, kV
 function resumo(d) { d.respostas = [...P.respostas]; if (P.config.v13 != null) d.config = { ...d.config, v13: P.config.v13 }; d.vez = P.pedido ? d.jogadores[P.pedido.quem].login : null; d.resumo = { round: P.J.round, rounds: P.J.rounds, noite: P.J.noite }; if (P.fim) { d.estado = 'fim'; d.fim = P.fim.placar ? { vencedores: P.fim.vencedores.map(i => d.jogadores[i].login), placar: P.fim.placar.map(x => [d.jogadores[x.heroi].login, x.total]) } : { total: P.fim.total, vitoria: P.fim.vitoria }; d.fim.fama = P.J.herois.map(h => h.fame); d.fim.nivel = P.J.herois.map(h => nvDe(h).level); } return d; }
 let tEnvia, fila = Promise.resolve(), falhou = false;
 const anota = () => localStorage.setItem(kPend(ON.id), JSON.stringify({ base: ON.base, respostas: P.respostas, mandou: ON.mandou, v13: P.config.v13 }));
-function guarda(ja) { anota(); clearTimeout(tEnvia); tEnvia = setTimeout(envia, minhaVez() && !ja ? 6000 : 0); }
+function guarda(ja) { anota(); clearTimeout(tEnvia); tEnvia = setTimeout(envia, minhaVez() && !ja ? 3000 : 0); }
 const temPend = () => ON && !O.iguais(ON.base, P.respostas);
 /** Manda as jogadas novas. Uma gravação por vez; se falhar, tenta de novo sozinho. */
 function envia() {
@@ -62,7 +62,7 @@ function envia() {
     const antes = on.mandou; // se a confirmação de um envio se perder, o arquivo pode estar igual a ele
     const v = await O.altera(on.id, d => { if (d.estado === 'encerrada' || O.junta(on.base, mando, d.respostas, antes) === 'delas') { perdeu = d; return null; } on.mandou = mando; if (ON === on) anota(); return { ...monta, jogadores: d.jogadores }; });
     if (ON !== on) return; falhou = false; if (perdeu) { await refaz(perdeu); return aviso(P.varios ? tx('A partida mudou antes de a sua última jogada chegar: outra pessoa jogou ou voltou atrás. Ela está agora como ficou gravada.') : tx('Esta partida andou em outro aparelho, e as jogadas que só estavam aqui foram trocadas pelas de lá.')); }
-    on.d = v.d; on.base = mando; on.mandou = null; if (!temPend()) localStorage.removeItem(kPend(on.id)); situa('');
+    on.d = v.d; on.versao = v.versao; on.mexeu = Date.now(); on.base = mando; on.mandou = null; if (!temPend()) localStorage.removeItem(kPend(on.id)); situa('');
   }).catch(e => { console.error(e); falhou = true; situa(tx('Sem enviar: ') + tx(e.message)); clearTimeout(tEnvia); tEnvia = setTimeout(envia, 10000); }); return fila;
 }
 function situa(t) { const e = $('#sit'); if (e) { e.textContent = t; e.hidden = !t; } }
@@ -72,14 +72,17 @@ const avisaErro = e => e.retrato ? mostra(false, el('p', {}, tx(e.message)), el(
 async function refaz(d) { P = new (await motorDe(d.config.v))(dados, d.config, d.respostas); globalThis.partida = P; ON.d = d; ON.base = [...d.respostas]; ON.mandou = null; localStorage.removeItem(kPend(ON.id)); $('#dlg').close(); pinta(); }
 /** Traz o que os outros jogaram. */
 async function busca() {
-  const on = ON; if (!on || temPend() || document.hidden) return; const { d } = await O.le(on.id); if (ON !== on || temPend()) return; situa('');
+  const on = ON; if (!on || temPend() || document.hidden) return; if (on.versao && await O.versaoDe(on.id) === on.versao) return ON === on ? situa('') : undefined;
+  const { d, versao } = await O.le(on.id); if (ON !== on || temPend()) return; situa(''); if (on.versao) on.mexeu = Date.now(); on.versao = versao;
   if (O.iguais(d.respostas, P.respostas) && d.estado === on.d.estado) return; const era = minhaVez(), n = P.log.length;
   if (O.comeca(P.respostas, d.respostas)) return encena(() => { for (const x of d.respostas.slice(P.respostas.length)) joga(x); on.d = d; on.base = [...d.respostas]; on.novas = [...on.novas, ...P.log.slice(n)]; if (!era && minhaVez()) $('#dlg').close(); }, false); else { const menos = O.comeca(d.respostas, P.respostas), autor = P.passos.at(-1)?.quem; await refaz(d); on.novas = menos && autor !== on.eu ? [tx`${dono(autor)} voltou atrás na última jogada`] : []; } if (!era && minhaVez()) $('#dlg').close(); pinta(true);
 }
 /** Quem jogou antes de mim ainda pode voltar atrás? Então continuo olhando, mesmo na minha vez. */
 const aindaVolta = () => P.passos.at(-1)?.quem !== ON.eu && P.podeDesfazer();
-let tBusca; function ronda() { clearTimeout(tBusca); tBusca = setTimeout(async () => { try { if (ON) { if (ON.d.jogadores.length > 1 && (!minhaVez() || aindaVolta())) await busca(); } else if (!$('#vInicio').hidden && !document.hidden && emLobby) await lobby(true); } catch (e) { situa(tx(e.message)); } ronda(); }, 15000); }
-document.addEventListener('visibilitychange', () => { if (!ON) return; if (document.hidden) envia(); else busca().catch(() => {}); });
+let tBusca, esperoGente = false;
+/** Procura novidades sozinho. Depois de um erro (sem conexão, limite do dia), espera mais. */
+function ronda(ruim = false) { clearTimeout(tBusca); tBusca = setTimeout(async () => { let e1 = false; try { if (ON) { if (ON.d.jogadores.length > 1 && (!minhaVez() || aindaVolta())) await busca(); } else if (!$('#vInicio').hidden && !document.hidden && emLobby) await lobby(true); } catch (e) { e1 = true; situa(tx(e.message)); } ronda(e1); }, ruim ? 15000 : ON ? O.intervalo(Date.now() - (ON.mexeu ?? ON.d.ts)) : esperoGente ? 5000 : 15000); }
+document.addEventListener('visibilitychange', () => { if (!ON) { if (!document.hidden && emLobby && !$('#vInicio').hidden) lobby(true); return; } if (document.hidden) envia(); else busca().catch(() => {}).then(() => ronda()); });
 addEventListener('online', () => ON && envia());
 
 /** O ritmo é de cada aparelho: calmo, normal ou direto (sem animação). */
@@ -158,7 +161,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** Toda partida abre em 3D, que só é baixado nessa hora. Se o aparelho não conseguir, ficam as fotos até o app ser reaberto. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=37').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=38').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
@@ -549,8 +552,8 @@ function cartao(d) {
 }
 async function lobby(quieto) {
   const v = $('#vInicio'); if (!quieto) { v.hidden = false; if (!emLobby) troca(v, el('p', { role: 'status' }, tx('Carregando as partidas…'))); } let l; try { l = await O.lista(); } catch (e) { if (quieto) return; return troca(v, el('p', { class: 'errada' }, tx(e.message)), el('button', { onclick: () => lobby() }, tx('Tentar de novo'))); }
-  if (ON || (quieto && !emLobby)) return; emLobby = true; const eu = d => d.jogadores.some(j => j.login === S.login), minhas = l.filter(d => eu(d) && d.estado === 'jogando').sort((a, b) => (b.vez === S.login) - (a.vez === S.login)), abertas = l.filter(d => d.estado === 'aberta'), fim = l.filter(d => eu(d) && d.estado === 'fim');
-  if (!quieto) registra(l); const n = minhas.filter(d => d.vagas > 1 && d.vez === S.login).length; document.title = n ? tx`● ${n} na sua vez` : tx('Jogo');
+  if (ON || (quieto && !emLobby)) return; emLobby = true; const eu = d => d.jogadores.some(j => j.login === S.login), minhas = l.filter(d => eu(d) && d.estado === 'jogando').sort((a, b) => (b.vez === S.login) - (a.vez === S.login)), abertas = l.filter(d => d.estado === 'aberta'), espero = abertas.some(eu), fim = l.filter(d => eu(d) && d.estado === 'fim');
+  if (espero !== esperoGente) { esperoGente = espero; ronda(); } if (!quieto) registra(l); const n = minhas.filter(d => d.vagas > 1 && d.vez === S.login).length; document.title = n ? tx`● ${n} na sua vez` : tx('Jogo');
   const bloco = (t, l, vazio) => l.length || vazio ? [el('h3', {}, t), ...(l.length ? l.map(cartao) : [el('p', { class: 'peq' }, vazio)])] : [];
   troca(v, botoesIdioma(), el('h1', {}, tx('Partidas')), el('p', { class: 'peq' }, tx`Você entrou como ${nomeDe(S.login)}.`), Conta.botao(), el('button', { class: 'pri', onclick: nova }, tx('Nova partida')), el('button', { id: 'bEstat', onclick: () => estatisticas() }, tx('Estatísticas')), el('button', { id: 'bRelatos', onclick: relatos }, tx('Problemas relatados')), el('button', { id: 'bSugere', onclick: () => sugestoes() }, tx('Sugestões e elogios')), el('button', { id: 'bGuia', onclick: () => Guia.mostra('lista') }, tx('Conhecendo juntos')), ...bloco(tx('Suas partidas'), minhas, tx('Nenhuma em andamento.')), ...bloco(tx('Esperando jogadores'), abertas), fim.length ? el('details', {}, el('summary', {}, tx`Terminadas (${fim.length})`), ...fim.map(cartao)) : null, el('p', { class: 'peq' }, el('a', { href: '../' }, tx('Voltar ao catálogo'))), Instalar.cabe() ? el('button', { id: 'bInstala', onclick: instala }, tx('Instalar no celular')) : null, el('button', { id: 'bSair', onclick: () => sair() }, tx('Sair desta conta')));
   Guia.oferece('lista', () => emLobby && !ON);
@@ -704,7 +707,7 @@ async function abre(id) {
   try { P = new (await motorDe(d.config.v))(dados, d.config, resp.slice(0, ate)); if (ate < resp.length) { antes = retrato(); for (const x of resp.slice(ate)) joga(x); } } catch (e) { console.error(e); Relato.anotaErro(e); throw Object.assign(new Error('Não consegui refazer esta partida: as regras mudaram desde a última jogada.'), { retrato: Relato.retrato(d, null, { eu, respostas: resp, enviadas: d.respostas.length, aparelho: aparelho() }) }); }
   if (ON?.id !== id) modo = sem3d ? 'fotos' : '3d';
   const visto = localStorage.getItem(kVisto(id)); ON = { id, d, eu, base: [...d.respostas], mandou: null, novas: visto !== null && d.jogadores.length > 1 && +visto < P.log.length ? P.log.slice(+visto) : [] }; emLobby = false; history.replaceState(null, '', `#p/${id}`);
-  $('#vInicio').hidden = true; $('#vJogo').hidden = false; tilesVistos = 0; cam.g = 0; pinta('tudo'); globalThis.partida = P; if (temPend()) envia(); if (d.estado === 'jogando') Guia.oferece('jogo', () => ON?.id === id);
+  $('#vInicio').hidden = true; $('#vJogo').hidden = false; tilesVistos = 0; cam.g = 0; pinta('tudo'); globalThis.partida = P; ronda(); if (temPend()) envia(); if (d.estado === 'jogando') Guia.oferece('jogo', () => ON?.id === id);
 }
 async function comeca() {
   const c = $('#carga'); c.hidden = false; c.textContent = tx('Carregando…');

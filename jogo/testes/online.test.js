@@ -25,3 +25,8 @@ test('a lista traz as minhas e as abertas, e não lê de novo as terminadas', as
   lidos = 0; assert.deepEqual(await ids(), ['m1', 'm2', 'o1']); assert.equal(lidos, 2, 'a terminada não é lida de novo');
   poe({ ...lido('m1'), estado: 'fim' }); assert.equal((await L.lista()).find(d => d.id === 'm1').estado, 'fim', 'acabou em outro aparelho'); arq.delete('o1'); assert.deepEqual(await ids(), ['m1', 'm2']);
 });
+test('perguntar se mudou não baixa a partida, e o intervalo cresce quando ela esfria', async () => {
+  await O.cria(nova('z')); const { versao } = await O.le('z'); const pede = Conta.leDoc; let rota; Conta.leDoc = async c => { rota = c; return pede(c.split('?')[0]); };
+  assert.equal(await O.versaoDe('z'), versao); assert.equal(rota, 'partidas/z?mask.fieldPaths=ts'); poe({ ...lido('z'), extra: 1 }); assert.notEqual(await O.versaoDe('z'), versao); assert.equal(await O.versaoDe('nada'), undefined); Conta.leDoc = pede;
+  assert.deepEqual([-5000, 0, 299999, 300000, 1199999, 1200000].map(O.intervalo), [3000, 3000, 3000, 5000, 5000, 15000]);
+});
