@@ -1883,4 +1883,7 @@ export const TEXTOS = {
   'Usaram em 30 dias': ['Usaram em 30 dias', 'Used in 30 days'],
   'Partidas criadas em 7 dias': ['Partidas criadas em 7 dias', 'Games created in 7 days'],
   'O uso é contado desde a versão 36. Abrir de novo em menos de meia hora não conta outra vez.': ['O uso é contado desde a versão 36. Abrir de novo em menos de meia hora não conta outra vez.', 'Usage is counted since version 36. Opening again within half an hour does not count twice.'],
+  // De onde vem cada habilidade
+  'Ler: {0}': ['Ler: {0}', 'Read: {0}'],
+  'Tocar para ler': ['Tocar para ler', 'Tap to read'],
 };

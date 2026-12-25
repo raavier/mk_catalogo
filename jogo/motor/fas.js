@@ -1,6 +1,6 @@
 // Conteúdo criado por fãs: o herói Ymirgh (Planszowy Dobromir) e os cenários da comunidade. Nada disto é oficial.
 // Os textos são resumos nossos; os nomes traduzidos vêm de idiomas.json, no repositório privado.
-import { nome, tx } from '../idioma.js?v=38'; import { centro, distancia, k, tilesVizinhos, xy } from './mapa.js?v=38'; import { BASICAS, COR_M, FEITOS } from './efeitos.js?v=38'; import { GUERRA } from './quatro.js?v=38';
+import { nome, tx } from '../idioma.js?v=39'; import { centro, distancia, k, tilesVizinhos, xy } from './mapa.js?v=39'; import { BASICAS, COR_M, FEITOS } from './efeitos.js?v=39'; import { GUERRA } from './quatro.js?v=39';
 export const FAS = ['first_conquest', 'the_gauntlet', 'golden_grail', 'chaos_rift', 'fast_forwarded_conquest', 'ultimate_conquest', 'crusader_temple', 'war_of_four'];
 /** Cenários de fãs que só existem no solo e no cooperativo, por enquanto. */
 export const SEM_DISPUTA = [GUERRA];

@@ -1,11 +1,11 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { BASE, RESUMO_BASE } from './motor/base.js?v=38'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=38';
-import { avisoFim } from './motor/aviso.js?v=38';
-import { Partida } from './motor/partida.js?v=38';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=38'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=38'; import { SETAS } from './motor/volkare.js?v=38'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=38'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=38'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=38'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=38'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=38'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=38';
-import { COR, COR_M, golpe } from './motor/efeitos.js?v=38';
-import * as O from './online.js?v=38'; import * as Placar from './placar.js?v=38'; import * as Relato from './relato.js?v=38'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=38'; import * as Som from './som.js?v=38'; import * as Guia from './guia.js?v=38';
-import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=38';
+import { BASE, RESUMO_BASE } from './motor/base.js?v=39'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=39';
+import { avisoFim } from './motor/aviso.js?v=39';
+import { Partida } from './motor/partida.js?v=39';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=39'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=39'; import { SETAS } from './motor/volkare.js?v=39'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=39'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=39'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=39'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=39'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=39'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=39';
+import { COR, COR_M, golpe } from './motor/efeitos.js?v=39';
+import * as O from './online.js?v=39'; import * as Placar from './placar.js?v=39'; import * as Relato from './relato.js?v=39'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=39'; import * as Som from './som.js?v=39'; import * as Guia from './guia.js?v=39';
+import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=39';
 /* global blobDe, S, entrar, gh, lerJson, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 14, motorDe = async v => !v || [9, 10, 11, 12, 13, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -161,7 +161,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** Toda partida abre em 3D, que só é baixado nessa hora. Se o aparelho não conseguir, ficam as fotos até o app ser reaberto. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=38').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=39').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
@@ -481,6 +481,31 @@ function cartaoInimigo(i, pv) {
 }
 const mini = key => el('figure', {}, el('button', { style: 'padding:0;width:100%', onclick: () => abreCarta(key, []) }, foto(key)), nm(key));
 /** Faixa no topo, sempre à vista, quando o Round ou a partida está acabando. */
+// ---------- de onde vem cada habilidade ----------
+/** Peças que podem ser citadas pelo nome agora: as dos jogadores e as das ofertas. Os inimigos da luta já têm a ficha deles logo acima. */
+function citaveis() {
+  const J = P.J, l = J.herois.flatMap(h => [...h.skills, ...h.units.flatMap(u => [u, u.banner, u.comando]), h.tatica, ...(h === EU() ? [...h.mao, ...h.jogo, ...(h.deLado ?? []), ...(h.guardadas ?? [])] : [])]).filter(Boolean).map(x => x.key);
+  return [...new Set([...l, ...J.skillsComuns, ...J.ofertaUnits, ...J.ofertaAcoes, ...J.ofertaSpells])].filter(k => k !== 'wound' && cartas.has(k) && figura(k));
+}
+/** Quais peças o texto cita, na ordem em que aparecem. Vale o nome mais comprido: "Golens de Fogo" não vira "Fogo". */
+function citadas(t, ks) {
+  const letra = /[\p{L}\p{N}]/u, l = []; let resta = t;
+  for (const [n, k] of ks.flatMap(k => [[nm(k), k], ...(P.def(k)?.modes ?? []).map((m, i) => m.name ? [P.nm(k, i), k] : null).filter(Boolean)]).filter(([n]) => n).sort((a, b) => b[0].length - a[0].length)) {
+    const i = resta.indexOf(n); if (i < 0 || letra.test(resta[i - 1] ?? ' ') || letra.test(resta[i + n.length] ?? ' ')) continue;
+    l.push([i, k]); resta = resta.slice(0, i) + '\0'.repeat(n.length) + resta.slice(i + n.length);
+  }
+  return [...new Set(l.sort((a, b) => a[0] - b[0]).map(x => x[1]))];
+}
+/** A peça inteira, com o texto completo: o que a habilidade faz de verdade. */
+function veOrigem(key) {
+  const d = P.def(key); mostra(false, foto(key, 'm'), titulo(key), d.type === 'skill' && USO[d.usage] ? el('p', { class: 'peq' }, USO[d.usage]) : null, ...textoCompleto(key));
+}
+const verOrigem = (key, nomeada) => el('button', { class: `vem${nomeada ? ' nomeada' : ''}`, 'aria-label': tx`Ler: ${nm(key)}`, onclick: () => veOrigem(key) }, foto(key, 'p', ''), nomeada ? el('span', {}, nm(key), el('small', {}, tx('Tocar para ler'))) : null);
+/** Põe ao lado do botão a figura da peça de onde a jogada vem. */
+function comOrigem(b, o, ks, ja) {
+  const k = [o.skill, o.unit, o.tatica, o.ficha, ...citadas(o.texto, ks)].find(k => typeof k === 'string' && k !== 'wound' && cartas.has(k) && figura(k));
+  return k && !ja.includes(k) ? el('div', { class: 'comvem' }, b, verOrigem(k)) : b;
+}
 function faixaFim() {
   const a = ON.d.estado === 'jogando' ? avisoFim(P, ON.eu) : null; if (!a) return null;
   return el('button', { id: 'faixaFim', class: a.nivel, onclick: () => mostra(false, el('h2', {}, a.titulo), a.porque.map(x => el('p', {}, x))) }, `${a.nivel === 'ultimo' ? '⚠' : '⏳'} ${a.titulo}`);
@@ -493,10 +518,11 @@ function pinta(centra) {
   pintaMapa(centra);
   const L = $('#luta'); L.hidden = !P.C; if (P.C?.duelo) troca(L, ...painelDuelo(P.C)); else if (P.C) { const pv = minha && P.previa ? P.previa() : null; troca(L, pv?.todos ? el('div', { class: 'juntos' }, barra(tx('Todos juntos'), pv.todos)) : null, ...P.C.inimigos.map(i => cartaoInimigo(i, pv))); }
   const nv0 = $('#novas'); nv0.hidden = !ON.novas.length; troca(nv0, el('b', {}, tx('Enquanto você esperava')), el('ul', {}, ON.novas.slice(-40).map(x => el('li', {}, x)))); nv0.scrollTop = 1e6;
-  const ops = $('#ops'); if (!pd) fim(); else if (ON.d.estado === 'encerrada') { $('#pergunta').textContent = tx`Partida encerrada por ${nomeDe(ON.d.encerradaPor ?? ON.d.por)}.`; troca(ops, el('button', { class: 'pri', onclick: sai }, tx('Voltar às partidas'))); }
+  const ops = $('#ops'), ks = pd && minha ? citaveis() : [], vem = pd && minha ? [...new Set([pd.fonte, ...citadas(pd.texto, ks)])].filter(k => k && k !== 'wound' && cartas.has(k) && figura(k)).slice(0, 3) : []; troca($('#origem'), ...vem.map(k => verOrigem(k, true))); $('#origem').hidden = !vem.length;
+  if (!pd) fim(); else if (ON.d.estado === 'encerrada') { $('#pergunta').textContent = tx`Partida encerrada por ${nomeDe(ON.d.encerradaPor ?? ON.d.por)}.`; troca(ops, el('button', { class: 'pri', onclick: sai }, tx('Voltar às partidas'))); }
   else if (!minha) { $('#pergunta').textContent = tx`Vez de ${dono(pd.quem)} (${J.herois[pd.quem].nome}).`; troca(ops, el('p', { class: 'peq' }, tx('Pode fechar: a partida continua daqui quando for a sua vez. Com esta tela aberta, as jogadas aparecem sozinhas.')), el('button', { onclick: () => busca().catch(e => situa(tx(e.message))) }, tx('Atualizar agora')), el('button', { onclick: sai }, tx('Voltar às partidas'))); } else {
     $('#pergunta').textContent = pd.texto; const nasCartas = o => ['carta', 'lado'].includes(o.tipo);
-    if (pd.opcoes.length && pd.opcoes.every(o => o.skill && Array.isArray(o.v))) troca(ops, ...escolheSkill(pd.opcoes)); else troca(ops, ...pd.opcoes.map((o, i) => nasCartas(o) ? null : o.quest ? el('button', { class: 'cart quest', onclick: () => abreQuest(o.quest, i) }, foto(`quest:${o.quest}`), o.texto) : o.tile ? el('button', { class: 'cart', onclick: () => responde(i) }, tileGirado(o.tile, o.giro), o.texto) : o.carta && o.carta !== 'wound' && peca(o.carta) ? el('button', { class: 'cart', onclick: () => abreEscolha(o, i) }, foto(o.carta), o.texto) : el('button', { class: ['acao', 'alvo'].includes(o.tipo) ? 'pri' : '', title: o.detalhe ?? '', onclick: () => responde(i) }, o.texto)).filter(Boolean));
+    if (pd.opcoes.length && pd.opcoes.every(o => o.skill && Array.isArray(o.v))) troca(ops, ...escolheSkill(pd.opcoes)); else troca(ops, ...pd.opcoes.map((o, i) => nasCartas(o) ? null : o.quest ? el('button', { class: 'cart quest', onclick: () => abreQuest(o.quest, i) }, foto(`quest:${o.quest}`), o.texto) : o.tile ? el('button', { class: 'cart', onclick: () => responde(i) }, tileGirado(o.tile, o.giro), o.texto) : o.carta && o.carta !== 'wound' && peca(o.carta) ? el('button', { class: 'cart', onclick: () => abreEscolha(o, i) }, foto(o.carta), o.texto) : comOrigem(el('button', { class: ['acao', 'alvo'].includes(o.tipo) ? 'pri' : '', title: o.detalhe ?? '', onclick: () => responde(i) }, o.texto), o, ks, vem)).filter(Boolean));
   }
   troca($('#mao'), ...H.mao.map(x => { const o = (minha ? pd.opcoes : []).map((o, i) => [o, i]).filter(([o]) => (['carta', 'lado'].includes(o.tipo) && o.carta === x.key) || (o.tipo === 'qf' && o.id === x.id)).sort(([a], [b]) => (b.tipo === 'qf') - (a.tipo === 'qf')); return el('button', { class: o.length ? '' : 'nao', 'aria-label': P.nome(x), 'data-id': x.id, onclick: () => abreCarta(x.key, o) }, x.key === 'wound' ? el('span', { class: 'w' }, nome('wound', 'Wound')) : foto(x.key)); }));
   const tira = (t, l) => [el('h3', {}, t), l.length ? el('div', { class: 'tira' }, l) : el('p', { class: 'peq' }, tx('Nada.'))];

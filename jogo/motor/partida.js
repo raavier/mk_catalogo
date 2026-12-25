@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=38';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=38';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=38';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=38'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=38'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=38'; import { APOC, METODOS_APOC } from './apocalipse.js?v=38'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=38';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=38'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=38'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=38';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=38'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=38';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=38';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=39';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=39';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=39';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=39'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=39'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=39'; import { APOC, METODOS_APOC } from './apocalipse.js?v=39'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=39';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=39'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=39'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=39';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=39'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=39';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=39';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -24,7 +24,7 @@ export class Partida {
     this.C_ = new Map([...dados.cartas, ...CARTAS_FAS, ...CARTAS_QF].map(c => [c.key, c])); this.reinicia(respostas);
   }
   reinicia(respostas) {
-    this.respostas = []; this.passos = []; this.autos = []; this.C = this.T = this.H = null; this.limite = 0; this.motivo = null; this.log = []; this.fim = null; this.pedido = undefined; this.s = this.config.semente >>> 0; this.ids = 0; this.nDado = 0; this.rolagens = [];
+    this.respostas = []; this.passos = []; this.autos = []; this.C = this.T = this.H = null; this.limite = 0; this.motivo = null; this.log = []; this.fim = null; this.pedido = undefined; this.s = this.config.semente >>> 0; this.ids = 0; this.nDado = 0; this.rolagens = []; this.vindo = null;
     this.gen = this.jogo(); this.avanca(); for (const r of respostas) this.responder(r);
   }
   avanca(v) { const r = this.gen.next(v); this.pedido = r.done ? null : r.value; }
@@ -66,9 +66,12 @@ export class Partida {
   tira(zona, id) { const l = this.H[zona], i = l.findIndex(x => x.id === id); return i >= 0 ? l.splice(i, 1)[0] : null; }
   nomeUnit(u) { return `${this.nm(u.key)}${u.feridas ? tx(' (ferida)') : ''}`; }
   nomeEspaco(p) { const h = this.J.mapa[p]; return `${TERR[h.terreno]}${h.local ? tx` com ${SITE[h.local]}` : ''}`; }
-  *escolhe(texto, opcoes) { if (!opcoes.length) throw new Error(`pergunta sem opções: ${texto}`); if (opcoes.length === 1 && !opcoes[0].confirma) { this.autos.push({ n: this.respostas.length, quem: this.eu, texto, opcao: opcoes[0].texto, carta: opcoes[0].carta }); return opcoes[0]; } return opcoes[yield { texto, opcoes, quem: this.eu }]; }
+  *escolhe(texto, opcoes) { if (!opcoes.length) throw new Error(`pergunta sem opções: ${texto}`); if (opcoes.length === 1 && !opcoes[0].confirma) { this.autos.push({ n: this.respostas.length, quem: this.eu, texto, opcao: opcoes[0].texto, carta: opcoes[0].carta }); return opcoes[0]; } return opcoes[yield { texto, opcoes, quem: this.eu, fonte: this.vindo }]; }
   *escolheCor(texto, cores) { return (yield* this.escolhe(texto, cores.map(x => ({ texto: COR_M[x], cor: x, v: x })))).v; }
-  *fazer(l, c) { for (const e of l) { const f = FEITOS[e.do]; if (!f) throw new Error(`efeito sem execução: ${e.do}`); yield* f.call(this, e, c); } }
+  /** Enquanto `g` roda, as perguntas dizem de que peça elas vêm (`pedido.fonte`). Só serve para a tela. */
+  *vemDe(key, g) { const a = this.vindo; this.vindo = key ?? a; try { return yield* g; } finally { this.vindo = a; } }
+  fazer(l, c) { return this.vemDe(c?.carta?.key ?? c?.skill?.key ?? c?.unit?.key ?? c?.tatica, this.fazEfeitos(l, c)); }
+  *fazEfeitos(l, c) { for (const e of l) { const f = FEITOS[e.do]; if (!f) throw new Error(`efeito sem execução: ${e.do}`); yield* f.call(this, e, c); } }
   /** Partida criada depois das expansões (regras 10 em diante). */
   get novo() { return this.config.v >= 10; }
   /** Os pontos de Heal que sobram ficam guardados até o próximo combate ou o fim do turno. Partida mais antiga passa a valer da resposta `config.v13` em diante. */
@@ -346,13 +349,13 @@ export class Partida {
     }
     if (!T.parcial) for (const h of this.outros) for (const s of h.skills) if (s.devolver && !s.virada && this.util(s.devolver.effects, {})) põe({ tipo: 'skill', skill: s.key, texto: tx`${this.nm(s.key)}, de ${h.nome}: devolver o token` }, function* () { const e = s.devolver; s.devolver = null; s.virada = true; this.diz(tx`Devolveu ${this.nm(s.key)} a ${h.nome}`); yield* this.fazer(e.effects, { skill: s, cores: [], marca: s.marca, dono: h }); });
     const t = H.tatica; if (t && !t.virada && !T.parcial) for (const m of this.def(t.key).modes) {
-      if (m.timing === 'before_using_source' && !T.usouDado && !T.buscouMana && this.J.fonte.some(d => !d.usado)) põe({ tipo: 'tatica', texto: this.nm(t.key), detalhe: this.texto(t.key, 0, m) }, function* () { T.buscouMana = true; yield* this.fazer(m.effects, {}); });
-      for (const e of m.effects) if (e.do === 'activated' && this.naHora(e) && (e.timing !== 'deck_empty' || H.descarte.length)) põe({ tipo: 'tatica', texto: this.nm(t.key), detalhe: this.texto(t.key, 0, m) }, function* () { t.virada = true; yield* this.fazer(e.effects, {}); });
+      if (m.timing === 'before_using_source' && !T.usouDado && !T.buscouMana && this.J.fonte.some(d => !d.usado)) põe({ tipo: 'tatica', tatica: t.key, texto: this.nm(t.key), detalhe: this.texto(t.key, 0, m) }, function* () { T.buscouMana = true; yield* this.fazer(m.effects, {}); });
+      for (const e of m.effects) if (e.do === 'activated' && this.naHora(e) && (e.timing !== 'deck_empty' || H.descarte.length)) põe({ tipo: 'tatica', tatica: t.key, texto: this.nm(t.key), detalhe: this.texto(t.key, 0, m) }, function* () { t.virada = true; yield* this.fazer(e.effects, {}); });
     }
     for (const x of T.compraExtra) if (T.influence >= x.e.amount && this.J.ofertaAcoes.length) põe({ tipo: 'compra', texto: tx`Pagar Influence ${x.e.amount}: Advanced Action da oferta` }, function* () { T.influence -= x.e.amount; T.compraExtra.splice(T.compraExtra.indexOf(x), 1); yield* this.fazer(x.e.effects, x.c); });
     this.jogadasNovas(põe); if (this.J.fa) this.jogadasFas(põe); if (this.J.tz) this.jogadasTezla(põe); if (this.J.q) this.jogadasQuest(põe); if (this.J.qf) this.jogadasQf(põe); return l;
   }
-  *janela(texto, outras) { const o = yield* this.escolhe(texto, [...outras.map(x => ({ confirma: 1, ...x })), ...this.jogadas()]); if (o.exec) { yield* o.exec.call(this); return null; } return o; }
+  *janela(texto, outras) { const o = yield* this.escolhe(texto, [...outras.map(x => ({ confirma: 1, ...x })), ...this.jogadas()]); if (o.exec) { yield* this.vemDe(o.carta ?? o.skill ?? o.unit ?? o.tatica ?? o.ficha, o.exec.call(this)); return null; } return o; }
 
   // ---------- mapa ----------
   /** Há outro herói neste espaço? No portal e em city conquistada cabem vários. */
@@ -659,9 +662,9 @@ export class Partida {
   *turno() {
     const H = this.H, J = this.J; this.abreTurno(); const T = this.T; if (J.q) yield* this.inicioQuest();
     const tat = H.tatica && this.def(H.tatica.key).modes[0].effects[0];
-    if (tat && !H.tatica.virada) { if (tat.timing === 'before_your_turn' && H.mao.length && (yield* this.escolhe(tx('Usar Midnight Meditation agora?'), [{ texto: tx('Não'), v: 0 }, { texto: tx('Sim'), v: 1 }])).v) { H.tatica.virada = true; yield* this.fazer(tat.effects, {}); }
-      if (tat.event === 'before_each_turn') { const [guarda, pega] = tat.effects[0].options, o = []; if (H.deck.length) o.push({ texto: tx('Guardar a carta do topo na Sparing Power'), v: guarda }); if (H.guardadas.length) o.push({ texto: tx`Pegar as ${H.guardadas.length} cartas guardadas`, v: pega }); if (o.length) yield* this.fazer((yield* this.escolhe(tx('Sparing Power'), o)).v, {}); }
-      if (tat.timing === 'deck_empty' && !H.deck.length && H.descarte.length && (yield* this.escolhe(tx('Deed deck vazio: usar Long Night?'), [{ texto: tx('Sim'), v: 1 }, { texto: tx('Não'), v: 0 }])).v) { H.tatica.virada = true; yield* this.fazer(tat.effects, {}); } }
+    if (tat && !H.tatica.virada) { if (tat.timing === 'before_your_turn' && H.mao.length && (yield* this.escolhe(tx('Usar Midnight Meditation agora?'), [{ texto: tx('Não'), v: 0 }, { texto: tx('Sim'), v: 1 }])).v) { H.tatica.virada = true; yield* this.fazer(tat.effects, { tatica: H.tatica.key }); }
+      if (tat.event === 'before_each_turn') { const [guarda, pega] = tat.effects[0].options, o = []; if (H.deck.length) o.push({ texto: tx('Guardar a carta do topo na Sparing Power'), v: guarda }); if (H.guardadas.length) o.push({ texto: tx`Pegar as ${H.guardadas.length} cartas guardadas`, v: pega }); if (o.length) yield* this.fazer((yield* this.escolhe(tx('Sparing Power'), o)).v, { tatica: H.tatica.key }); }
+      if (tat.timing === 'deck_empty' && !H.deck.length && H.descarte.length && (yield* this.escolhe(tx('Deed deck vazio: usar Long Night?'), [{ texto: tx('Sim'), v: 1 }, { texto: tx('Não'), v: 0 }])).v) { H.tatica.virada = true; yield* this.fazer(tat.effects, { tatica: H.tatica.key }); } }
     if (!H.deck.length) {
       if (!H.mao.length) { if (!J.anunciado) { J.anunciado = `h${this.eu}`; this.diz(tx('Fim do Round anunciado')); } return; }
       if (!J.anunciado && (yield* this.escolhe(tx('Seu Deed deck está vazio.'), [{ texto: tx('Jogar o turno'), v: 0 }, { texto: tx('Anunciar o fim do Round (perde o turno)'), v: 1 }])).v) { J.anunciado = `h${this.eu}`; this.diz(tx('Fim do Round anunciado')); return; }
@@ -733,9 +736,9 @@ export class Partida {
   *fimDoTurno() {
     const H = this.H, J = this.J, T = this.T;
     for (const x of T.fim) {
-      const { e, c } = x; if (e.event !== 'turn_end') continue; if (e.condition && !this.condicao(e.condition, c)) continue;
+      const { e, c } = x, de = c.carta ?? c.skill ?? c.unit; if (e.event !== 'turn_end') continue; if (e.condition && !this.condicao(e.condition, c)) continue;
       if (e.cost?.some(y => y.do === 'discard' && !H.mao.some(z => y.filter === 'any_card' || z.key !== 'wound'))) continue;
-      if (e.optional && !(yield* this.escolhe(tx`${c.carta ? this.nome(c.carta) : tx('Efeito')}: usar o efeito de fim de turno?`, [{ texto: tx('Sim'), v: 1 }, { texto: tx('Não'), v: 0 }])).v) continue; yield* this.fazer(e.cost ?? [], c); yield* this.fazer(e.effects, c);
+      if (e.optional && !(yield* this.vemDe(de?.key, this.escolhe(tx`${de ? this.nome(de) : tx('Efeito')}: usar o efeito de fim de turno?`, [{ texto: tx('Sim'), v: 1 }, { texto: tx('Não'), v: 0 }]))).v) continue; yield* this.fazer(e.cost ?? [], c); yield* this.fazer(e.effects, c);
     }
     for (const { e, c } of T.fimSe) if (this.condicao(e.condition, c)) yield* this.fazer(e.effects, c); yield* this.fimDasSkills();
     for (const { e, c } of T.depois) { const n = this.valor(e.amount, c); if (e.do === 'gain_fame') this.fama(n); else this.reputacao(n); }
@@ -746,7 +749,7 @@ export class Partida {
     if (this.clareira(h) || this.curaQuatro(h)) { const m = H.mao.find(x => x.key === 'wound'), d = H.descarte.find(x => x.key === 'wound'), o = []; if (m) o.push({ texto: tx('Da mão'), v: ['mao', m] }); if (d) o.push({ texto: tx('Do descarte'), v: ['descarte', d] }); if (o.length) { const [z, w] = (yield* this.escolhe(this.sombrio(h) ? tx`${SITE[h.local]}: jogar fora 1 Wound` : tx('Magical glade: jogar fora 1 Wound'), o)).v; this.tira(z, w.id); } }
     if (J.fa) this.confereGraal(); if (T.pistas) yield* this.pistasNasRuins(); for (const p of T.premios) yield* this.premio(p); yield* this.sobeLevel();
     if (H.mao.length && !T.naoCompra) for (;;) { const l = H.mao.filter(x => x.key !== 'wound'); if (!l.length) break; const x = (yield* this.escolhe(tx('Descartar cartas antes de comprar?'), [{ texto: tx('Pronto'), v: null, confirma: 1 }, ...l.map(x => ({ texto: this.nome(x), carta: x.key, v: x }))])).v; if (!x) break; H.descarte.push(this.tira('mao', x.id)); }
-    const tat = H.tatica && this.def(H.tatica.key).modes[0].effects[0]; if (tat?.event === 'turn_end' && this.condicao(tat.condition)) yield* this.fazer(tat.effects, {});
+    const tat = H.tatica && this.def(H.tatica.key).modes[0].effects[0]; if (tat?.event === 'turn_end' && this.condicao(tat.condition)) yield* this.fazer(tat.effects, { tatica: H.tatica.key });
     if (this.novo && J.anunciado) H.maoProxima = T.maoExtra; // no último turno do Round, o aumento vale na próxima compra
     if (!T.naoCompra) this.compra(this.limiteMao() - H.mao.length); if (J.fa) this.confereGraal();
     if ((J.q || this.config.v >= 12) && !T.outroTurno && !H.fora) yield* this.saque();
@@ -861,7 +864,7 @@ export class Partida {
   }
   *escolheTactics() {
     const J = this.J, disp = J.taticas.filter(x => this.def(x).period === (J.noite ? 'night' : 'day')).sort((a, b) => this.def(a).number - this.def(b).number), ops = l => l.map(x => ({ texto: `${this.def(x).number}. ${this.nm(x)}`, detalhe: this.texto(x, 0, this.def(x).modes[0]), carta: x, v: x }));
-    const pega = function* (t) { for (const m of this.def(t).modes) yield* this.fazer(m.effects.filter(e => e.event === 'on_take_tactic'), { evento: 'on_take_tactic' }); };
+    const pega = function* (t) { for (const m of this.def(t).modes) yield* this.fazer(m.effects.filter(e => e.event === 'on_take_tactic'), { evento: 'on_take_tactic', tatica: t }); };
     if (J.fa?.cen === 'ultimate_conquest') return yield* this.tacticsUltimate(disp, ops, pega);
     if (!this.varios) {
       const H = this.H, t = (yield* this.escolhe(tx('Escolha a sua Tactic'), ops(disp))).v, td = disp.filter(x => x !== t)[this.sorteia(disp.length - 1)]; this.trava(); if (!J.qt) J.taticas = J.taticas.filter(x => x !== t && (x !== td || J.volk || J.fa?.cen === 'the_gauntlet')); H.tatica = { key: t, virada: false }; (J.dummy ?? J.volk).tatica = td; this.diz(J.volk ? tx`Tactics: você, ${this.nm(t)}; Volkare, ${this.nm(td)}` : tx`Tactics: você, ${this.nm(t)}; Dummy, ${this.nm(td)}`); yield* pega.call(this, t); return;
