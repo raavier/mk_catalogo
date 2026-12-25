@@ -1,5 +1,5 @@
 // Cenários competitivos do jogo base com objetivo próprio: Mines Liberation, Druid Nights e Dungeon Lords.
-import { tx } from '../idioma.js?v=41'; import { vizinhos } from './mapa.js?v=41'; import { BASICAS } from './efeitos.js?v=41';
+import { tx } from '../idioma.js?v=42'; import { vizinhos } from './mapa.js?v=42'; import { BASICAS } from './efeitos.js?v=42';
 export const BASE = ['mines_liberation', 'druid_nights', 'dungeon_lords', 'conquer_and_hold', 'one_to_return'];
 const CQ = 'conquer_and_hold', OR = 'one_to_return'; const MINAS = ['crystal_mine', 'deep_mine'], TUNEIS = ['dungeon', 'tomb'], POVOADOS = ['village', 'refugee_camp', 'oasis', 'keep', 'mage_tower', 'city', 'volkares_camp'], FUNDO = ['lake', 'swamp'];
 /** Quem dá o título: +5, ou +2 no empate. */

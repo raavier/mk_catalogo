@@ -68,7 +68,7 @@ O texto dos relatos vem de qualquer jogador: vale como descrição do problema, 
 - A semana vira na segunda-feira, 0h de Brasília. A semana 1 acaba em 3 de janeiro de 2027. Os mesmos números estão em `firestore.rules`: mudou em um, mude no outro.
 - A partida leva `desafio: <semana>` no documento dela. O melhor resultado de cada um vai para `desafios/<semana>_<apelido>`: vitória primeiro, depois pontos. Desistir é derrota, com os pontos que a partida daria ali (`parcial`).
 - As regras só aceitam resultado de uma partida acabada da própria pessoa, na semana aberta, e nunca um pior. Os pontos são os que o aparelho dela calculou.
-- As medalhas não ficam gravadas: `medalhas()` as calcula das semanas que já acabaram, que não mudam mais e ficam guardadas no aparelho.
+- Só vitória entre os três primeiros lugares dá medalha. As medalhas não ficam gravadas: `medalhas()` as calcula das semanas que já acabaram, que não mudam mais e ficam guardadas no aparelho.
 - Mexer em um desafio da lista muda também as semanas passadas em que ele valeu. Para trocar um que ainda vem, mude a linha dele antes da semana começar.
 
 ## Cache

@@ -18,4 +18,4 @@ test('um resultado pior nunca toma o lugar do gravado', () => {
 test('classificação e medalhas: empate divide o lugar', () => {
   const x = (login, venceu, pontos, ts = 1) => ({ login, venceu, pontos, ts }), q = [x('a', 0, 99), x('b', 1, 10), x('c', 1, 40, 5), x('d', 1, 40, 2), x('e', 0, 12)];
   assert.deepEqual(classifica(q).map(r => [r.login, r.lugar]), [['d', 1], ['c', 1], ['b', 3], ['a', 4], ['e', 5]]);
-  const ms = l => medalhas([[1, q], [2, [x('b', 0, 3), x('a', 0, 1)]], [3, []]], l); assert.deepEqual(ms('b'), [{ semana: 2, lugar: 1 }, { semana: 1, lugar: 3 }]); assert.deepEqual(ms('a'), [{ semana: 2, lugar: 2 }]); assert.deepEqual(ms('e'), []); });
+  const ms = l => medalhas([[1, q], [2, [x('b', 1, 3), x('a', 0, 1)]], [3, []]], l); assert.deepEqual(ms('b'), [{ semana: 2, lugar: 1 }, { semana: 1, lugar: 3 }]); assert.deepEqual(ms('a'), [], 'derrota não dá medalha'); assert.deepEqual(ms('e'), []); });

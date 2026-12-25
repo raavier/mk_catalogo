@@ -1973,7 +1973,7 @@ export const TEXTOS = {
   'Vitória vem sempre antes de derrota. Depois, conta quem fez mais pontos.': ['Vitória vem sempre antes de derrota. Depois, conta quem fez mais pontos.', 'A victory always ranks above a defeat. After that, more points rank higher.'],
   'Desistir conta como derrota, com os pontos que a partida daria ali.': ['Desistir conta como derrota, com os pontos que a partida daria ali.', 'Giving up counts as a defeat, with the points the match was worth at that moment.'],
   'Só vale a partida que terminar antes do fim da semana.': ['Só vale a partida que terminar antes do fim da semana.', 'Only matches finished before the week ends count.'],
-  'Quando a semana acaba, os três primeiros lugares ganham medalha no perfil. Empate divide o lugar.': ['Quando a semana acaba, os três primeiros lugares ganham medalha no perfil. Empate divide o lugar.', 'When the week ends, the top three places earn a medal on their profile. Ties share the place.'],
+  'Quando a semana acaba, quem venceu e ficou nos três primeiros lugares ganha medalha no perfil. Empate divide o lugar, e derrota não dá medalha.': ['Quando a semana acaba, quem venceu e ficou nos três primeiros lugares ganha medalha no perfil. Empate divide o lugar, e derrota não dá medalha.', 'When the week ends, winners in the top three places earn a medal on their profile. Ties share the place, and a defeat earns no medal.'],
   'Classificação': ['Classificação', 'Leaderboard'],
   'Continuar a minha tentativa': ['Continuar a minha tentativa', 'Continue my attempt'],
   'Começar o desafio': ['Começar o desafio', 'Start the challenge'],
@@ -1988,7 +1988,7 @@ export const TEXTOS = {
   'Bronze': ['Bronze', 'Bronze'],
   'Medalhas': ['Medalhas', 'Medals'],
   'Semana {0}': ['Semana {0}', 'Week {0}'],
-  'Nenhuma medalha ainda. Os três primeiros lugares de cada desafio da semana ganham uma quando a semana acaba.': ['Nenhuma medalha ainda. Os três primeiros lugares de cada desafio da semana ganham uma quando a semana acaba.', 'No medals yet. The top three places of each weekly challenge earn one when the week ends.'],
+  'Nenhuma medalha ainda. Quem vence um desafio da semana e fica nos três primeiros lugares ganha uma quando a semana acaba.': ['Nenhuma medalha ainda. Quem vence um desafio da semana e fica nos três primeiros lugares ganha uma quando a semana acaba.', 'No medals yet. Win a weekly challenge and finish in the top three places to earn one when the week ends.'],
   'Herói mais jogado': ['Herói mais jogado', 'Most played hero'],
   'Ver todas as estatísticas': ['Ver todas as estatísticas', 'See all statistics'],
 };
