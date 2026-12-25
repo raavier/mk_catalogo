@@ -1,6 +1,6 @@
 // Quests feitas por fãs: as cem cartas, uma a uma, e as regras de compra, falha e encaixe com o resto do jogo.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=42'; import { CARTAS_QF, QF, ehQf, textoQf } from '../motor/quests_fas.js?v=42'; import { vizinhos } from '../motor/mapa.js?v=42'; import { dados, pecas } from './dados.js'; import { robo } from './joga.js';
+import { Partida } from '../motor/partida.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=43'; import { CARTAS_QF, QF, ehQf, textoQf } from '../motor/quests_fas.js?v=43'; import { vizinhos } from '../motor/mapa.js?v=43'; import { dados, pecas } from './dados.js'; import { robo } from './joga.js';
 const N = +(process.env.PARTIDAS ?? 1), eq = assert.deepEqual, ig = assert.equal, ok = assert.ok, B = ['red', 'blue', 'white', 'green'], soma = o => Object.values(o).reduce((a, b) => a + b, 0);
 /** Uma partida com o mapa limpo: só floresta, e o herói em um espaço ao lado do portal, com o local pedido. */
 const nova = (local = 'village', o = {}) => {
@@ -129,7 +129,7 @@ test('Um invocador nunca invoca outro, mesmo sem inimigos da facção dele na pi
   const p = nova('village', { extras: [...PACOTES] }); p.J.pilhas.green = ['inimigo:orc-summoners', 'inimigo:orc-summoners', 'inimigo:prowlers']; p.J.descartadas.green = []; delete p.J.fac; ig(p.fichaInvocada({ key: 'inimigo:shrouded-necromancers' }, 'green').key, 'inimigo:prowlers'); ig(p.J.descartadas.green.length, 2);
 });
 test('Nenhum método repetido, e quem não usa o pacote não vê nada dele', async () => {
-  const { METODOS_QF } = await import('../motor/quests_fas.js?v=42'); for (const [f, n] of [['expansoes', 'METODOS'], ['volkare', 'METODOS_VOLKARE'], ['tezla', 'METODOS_TEZLA'], ['apocalipse', 'METODOS_APOC'], ['quests', 'METODOS_QUEST'], ['fas', 'METODOS_FAS']]) for (const x of Object.keys((await import(`../motor/${f}.js?v=42`))[n])) ok(!METODOS_QF[x], x);
+  const { METODOS_QF } = await import('../motor/quests_fas.js?v=43'); for (const [f, n] of [['expansoes', 'METODOS'], ['volkare', 'METODOS_VOLKARE'], ['tezla', 'METODOS_TEZLA'], ['apocalipse', 'METODOS_APOC'], ['quests', 'METODOS_QUEST'], ['fas', 'METODOS_FAS']]) for (const x of Object.keys((await import(`../motor/${f}.js?v=43`))[n])) ok(!METODOS_QF[x], x);
 });
 test('O robô termina partidas com as Quests de fãs, sozinhas e com tudo ligado', () => {
   const jogos = [['solo_conquest', ['goldyx'], []], ['full_conquest', ['tovak', 'arythea', 'krang'], [...PACOTES, 'quests']], ['full_cooperation', ['wolfhawk', 'norowas'], PACOTES]]; for (const [i, [cenario, herois, x]] of jogos.entries()) for (let n = 0; n < N; n++) { const c = { cenario, herois, semente: 40 + i + n * 7, v: 13, treino: true, extras: [...x, 'quests_fas'], ...(cenario === 'full_cooperation' ? { modo: 'coop' } : herois.length > 1 ? { modo: 'competitive' } : {}) }, p = new Partida(dados, c); robo(p, 99 + n, 40000); eq(new Partida(dados, c, p.respostas).fim, p.fim); } ok(HEROIS.length);

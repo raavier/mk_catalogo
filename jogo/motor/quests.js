@@ -1,9 +1,9 @@
 // Quests do Apocalypse Dragon: as 30 cartas, a oferta, os pagamentos fora de combate, e os cenários For the Council e The Fractured Lands.
 // Aqui só há números e o que cada etapa pede; nomes, imagens e textos das cartas vêm do repositório privado.
-import { DIR, k, vizinhos, xy } from './mapa.js?v=42';
-import { BASICAS, COR_M } from './efeitos.js?v=42';
-import { FACCOES } from './expansoes.js?v=42';
-import { nome, tx } from '../idioma.js?v=42';
+import { DIR, k, vizinhos, xy } from './mapa.js?v=43';
+import { BASICAS, COR_M } from './efeitos.js?v=43';
+import { FACCOES } from './expansoes.js?v=43';
+import { nome, tx } from '../idioma.js?v=43';
 
 export const QUESTS_CEN = ['for_the_council', 'fractured_lands'];
 const TODAS = ['red', 'blue', 'white', 'green', 'gold', 'black'], GIRO = ['E', 'NE', 'NW', 'W', 'SW', 'SE'];
@@ -40,7 +40,7 @@ export const QUESTS = {
   5: { tipo: 'I', ini: true, vale(Q) { return this.modRep() >= 0; }, ao(Q) { const l = this.J.baralhoUnits.regular, n = l.findIndex(x => this.def(x).level === 2 && x !== 'magic_familiars'); if (n < 0) return; const fora = l.splice(0, n + 1); Q.carta = fora.pop(); Q.de = 'regular'; l.push(...fora); }, passos: [
     { id: '1', p: 1, em: HABITADOS, se() { return this.temCarta() || TODAS.some(c => this.podePagar([c])); }, *faz() { const c = this.temCarta(), m = TODAS.some(x => this.podePagar([x])); if ((yield* this.escolhe(tx('O que você entrega?'), [...(c ? [{ texto: tx('Descartar uma carta'), v: 1 }] : []), ...(m ? [{ texto: tx('Pagar um mana'), v: 0 }] : [])])).v) yield* this.descartaUma(); else yield* this.pagaUmMana(); } },
     { id: '2', p: 2, segue: true, se(Q) { return this.abatesDe(Q).some(x => !x.abriuMao); }, *faz(Q) { const l = this.abatesDe(Q).filter(x => !x.abriuMao), x = (yield* this.escolhe(tx('Abrir mão da Fame de qual inimigo?'), l.map(x => ({ texto: `${x.nome} (${x.fame})`, v: x })))).v; x.abriuMao = true; if (x.fame) this.fama(-x.fame); } },
-    { id: '3', p: 3, se(Q) { return !!Q.carta && this.famaNumaLuta(Q) >= 4; }, *faz(Q) { const key = Q.carta; Q.carta = null; this.H.units.push({ ...this.nova(key), gasta: false, feridas: 0, lealdade: false, comandoQuest: Q.n }); this.T.novasUnits.push(this.H.units.at(-1)); this.T.recrutadas++; this.diz(tx`Recrutou ${this.nm(key)}`); } }] },
+    { id: '3', p: 3, se(Q) { return !!Q.carta && this.famaNumaLuta(Q) >= 4; }, *faz(Q) { const key = Q.carta; Q.carta = null; this.H.units.push({ ...this.nova(key), gasta: false, feridas: 0, lealdade: false, comandoQuest: Q.n }); this.T.novasUnits.push(this.H.units.at(-1)); this.T.recrutadas++; this.marco('recrutou'); this.diz(tx`Recrutou ${this.nm(key)}`); } }] },
   6: { tipo: 'I', ini: true, passos: [
     { id: '1', p: 1, modo: 'acao', marca: true, se() { return this.aqui().terreno === 'hills' && this.semLocal(this.H.pos); }, *faz() {
       const n = (yield* this.escolhe(tx('Contra quantos goblins você quer lutar?'), [1, 2, 3].map(n => ({ texto: String(n), v: n })))).v, c = this.rolaDado(), total = n + ({ red: 1, green: 1, black: 2 }[c] ?? 0); this.trava(tx('dados foram rolados')); this.diz(tx`Dado ${COR_M[c]}: ${total} goblin(s)`);

@@ -25,6 +25,7 @@ Firebase no plano grátis (Spark), pela API REST: login por e-mail e senha no Au
 | `edicoes/<apelido>` | edições do catálogo de uma pessoa | quem tem conta | só ela, se tiver o papel `edita` |
 | `estatisticas/<id>` | ficha da partida | quem tem conta | quem jogou |
 | `desafios/<semana>_<apelido>` | o melhor resultado de cada um no desafio da semana | quem tem conta | a própria pessoa, só com a semana aberta e só para melhorar |
+| `conquistas/<apelido>` | as conquistas de uma pessoa | quem tem conta | só ela, e nenhuma some |
 | `bugs/<id>` | relato de problema, com o retrato da partida | quem relatou, quem administra e o robô dos relatos | a pessoa cria; quem administra e o robô mudam o estado e a resposta |
 | `segredos/github` | chave **só de leitura** do repositório privado (imagens e textos) | quem tem conta | quem administra |
 
@@ -68,8 +69,23 @@ O texto dos relatos vem de qualquer jogador: vale como descrição do problema, 
 - A semana vira na segunda-feira, 0h de Brasília. A semana 1 acaba em 3 de janeiro de 2027. Os mesmos números estão em `firestore.rules`: mudou em um, mude no outro.
 - A partida leva `desafio: <semana>` no documento dela. O melhor resultado de cada um vai para `desafios/<semana>_<apelido>`: vitória primeiro, depois pontos. Desistir é derrota, com os pontos que a partida daria ali (`parcial`).
 - As regras só aceitam resultado de uma partida acabada da própria pessoa, na semana aberta, e nunca um pior. Os pontos são os que o aparelho dela calculou.
+- Quando a semana acaba, quem participou vê como ficou (`avisaSemana`): numa janela, na lista de partidas, ou numa faixa, no meio de uma partida. Uma vez por aparelho.
 - Só vitória entre os três primeiros lugares dá medalha. As medalhas não ficam gravadas: `medalhas()` as calcula das semanas que já acabaram, que não mudam mais e ficam guardadas no aparelho.
 - Mexer em um desafio da lista muda também as semanas passadas em que ele valeu. Para trocar um que ainda vem, mude a linha dele antes da semana começar.
+
+## Conquistas e perfil
+
+`jogo/conquistas.js` tem a `LISTA` de 26, em três tipos: só com vitória, com a partida em andamento (`viva`, valem mesmo perdendo) e as que somam várias partidas (`conta` até `alvo`).
+
+- `fatos(P, eu)` tira de uma partida refeita o que as conquistas olham. O motor só ajuda com marcas em `H.marcos` (`marco()` e `abateu()`), que a partida nunca lê: não mudam a versão das regras.
+- Ao abrir a lista e no fim de cada partida, `apura()` refaz as partidas que acabaram, inclusive as antigas, uma vez por aparelho (`mk_jogo_fatos_<apelido>`; some 1 em `FATOS` se `fatos` ganhar um campo). As vivas são dadas por `vigia()` quando não dá mais para voltar atrás.
+- Ficam em `conquistas/<apelido>`: `feitas` (`id:quando:partida`) e `numeros` (`id:valor`). Nenhuma some depois de ganha. Quem calcula é o aparelho da pessoa.
+- `notifica()` mostra a faixa no alto da tela, por cima das janelas. Mais de duas conquistas de uma vez viram uma faixa só.
+- O perfil (`perfil()`) mostra medalhas, conquistas e números, e qualquer pessoa com conta vê o de todos.
+
+## Origem dos componentes
+
+Toda imagem de detalhe do jogo leva embaixo, à esquerda, a caixa de onde vem (`caixa()`): o conjunto da peça no catálogo ou, no conteúdo de fãs, o autor. No espaço do mapa aparece também a do tile.
 
 ## Cache
 

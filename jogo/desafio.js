@@ -1,6 +1,6 @@
 // Desafio da semana: o calendário, quem ganha de quem e as medalhas. Só contas; a tela está em jogo.js e a gravação em desafios/<semana>_<apelido>.
 // Toda semana sai daqui, sem ninguém precisar publicar nada: cenário, opções e herói são os mesmos para todos. O mapa e as cartas são sorteados em cada partida, como em qualquer outra.
-import { HEROIS } from './motor/expansoes.js?v=42';
+import { HEROIS } from './motor/expansoes.js?v=43';
 export const SEMANA = 6048e5, FIM_1 = Date.UTC(2027, 0, 4, 3); // a semana vira na segunda-feira, 0h de Brasília. O mesmo número está em firestore.rules
 export const semanaDe = ts => Math.max(1, Math.floor((ts - FIM_1) / SEMANA) + 2), fimDe = n => FIM_1 + (n - 1) * SEMANA;
 const LISTA = [

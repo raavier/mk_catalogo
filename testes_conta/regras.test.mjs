@@ -86,3 +86,8 @@ test('desafio da semana: cada um grava só o seu, com partida acabada, na semana
   assert.equal(await grava(a, des(a, { partida: fim, pontos: 10, venceu: 1 })), 200, 'vitória passa derrota'); assert.equal(await grava(a, des(a, { partida: fim, pontos: 99 })), 403, 'derrota não passa vitória');
   assert.equal(await grava(b, des(a, { partida: fim, venceu: 1, pontos: 90 })), 403); for (const [p, s] of [[b, 200], [robo, 403], [null, 403]]) assert.equal(await le(p, `desafios/${w}_${a.nome}`), s); assert.equal(await grava(a, { delete: `${R}/desafios/${w}_${a.nome}` }), 403);
 });
+test('conquistas: todos com conta leem; cada um grava só as suas, e nenhuma some', async () => {
+  const [a, b] = [await nova(), await nova()], c = (p, feitas, o = {}) => cheio(`conquistas/${p}`, { feitas, numeros: ['elenco:1'], ts: 1, ...o }); assert.equal(await grava(a, c(a.nome, ['santo:1:abcd'])), 200); assert.equal(await grava(b, c(a.nome, ['santo:1:abcd', 'lobo:1:x'])), 403);
+  assert.equal(await grava(a, c(a.nome, ['santo:1:abcd', 'lobo:2:efgh'])), 200); assert.equal(await grava(a, c(a.nome, ['lobo:2:efgh'])), 403, 'não some'); assert.equal(await grava(a, c(a.nome, ['santo:1:abcd', 'lobo:2:efgh'], { extra: 1 })), 403); assert.equal(await grava(a, c(a.nome, Array.from({ length: 61 }, (_, i) => `x${i}`))), 403);
+  for (const [p, s] of [[b, 200], [robo, 403], [null, 403]]) assert.equal(await le(p, `conquistas/${a.nome}`), s); assert.equal(await grava(a, { delete: `${R}/conquistas/${a.nome}` }), 403);
+});

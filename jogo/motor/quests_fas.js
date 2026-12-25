@@ -1,6 +1,6 @@
 // Quests feitas por fãs: quatro baralhos de cartas compradas em villages, monasteries e cities, que ficam na mão até serem cumpridas. Nada disto é oficial.
-import { DIR, centro, k, vizinhos, xy } from './mapa.js?v=42'; import { BASICAS, COR_M, golpe } from './efeitos.js?v=42'; import { gira } from './quests.js?v=42'; import { TEXTOS_QF } from './quests_fas_textos.js?v=42';
-import { idioma, nome, tx } from '../idioma.js?v=42';
+import { DIR, centro, k, vizinhos, xy } from './mapa.js?v=43'; import { BASICAS, COR_M, golpe } from './efeitos.js?v=43'; import { gira } from './quests.js?v=43'; import { TEXTOS_QF } from './quests_fas_textos.js?v=43';
+import { idioma, nome, tx } from '../idioma.js?v=43';
 const soma = l => l.reduce((a, b) => a + b, 0), TODAS = [...BASICAS, 'gold', 'black'], CUSTO = { village: 2, monastery: 3, city: 5 }, LETRA = { v: 'village', m: 'monastery', c: 'city', u: 'unique' }, AGUA = ['lake', 'ocean'], RECRUTA = { swordsmen: 'utem_swordsmen', crossbowmen: 'utem_crossbowmen', guardsmen: 'utem_guardsmen', golems: 'guardian_golems', thugs: 'thugs', shocktroops: 'shocktroops' };
 export const ehQf = key => key.startsWith('qf:');
 /** As cartas, no formato das outras, para o motor e para a tela. */

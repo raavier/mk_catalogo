@@ -104,8 +104,8 @@ const Conta=(()=>{
   for(const f of l.filter(f=>f.name.endsWith('.json'))){const o=await lerJson(pasta+'/'+f.name);try{await gravaDoc(pasta+'/'+f.name.slice(0,-5),monta(o),null);n++}catch(e){if(e.cod!==409)throw e}}};
   await pega('partidas',partidaDoc);await pega('edicoes',o=>({json:JSON.stringify(o),ts:Math.max(0,...Object.values(o).map(d=>d.ts))}));return n}
  async function copia(){const ler=async c=>Object.fromEntries((await colecao(c)).map(x=>[x.id,x.json?JSON.parse(x.json):x])),a=cria('a',{download:`mage-knight-${new Date().toISOString().slice(0,10)}.json`});
-  a.href=URL.createObjectURL(new Blob([JSON.stringify({partidas:await ler('partidas'),edicoes:await ler('edicoes'),estatisticas:await ler('estatisticas'),desafios:await ler('desafios')})],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
- const apaga=x=>commit([{delete:nomeDoc('pessoas/'+x.uid)},{delete:nomeDoc('apelidos/'+x.apelido)},{delete:nomeDoc('acessos/'+x.uid)}]);
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({partidas:await ler('partidas'),edicoes:await ler('edicoes'),estatisticas:await ler('estatisticas'),desafios:await ler('desafios'),conquistas:await ler('conquistas')})],{type:'application/json'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+ const apaga=x=>commit([{delete:nomeDoc('pessoas/'+x.uid)},{delete:nomeDoc('apelidos/'+x.apelido)},{delete:nomeDoc('acessos/'+x.uid)},{delete:nomeDoc('conquistas/'+x.apelido)}]);
  async function painel(){const d=$('#dlg'),erro=cria('p',{class:'errada',role:'alert'}),fecha=cria('button',{class:'op',onclick(){d.close()}},tx('Fechar'));d.classList.remove('largo');
   d.replaceChildren(cria('h2',{},tx('Pessoas')),cria('p',{role:'status'},tx('Carregando…')),fecha);if(!d.open)d.showModal();
   let l,ps,ms,us;try{[l,ps,ms,us]=await Promise.all([lista(),colecao('partidas',['logins','estado','ts']),colecao('bugs',['autor','tipo']),colecao('acessos')])}catch(e){d.replaceChildren(cria('h2',{},tx('Pessoas')),cria('p',{class:'errada'},e.message),fecha);return}

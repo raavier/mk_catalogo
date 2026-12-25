@@ -105,6 +105,17 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // Conquistas de cada pessoa (jogo/conquistas.js). Quem tem conta vê as de todos; cada um grava as suas, e nenhuma some.
+    match /conquistas/{apelido} {
+      function certo(d) {
+        return d.keys().hasOnly(['feitas', 'numeros', 'ts']) && d.ts is int && d.feitas is list && d.feitas.size() <= 60 && d.numeros is list && d.numeros.size() <= 20;
+      }
+      allow read: if comConta();
+      allow create: if comConta() && apelido == eu() && certo(request.resource.data);
+      allow update: if comConta() && apelido == eu() && certo(request.resource.data) && request.resource.data.feitas.hasAll(resource.data.feitas);
+      allow delete: if admin();
+    }
+
     // Quando e quanto cada um usa o app (registra(), em conta.js). Cada um grava o seu; quem administra lê todos.
     match /acessos/{uid} {
       function certo(d) {

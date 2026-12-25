@@ -1,5 +1,5 @@
 // Shades of Tezla: líderes de facção, Necropolis, Graveyard, Hidden Valley, cities em ruínas, Ambush, Pursuit e começar no Level 3.
-import { tx } from '../idioma.js?v=42'; import { centro, distancia, vizinhos } from './mapa.js?v=42'; import { BASICAS, COR_M } from './efeitos.js?v=42'; import { LINHAS_FAME } from './contas.js?v=42';
+import { tx } from '../idioma.js?v=43'; import { centro, distancia, vizinhos } from './mapa.js?v=43'; import { BASICAS, COR_M } from './efeitos.js?v=43'; import { LINHAS_FAME } from './contas.js?v=43';
 export const TEZLA = ['life_and_death', 'realm_of_the_dead', 'hidden_valley', 'lost_relic'];
 /** Regras opcionais do mesmo manual, que valem em qualquer cenário. */
 export const VARIANTES = ['emboscada', 'perseguicao', 'nivel3', 'cavalos', 'quests', 'quests_fas', 'duelo'];
@@ -92,7 +92,7 @@ export const METODOS_TEZLA = {
   alvejavel(i) { return !i.chefe && !i.intocavel && !(i.lider && i.atacado === this.C.fase); },
   tiraLevel(L, k) {
     const ld = L.lider; L.atacado = this.C.fase; for (let n = 0; n < k; n++) { let q = ld.level - ld.tirados++; while (ld.marcas[q] !== undefined) q += .001; /* level que já tinha caído e voltou */ ld.marcas[q] = this.eu; } this.diz(tx`${L.nome} perdeu ${k} level(s)`); this.fama((ld.fama ?? 3) * k);
-    if (ld.tirados >= ld.level) { L.derrotado = true; this.T.derrotados++; this.H.abatidos = (this.H.abatidos ?? 0) + 1; this.C.derrotadosFase.push(L); this.diz(tx`Derrotou ${L.nome}`); }
+    if (ld.tirados >= ld.level) { L.derrotado = true; this.T.derrotados++; this.abateu(null); this.C.derrotadosFase.push(L); this.diz(tx`Derrotou ${L.nome}`); }
   },
   /** O marcador só anda quando o combate inteiro acaba. */
   desceLider(ld) { if (!ld.tirados) return; ld.level -= ld.tirados; ld.tirados = 0; if (ld.level <= 0) { ld.derrotado = true; this.diz(tx`${this.nm(ld.key)} foi derrotado de vez`, true); } else this.diz(tx`${this.nm(ld.key)} agora está no level ${ld.level}`, true); },
@@ -168,7 +168,7 @@ export const METODOS_TEZLA = {
       const ops = [], põe = (custo, texto, faz, x) => { if (I >= custo) ops.push({ tipo: 'compra', texto: `${texto} (${custo})`, custo, faz, ...x }); };
       for (const x of new Set(A)) põe(6, tx`Aprender ${this.nm(x)}`, function* () { leva(A, x); }, { carta: x });
       for (const x of new Set(S)) { const c = this.def(x).color[0]; põe(9, tx`Aprender ${this.nm(x)}`, function* () { leva(S, x); }, { carta: x }); if (H.cristais[c]) põe(7, tx`Aprender ${this.nm(x)} com 1 cristal ${COR_M[c]}`, function* () { H.cristais[c]--; leva(S, x); }, { carta: x }); }
-      for (const x of new Set(U)) { const r = this.def(x).recruit, cs = BASICAS.filter(c => H.cristais[c]); if (H.units.length < this.comandos() && (!r.mana || cs.length)) põe(r.influence, tx`Recrutar ${this.nm(x)}`, function* () { let marca; if (r.mana) { marca = yield* this.escolheCor(tx('Pagar mana de qual cor?'), cs); H.cristais[marca]--; } tira(U, x); H.units.push({ ...this.nova(x), gasta: false, feridas: 0, lealdade: false, ...(marca ? { marca } : {}) }); this.diz(tx`Recrutou ${this.nm(x)}`); }, { carta: x }); }
+      for (const x of new Set(U)) { const r = this.def(x).recruit, cs = BASICAS.filter(c => H.cristais[c]); if (H.units.length < this.comandos() && (!r.mana || cs.length)) põe(r.influence, tx`Recrutar ${this.nm(x)}`, function* () { let marca; if (r.mana) { marca = yield* this.escolheCor(tx('Pagar mana de qual cor?'), cs); H.cristais[marca]--; } tira(U, x); H.units.push({ ...this.nova(x), gasta: false, feridas: 0, lealdade: false, ...(marca ? { marca } : {}) }); this.marco('recrutou', 1, H); this.diz(tx`Recrutou ${this.nm(x)}`); }, { carta: x }); }
       for (const x of new Set(R)) põe(12, tx`Comprar ${this.nm(x)}`, function* () { leva(R, x); }, { carta: x }); for (const c of BASICAS) if (H.cristais[c] < 3) põe(3, tx`Comprar 1 cristal ${COR_M[c]}`, function* () { this.cristal(c); });
       if (!ops.length) { if (I) this.fama(1); break; } const o = yield* this.escolhe(tx`Monte o seu herói. Influence para gastar: ${I}`, [...ops, { texto: I ? tx('Terminar: o que sobra vale Fame +1') : tx('Terminar'), fim: true, confirma: 1 }]); if (o.fim) { if (I) this.fama(1); break; } yield* o.faz.call(this); I -= o.custo;
     }
