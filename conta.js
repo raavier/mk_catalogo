@@ -46,7 +46,7 @@ const Conta=(()=>{
  /** Lê o cadastro e, se a pessoa pode jogar, a chave dos dados. Devolve a tela que cabe a ela, ou 'dentro'. */
  async function confere(){if(!sess)return'entrar';
   perfil=await doc('pessoas/'+sess.uid);visto=Date.now();if(!perfil)return'apelido';
-  if(perfil.estado!=='aprovado'){S=null;await caches.delete('mk_img').catch(()=>{});return'recusado'}
+  if(perfil.estado!=='aprovado'){S=null;await Promise.all(['mk_img','mk_dados'].map(x=>caches.delete(x))).catch(()=>{});return'recusado'}
   const g=await doc('segredos/github');if(!g)return'semchave';S={login:perfil.apelido,repo:g.repo,token:g.token};return'dentro'}
  /** A chave foi trocada com o app aberto? Busca a nova. Devolve true se mudou. */
  async function renovaChave(){const velha=S?.token;try{return await confere()==='dentro'&&S.token!==velha}catch{return false}}

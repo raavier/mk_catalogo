@@ -5,7 +5,7 @@ const normLogin=s=>s.trim().toLowerCase();
 const falha=(m,cod)=>Object.assign(new Error(m),{cod});
 let S=null; // {login,repo,token}: só na memória, preenchido por conta.js quando a pessoa tem acesso
 
-async function sair(){Conta.esquece();await caches.delete('mk_img');location.hash='';location.reload()}
+async function sair(){Conta.esquece();await Promise.all(['mk_img','mk_dados'].map(x=>caches.delete(x)));location.hash='';location.reload()}
 
 /** Só leitura: a chave não grava. */
 async function gh(rota,{cru,denovo}={}){
@@ -18,6 +18,16 @@ async function gh(rota,{cru,denovo}={}){
  throw falha('Erro do GitHub ('+r.status+')',r.status);
 }
 const lerJson=async p=>(await gh('/contents/'+p,{cru:true})).json();
+/* Dados das cartas e textos: ficam no aparelho pelo sha do git, que muda junto com o conteúdo. Assim nunca servem versão velha. */
+const PASTA_DADOS='/_mk/dados/';
+async function lerBlob(nome,sha,guarda=1){
+ const c=await caches.open('mk_dados').catch(()=>null),pasta=location.origin+PASTA_DADOS+nome+'/';
+ try{const r=await c?.match(pasta+sha);if(r)return await r.json()}catch{}
+ const t=await(await gh('/git/blobs/'+sha,{cru:true})).text(),o=JSON.parse(t);
+ try{await c.put(pasta+sha,new Response(t));const l=(await c.keys()).filter(k=>k.url.startsWith(pasta));await Promise.all(l.slice(0,Math.max(0,l.length-guarda)).map(k=>c.delete(k)))}catch{}
+ return o}
+/** Lê arquivos da raiz: uma pergunta diz a versão de cada um, e só o que mudou é baixado. */
+async function lerDados(){const l=await gh('/contents/'),sha=n=>l.find(f=>f.name===n)?.sha;return{sha,ler:n=>sha(n)?lerBlob(n,sha(n),n==='logica.json'?4:1):lerJson(n)}}
 
 /* Edições: cada pessoa grava só em edicoes/<apelido>, cujo texto `json` é {chave:{v,ts}}. Nada de uma pessoa apaga o documento da outra. */
 const docs=new Map(),pessoas=new Map();let meu={},versao=null,ouvinte=()=>{},tF,enviando=null;

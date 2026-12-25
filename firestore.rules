@@ -75,7 +75,8 @@ service cloud.firestore {
       allow read: if comConta();
       allow create, update: if comConta()
         && partida.matches('^[a-z0-9]{4,20}$')
-        && request.resource.data.keys().hasOnly(['cenario', 'modo', 'estado', 'jogadores', 'herois', 'extras', 'criada', 'ts', 'round', 'escolhas', 'vencedores', 'pontos', 'fama', 'nivel'])
+        && request.resource.data.keys().hasOnly(['cenario', 'modo', 'estado', 'jogadores', 'herois', 'extras', 'criada', 'ts', 'round', 'escolhas', 'vencedores', 'pontos', 'fama', 'nivel', 'desistiu'])
+        && (!('desistiu' in request.resource.data) || request.resource.data.desistiu in request.resource.data.jogadores)
         && request.resource.data.estado in ['jogando', 'fim', 'encerrada']
         && request.resource.data.jogadores is list && request.resource.data.jogadores.size() <= 5
         && request.resource.data.vencedores is list && request.resource.data.jogadores.hasAll(request.resource.data.vencedores)

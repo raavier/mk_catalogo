@@ -1,6 +1,6 @@
 // Quests feitas por fãs: quatro baralhos de cartas compradas em villages, monasteries e cities, que ficam na mão até serem cumpridas. Nada disto é oficial.
-import { DIR, centro, k, vizinhos, xy } from './mapa.js?v=39'; import { BASICAS, COR_M, golpe } from './efeitos.js?v=39'; import { gira } from './quests.js?v=39'; import { TEXTOS_QF } from './quests_fas_textos.js?v=39';
-import { idioma, nome, tx } from '../idioma.js?v=39';
+import { DIR, centro, k, vizinhos, xy } from './mapa.js?v=40'; import { BASICAS, COR_M, golpe } from './efeitos.js?v=40'; import { gira } from './quests.js?v=40'; import { TEXTOS_QF } from './quests_fas_textos.js?v=40';
+import { idioma, nome, tx } from '../idioma.js?v=40';
 const soma = l => l.reduce((a, b) => a + b, 0), TODAS = [...BASICAS, 'gold', 'black'], CUSTO = { village: 2, monastery: 3, city: 5 }, LETRA = { v: 'village', m: 'monastery', c: 'city', u: 'unique' }, AGUA = ['lake', 'ocean'], RECRUTA = { swordsmen: 'utem_swordsmen', crossbowmen: 'utem_crossbowmen', guardsmen: 'utem_guardsmen', golems: 'guardian_golems', thugs: 'thugs', shocktroops: 'shocktroops' };
 export const ehQf = key => key.startsWith('qf:');
 /** As cartas, no formato das outras, para o motor e para a tela. */
@@ -52,7 +52,7 @@ export const QF = {
 
   c01: { acao: 1, *faz(x) { return yield* this.reuneQf(x, 'attack', 4, { kind: 'ranged', de: 'swiftness', min: 3 }); }, *premio() { this.H.qx.swiftness = true; } },
   c02: { acao: 1, se() { return !this.J.virados && this.J.baralhoTiles.length + this.J.reserva.length > 0; }, *faz(x) { return yield* this.reuneQf(x, 'move', 5); }, *premio() { const l = [...this.J.baralhoTiles, ...this.J.reserva].slice(0, 2); this.trava(); yield* this.escolhe(tx('Os próximos tiles são estes, nesta ordem:'), l.map((t, i) => ({ texto: `${i + 1}. ${this.nm(t)}`, tile: t, giro: 0, v: t, confirma: 1 }))); } },
-  c03: { ja: 1, *faz() { yield* this.ferir(1); this.H.descarte.push(this.nova('wound')); return true; }, *premio() { this.H.qx.fogo = true; } },
+  c03: { ja: 1, *faz() { yield* this.ferir(1); this.H.descarte.push(this.ferida()); return true; }, *premio() { this.H.qx.fogo = true; } },
   c04: { luta: 1, acao: 1, *faz() { const pode = soma(Object.values(this.H.cristais)) >= 3; if (!pode || (yield* this.ouQf([tx`pagar ${3} cristais`, tx('lutar contra um inimigo branco')]))) return (yield* this.lutaQf(['white'])) ? true : 'falhou'; return yield* this.cristaisQf(3); },
     *premio() { for (const h of Object.values(this.J.mapa)) { for (const f of h.inimigos) f.visivel = true; if (h.ruina) h.ruina.visivel = true; } this.trava(); for (const o of this.outros) if (!o.fora) yield* this.escolhe(tx`Mão de ${o.nome}: ${o.mao.map(x => this.nome(x)).join(', ') || tx('nada')}`, [{ texto: tx('Certo'), confirma: 1 }]); } },
   c05: { ja: 1, *faz() { return true; }, *premio() { this.H.qx.gelo = this.J.round; } },
@@ -70,7 +70,7 @@ export const QF = {
   c16: doma('brown'),
   c17: { acao: 1, se() { return this.maoQf().some(x => ['spell', 'artifact'].includes(this.def(x.key).type)); }, *faz() { return !!(yield* this.jogaForaQf(['spell', 'artifact'])); }, *premio() { this.H.qx.cachoeira = true; } },
   c18: { acao: 1, se() { return this.vagaQf(); }, *faz() { this.H.qx.semComando = 1; return true; }, *premio() { this.H.qx.casado = 0; } },
-  c19: { ja: 1, *faz() { yield* this.ferir(1); this.H.descarte.push(this.nova('wound')); return true; }, *premio() { this.H.qx.preto = (this.H.qx.preto ?? 0) + 1; } },
+  c19: { ja: 1, *faz() { yield* this.ferir(1); this.H.descarte.push(this.ferida()); return true; }, *premio() { this.H.qx.preto = (this.H.qx.preto ?? 0) + 1; } },
 
   u01: { solta: 1, acao: 1, se(x) { return this.veioQf(x, h => h.terreno === 'mountain', true); }, *faz(x) { return yield* this.reuneQf(x, 'block', 5, { el: 'ice' }); }, *premio() { this.reputacao(2); this.fama(6); } },
   u02: { acao: 1, se() { return this.tilesQf().length > 0 && ['green', 'white'].some(c => this.podePagar([c])); }, *faz(x) { if (!(yield* this.reuneQf(x, 'influence', 5))) return false; const l = ['green', 'white'].filter(c => this.podePagar([c])); if (!l.length) return false; yield* this.pagar([yield* this.escolheCor(tx('Pagar qual cor?'), l)]); return true; },

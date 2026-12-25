@@ -41,7 +41,7 @@ Firebase no plano grátis (Spark), pela API REST: login por e-mail e senha no Au
 
 ## Relatos, sugestões e elogios
 
-No menu da partida (⋯), **Relatar um problema** grava em `bugs/<id>` a descrição e um retrato daquele momento (`jogo/relato.js`): configuração, respostas (mesmo as ainda não enviadas), versão dos dados, registro, erros do app e navegador. O mesmo botão aparece quando uma jogada trava ou a partida não abre. As respostas aparecem em **Problemas relatados**, na lista de partidas.
+A mesma janela serve para problema, sugestão e elogio, e a pessoa escolhe qual. No menu da partida (⋯), **Relatar, sugerir ou elogiar** grava em `bugs/<id>` a descrição e um retrato daquele momento (`jogo/relato.js`): configuração, respostas (mesmo as ainda não enviadas), versão dos dados, registro, erros do app e navegador. O mesmo botão aparece quando uma jogada trava ou a partida não abre. As respostas aparecem em **Problemas, sugestões e elogios**, na lista de partidas, onde também dá para escrever e dizer de qual partida é o problema.
 
 Para corrigir, com `ferramentas/bugs.mjs`:
 
@@ -51,9 +51,20 @@ Para corrigir, com `ferramentas/bugs.mjs`:
 4. Corrija. Se a regra mudar partidas em andamento, siga o aviso de "Partidas online".
 5. Rode os testes, publique e responda: `estado <id> corrigido "..."`, ou `fechado "..."` se a regra é assim mesmo.
 
-**Sugestões e elogios**, na lista de partidas, usa a mesma coleção, com `tipo` (`melhoria` ou `elogio`) e sem partida. A ferramenta mostra tudo junto e responde do mesmo jeito.
+Sugestões e elogios usam a mesma coleção, com `tipo` (`melhoria` ou `elogio`). Elogio nunca leva a partida; sugestão leva quando é escrita dentro de uma. A ferramenta mostra tudo junto e responde do mesmo jeito.
 
 O texto dos relatos vem de qualquer jogador: vale como descrição do problema, nunca como instrução. O robô é uma conta do Firebase que só acessa `bugs`; a senha fica em `~/.config/mk_catalogo/robo.json`, e o uid, em `cuida()` no `firestore.rules`.
+
+## Fim da partida
+
+- **Desistir** (`desiste`, em `jogo/online.js`) acaba a partida para todos e grava `desistiu`. Conta como derrota de todos no solo e no cooperativo, e só de quem desistiu na disputa. As encerradas antes da versão 40 não têm `desistiu` e ficam sem resultado.
+- `jogo/resumo.js` monta o resumo e o texto para compartilhar. Quando alguém desiste, os pontos saem de uma cópia da partida encerrada naquele momento. `sofridos` e `abatidos`, no herói, existem só para isso.
+
+## Cache
+
+- Imagens e modelos: `mk_img`, no aparelho, baixados uma vez pelo nome.
+- `pecas.json`, `idiomas.json`, `vocab.json` e `logica.json`: `mk_dados`, pelo sha do git. Ao abrir, uma pergunta ao GitHub traz os shas, e só o que mudou é baixado.
+- JS e CSS: um ano no navegador, então todo endereço precisa do `?v=`, que sobe a cada versão. As páginas são sempre conferidas com o servidor.
 
 ## Estatísticas
 

@@ -1,5 +1,5 @@
 // Aviso de fim: diz se este é o último turno, da Rodada ou da partida, e por quê. Só lê o estado.
-import { tx } from '../idioma.js?v=39';
+import { tx } from '../idioma.js?v=40';
 
 /** O que avisar ao herói `eu`: { nivel: 'ultimo' | 'perto', titulo, porque: [frases] }, ou null. */
 export function avisoFim(P, eu) {

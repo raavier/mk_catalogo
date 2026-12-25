@@ -44,7 +44,8 @@ export const entraNa = (id, login, heroi, prepara) => altera(id, async d => {
 });
 export function inicia(d) { d.estado = 'jogando'; d.config.herois = d.jogadores.map(j => j.heroi); d.vez = null; return d; }
 export const saiDa = (id, login) => altera(id, d => { if (d.estado !== 'aberta') throw new Error('A partida já começou.'); d.jogadores = d.jogadores.filter(j => j.login !== login); if (!d.jogadores.length || d.por === login) d.estado = 'encerrada'; return d; });
-export const encerra = (id, login) => altera(id, d => { if (TERMINADA.includes(d.estado)) return null; d.estado = 'encerrada'; d.encerradaPor = login; return d; });
+/** Desistir acaba a partida para todos. `desistiu` diz quem foi; as encerradas antes da versão 40 não têm. */
+export const desiste = (id, login) => altera(id, d => { if (TERMINADA.includes(d.estado)) return null; d.estado = 'encerrada'; d.encerradaPor = d.desistiu = login; return d; });
 
 /**
  * Decide o que vale quando a partida mudou desde a última leitura deste aparelho.

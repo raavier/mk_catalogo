@@ -1,6 +1,6 @@
 // A Guerra dos Quatro (The War of Four, de Jesse Stern): cenário feito por fãs que junta Volkare's Quest e Life and Death. Solo e cooperativo.
 // Volkare (J.volk) e os líderes de facção (J.tz) são os mesmos dos outros cenários; aqui fica só o que muda quando os dois se encontram.
-import { tx } from '../idioma.js?v=39'; import { DIR, centro, distancia, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=39'; import { SETAS } from './volkare.js?v=39'; import { BASICAS, COR_M } from './efeitos.js?v=39';
+import { tx } from '../idioma.js?v=40'; import { DIR, centro, distancia, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=40'; import { SETAS } from './volkare.js?v=40'; import { BASICAS, COR_M } from './efeitos.js?v=40';
 export const GUERRA = 'war_of_four';
 const DC = 'dark_crusader', EL = 'elementalist', SOLTOS = ['orc_marauders', 'draconum'], CUSTO = { green: 3, brown: 5, red: 7 }, soma = l => l.reduce((a, b) => a + b, 0);
 /** Levels por dificuldade (Daring, Heroic, Legendary) e número de jogadores. */

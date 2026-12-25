@@ -1,6 +1,6 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=39';
-import { idioma, tabela, tx } from '../idioma.js?v=39';
+import { distancia, vizinhos } from './mapa.js?v=40';
+import { idioma, tabela, tx } from '../idioma.js?v=40';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 const CORES = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR = tabela(CORES);
@@ -28,7 +28,7 @@ export const FEITOS = {
   *draw_cards(e, c) { this.compra(this.valor(e.amount, c)); if (e.amount?.per === 'wound_healed_from_hand') this.T.reacoes.push({ e: { event: 'wound_healed_from_hand', effects: [{ do: 'draw_cards', amount: e.amount.each }] }, c, n: 0 }); },
   *gain_fame(e, c) { if (e.amount?.per === 'enemy_defeated_by_this_attack') this.T.porDerrota.push({ e, c }); else if (e.amount?.window === 'this_phase') this.T.nestaFase.push({ e, c }); else if (e.amount?.window === 'this_turn') this.T.depois.push({ e, c }); else this.fama(this.valor(e.amount, c)); },
   *change_reputation(e, c) { if (e.amount?.per === 'enemy_defeated_by_this_attack') this.T.porDerrota.push({ e, c }); else if (e.amount?.window === 'this_turn') this.T.depois.push({ e, c }); else this.reputacao(this.valor(e.amount, c)); },
-  *take_wound(e) { if (e.to === 'hand_or_discard_pile' && (yield* this.escolhe(tx('Pôr o Wound onde?'), [{ texto: tx('Na mão'), v: 1 }, { texto: tx('No descarte'), v: 0 }])).v) yield* this.ferir(1); else if (e.to === 'hand' || !e.to) yield* this.ferir(1); else this.H.descarte.push(this.nova('wound')); },
+  *take_wound(e) { if (e.to === 'hand_or_discard_pile' && (yield* this.escolhe(tx('Pôr o Wound onde?'), [{ texto: tx('Na mão'), v: 1 }, { texto: tx('No descarte'), v: 0 }])).v) yield* this.ferir(1); else if (e.to === 'hand' || !e.to) yield* this.ferir(1); else this.H.descarte.push(this.ferida()); },
   *choose_one(e, c) {
     const uteis = e.options.filter(o => this.util(o, c)), l = uteis.length ? uteis : e.options;
     yield* this.fazer((yield* this.escolhe(tx('Escolha um efeito'), l.map(o => ({ texto: this.frase(o, c), v: o })))).v, c);

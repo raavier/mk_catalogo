@@ -1,5 +1,5 @@
 // Shades of Tezla: líderes de facção, Necropolis, Graveyard, Hidden Valley, cities em ruínas, Ambush, Pursuit e começar no Level 3.
-import { tx } from '../idioma.js?v=39'; import { centro, distancia, vizinhos } from './mapa.js?v=39'; import { BASICAS, COR_M } from './efeitos.js?v=39'; import { LINHAS_FAME } from './contas.js?v=39';
+import { tx } from '../idioma.js?v=40'; import { centro, distancia, vizinhos } from './mapa.js?v=40'; import { BASICAS, COR_M } from './efeitos.js?v=40'; import { LINHAS_FAME } from './contas.js?v=40';
 export const TEZLA = ['life_and_death', 'realm_of_the_dead', 'hidden_valley', 'lost_relic'];
 /** Regras opcionais do mesmo manual, que valem em qualquer cenário. */
 export const VARIANTES = ['emboscada', 'perseguicao', 'nivel3', 'cavalos', 'quests', 'quests_fas', 'duelo'];
@@ -92,7 +92,7 @@ export const METODOS_TEZLA = {
   alvejavel(i) { return !i.chefe && !i.intocavel && !(i.lider && i.atacado === this.C.fase); },
   tiraLevel(L, k) {
     const ld = L.lider; L.atacado = this.C.fase; for (let n = 0; n < k; n++) { let q = ld.level - ld.tirados++; while (ld.marcas[q] !== undefined) q += .001; /* level que já tinha caído e voltou */ ld.marcas[q] = this.eu; } this.diz(tx`${L.nome} perdeu ${k} level(s)`); this.fama((ld.fama ?? 3) * k);
-    if (ld.tirados >= ld.level) { L.derrotado = true; this.T.derrotados++; this.C.derrotadosFase.push(L); this.diz(tx`Derrotou ${L.nome}`); }
+    if (ld.tirados >= ld.level) { L.derrotado = true; this.T.derrotados++; this.H.abatidos = (this.H.abatidos ?? 0) + 1; this.C.derrotadosFase.push(L); this.diz(tx`Derrotou ${L.nome}`); }
   },
   /** O marcador só anda quando o combate inteiro acaba. */
   desceLider(ld) { if (!ld.tirados) return; ld.level -= ld.tirados; ld.tirados = 0; if (ld.level <= 0) { ld.derrotado = true; this.diz(tx`${this.nm(ld.key)} foi derrotado de vez`, true); } else this.diz(tx`${this.nm(ld.key)} agora está no level ${ld.level}`, true); },

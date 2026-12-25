@@ -1,9 +1,9 @@
 // Quests do Apocalypse Dragon: as 30 cartas, a oferta, os pagamentos fora de combate, e os cenários For the Council e The Fractured Lands.
 // Aqui só há números e o que cada etapa pede; nomes, imagens e textos das cartas vêm do repositório privado.
-import { DIR, k, vizinhos, xy } from './mapa.js?v=39';
-import { BASICAS, COR_M } from './efeitos.js?v=39';
-import { FACCOES } from './expansoes.js?v=39';
-import { nome, tx } from '../idioma.js?v=39';
+import { DIR, k, vizinhos, xy } from './mapa.js?v=40';
+import { BASICAS, COR_M } from './efeitos.js?v=40';
+import { FACCOES } from './expansoes.js?v=40';
+import { nome, tx } from '../idioma.js?v=40';
 
 export const QUESTS_CEN = ['for_the_council', 'fractured_lands'];
 const TODAS = ['red', 'blue', 'white', 'green', 'gold', 'black'], GIRO = ['E', 'NE', 'NW', 'W', 'SW', 'SE'];
@@ -316,7 +316,7 @@ export const METODOS_QUEST = {
   /** Free Wine!, etapa 1a: acordar dentro de um keep e lutar para ficar com ele. */
   *vinhoDrogado() {
     const J = this.J, H = this.H, T = this.T, l = this.keepsPerto(true), p = (yield* this.escolhe(tx('Você acorda em qual keep?'), l.map(p => ({ texto: this.nomeEspaco(p), espaco: p, v: p })))).v, de = H.pos, h = J.mapa[p], alheio = this.keepAlheio(h);
-    H.mao.push(this.nova('wound')); this.diz(tx`${1} Wound(s) na mão`); yield* this.descartaUma(); H.pos = p; T.caminho = []; if (alheio) h.inimigos = [this.defensorDe(h)]; const is = h.inimigos.map(f => this.monta(f, {})); if (alheio) is[0].fame = Math.ceil(is[0].fame / 2);
+    H.mao.push(this.ferida()); this.diz(tx`${1} Wound(s) na mão`); yield* this.descartaUma(); H.pos = p; T.caminho = []; if (alheio) h.inimigos = [this.defensorDe(h)]; const is = h.inimigos.map(f => this.monta(f, {})); if (alheio) is[0].fame = Math.ceil(is[0].fame / 2);
     yield* this.combate({ inimigos: is, p, assalto: true }); if (!h.inimigos.length) { this.conquista(p); return true; }
     if (alheio) for (const f of h.inimigos.splice(0)) this.devolve(f); const viz = vizinhos(p).filter(x => this.seguro(x) && this.custo(x, p) !== null); H.pos = viz.length ? (yield* this.escolhe(tx('Recuar para onde?'), viz.map(x => ({ texto: this.nomeEspaco(x), espaco: x, v: x })))).v : de; return false;
   },

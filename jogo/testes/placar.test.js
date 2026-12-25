@@ -13,3 +13,9 @@ test('somas por pessoa e de todos', () => {
   assert.deepEqual([a.partidas, a.andamento, a.terminadas, a.encerradas, a.vitorias, a.melhor, a.media, a.fama, a.nivel], [4, 1, 2, 1, 1, 50, 45, 30, 5]);
   assert.equal(t.partidas, 6); assert.deepEqual(t.pessoas.map(x => [x.nome, x.partidas, x.vitorias]), [['ana', 4, 1], ['bia', 2, 1]]); assert.deepEqual(t.herois.find(x => x.nome === 'goldyx').melhor, 70); assert.deepEqual(pessoasDe(l), ['ana', 'bia']);
   const z = conta([], 'ana'); assert.deepEqual([z.partidas, z.melhor, z.media], [0, null, null]); });
+
+test('desistir é derrota: de todos no solo e no cooperativo, só de quem desistiu na disputa', () => {
+  const f = o => ficha(o), x = { estado: 'encerrada', fim: undefined, desistiu: 'ana' }, l = [d(x), dois({ ...x, modo: 'coop' }), dois(x), d({ estado: 'encerrada', fim: undefined })].map(f);
+  assert.deepEqual(l.map(p => p.desistiu), ['ana', 'ana', 'ana', undefined]); assert.ok(!('desistiu' in l[3]) && !('desistiu' in f(d())));
+  const a = conta(l, 'ana'), b = conta(l, 'bia'); assert.deepEqual([a.derrotas, a.desistencias, a.encerradas, a.vitorias], [3, 3, 1, 0]); assert.deepEqual([b.derrotas, b.desistencias, b.encerradas], [1, 1, 1]);
+  const c = conta([dois()].map(f), 'ana'); assert.deepEqual([c.derrotas, c.vitorias, c.desistencias], [1, 0, 0]); });

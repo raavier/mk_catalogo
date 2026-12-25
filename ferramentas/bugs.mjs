@@ -21,7 +21,7 @@ async function robo() {
 async function lista(todos) {
   const l = []; let p = ''; do { const d = await pede(`${DOCS}/bugs?pageSize=300${CAMPOS.map(c => `&mask.fieldPaths=${c}`).join('')}${p && `&pageToken=${encodeURIComponent(p)}`}`, 'GET', null, await token()); l.push(...(d.documents ?? []).map(solta)); p = d.nextPageToken ?? ''; } while (p);
   const v = l.filter(x => todos || ['novo', 'vendo'].includes(x.estado)).sort((a, b) => a.criado - b.criado); if (!v.length) return console.log(todos ? 'Nenhum relato.' : 'Nenhum relato aberto.');
-  for (const x of v) console.log(`${x.id}  ${x.estado.padEnd(9)} ${new Date(x.criado).toLocaleString('pt-BR')}  v${limpa(x.versao, 10)}  ${limpa(x.autor, 20)}  ${x.tipo ? limpa(x.tipo, 20).toUpperCase() : `partida ${limpa(x.partida, 20)}`}\n    ${limpa(x.texto, 300).replace(/\n/g, '\n    ')}${x.resposta ? `\n    → ${limpa(x.resposta, 300)}` : ''}`);
+  for (const x of v) console.log(`${x.id}  ${x.estado.padEnd(9)} ${new Date(x.criado).toLocaleString('pt-BR')}  v${limpa(x.versao, 10)}  ${limpa(x.autor, 20)}  ${[x.tipo ? limpa(x.tipo, 20).toUpperCase() : 'PROBLEMA', x.partida ? `partida ${limpa(x.partida, 20)}` : 'sem partida'].join(' ')}\n    ${limpa(x.texto, 300).replace(/\n/g, '\n    ')}${x.resposta ? `\n    → ${limpa(x.resposta, 300)}` : ''}`);
 }
 /** A partida com os mesmos dados de cartas de quando foi criada. */
 function dadosDe(sha) {
@@ -37,7 +37,7 @@ export async function refaz(r, dados = dadosDe(r.dados)) {
 async function ver(id) {
   const x = solta(await pede(`${DOCS}/bugs/${idCerto(id)}`, 'GET', null, await token())), r = JSON.parse(x.json); delete x.json; mkdirSync(GUARDA, { recursive: true }); const arq = join(GUARDA, `${id}.json`); writeFileSync(arq, JSON.stringify({ ...x, ...r }, null, 1));
   console.log(`${x.id} (${x.estado}), de ${limpa(x.autor, 20)}, app v${limpa(x.versao, 10)}, em ${new Date(x.criado).toLocaleString('pt-BR')}\nguardado em ${arq}\n\n--- o que a pessoa escreveu ---\n${limpa(x.texto)}\n-------------------------------\n`);
-  if (x.tipo) return console.log(`${limpa(x.tipo, 20)}, sem partida · ${limpa(JSON.stringify(r.aparelho), 600)}`);
+  if (!r.config) return console.log(`${limpa(x.tipo || 'problema', 20)}, sem partida · ${limpa(JSON.stringify(r.aparelho), 600)}`);
   console.log(`${limpa(r.config.cenario)} · ${limpa(r.modo)} · regras v${r.config.v} · extras ${limpa(JSON.stringify(r.config.extras ?? []))}\njogadores: ${r.jogadores.map((j, i) => `${limpa(j.login, 20)} (${limpa(j.heroi, 20)})${i === r.eu ? ' ← quem relatou' : ''}`).join(', ')}\n${r.respostas.length} escolhas${r.enviadas != null && r.enviadas !== r.respostas.length ? ` (${r.enviadas} já enviadas)` : ''} · ${limpa(JSON.stringify(r.aparelho), 600)}`);
   for (const e of r.erros ?? []) console.log(`erro no app: ${limpa(e.erro, 900)}`);
   const { P, erro, n, igual } = await refaz(r); console.log(`\nREFEITA AQUI: ${erro ? `o motor para na escolha ${n}: ${erro.stack.split('\n').slice(0, 4).join('\n')}` : igual === null ? 'sim (a partida nem abriu no aparelho)' : igual ? 'igual à do relato' : 'DIFERENTE da do relato (o motor mudou depois?)'}`); if (!P) return;

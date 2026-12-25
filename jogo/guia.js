@@ -1,5 +1,5 @@
 // "Conhecendo juntos": o passeio que mostra cada botão na primeira vez. Só olha a tela: não responde nada pela pessoa nem mexe na partida.
-import { tx } from './idioma.js?v=39';
+import { tx } from './idioma.js?v=40';
 
 /** Neste aparelho ficam guardadas as partes que não devem mais aparecer sozinhas: "lista", "jogo" ou "lista jogo". */
 export const CHAVE = 'mk_jogo_guia', PARTES = ['lista', 'jogo'];
@@ -11,8 +11,7 @@ export const PASSOS = {
     { id: 'nova', alvos: ['#vInicio button.pri'], titulo: () => tx('Nova partida'), texto: () => tx('Comece por aqui. O jogo pergunta uma coisa por vez: jogar só ou com outras pessoas, o cenário, as expansões e o seu herói.') },
     { id: 'partida', alvos: ['#vInicio .partida'], titulo: () => tx('Suas partidas'), texto: () => tx('Toque em uma partida para continuar de onde parou. As que estão na sua vez vêm primeiro.') },
     { id: 'estat', alvos: ['#bEstat'], titulo: () => tx('Estatísticas'), texto: () => tx('Partidas, vitórias e pontuações, por pessoa, por herói e por cenário.') },
-    { id: 'relatos', alvos: ['#bRelatos'], titulo: () => tx('Problemas relatados'), texto: () => tx('Os problemas que você relatou e a resposta de cada um.') },
-    { id: 'sugere', alvos: ['#bSugere'], titulo: () => tx('Sugestões e elogios'), texto: () => tx('Teve uma ideia para o jogo ou gostou de alguma coisa? Escreva aqui. A resposta aparece no mesmo lugar.') },
+    { id: 'relatos', alvos: ['#bRelatos'], titulo: () => tx('Problemas, sugestões e elogios'), texto: () => tx('Algo deu errado, teve uma ideia ou gostou de alguma coisa? Escreva aqui. A resposta aparece no mesmo lugar.') },
     { id: 'instala', alvos: ['#bInstala'], titulo: () => tx('Instalar no celular'), texto: () => tx('Coloca o jogo na tela inicial, para abrir em tela cheia como um aplicativo.') },
     { id: 'idioma', alvos: ['#vInicio .idioma'], titulo: () => tx('Idioma'), texto: () => tx('Troca todo o jogo entre português e inglês, a qualquer momento.') },
     { id: 'sair', alvos: ['#bSair'], titulo: () => tx('Sair desta conta'), texto: () => tx('Sai só neste aparelho. As partidas continuam guardadas online.') },
@@ -36,7 +35,7 @@ export const PASSOS = {
     { id: 'mao', alvos: ['#mao'], titulo: () => tx('Sua mão'), texto: () => tx('Toque em uma carta para ler e escolher como jogar. As apagadas não servem neste momento. Arraste para o lado para ver todas.') },
     { id: 'mesa', alvos: ['#mesa > summary'], titulo: () => tx('Mesa'), texto: () => tx('Suas Unidades e Poderes, as ofertas de cartas e os outros jogadores.') },
     { id: 'diario', alvos: ['#diario > summary'], titulo: () => tx('Diário'), texto: () => tx('Tudo o que já aconteceu na partida, em ordem.') },
-    { id: 'relata', alvos: ['#topo .fim button:last-child'], titulo: () => tx('Relatar um problema'), texto: () => tx('Achou algo errado? Toque nos três pontinhos e em Relatar um problema. A partida vai junto, para refazermos o que aconteceu.') },
+    { id: 'relata', alvos: ['#topo .fim button:last-child'], titulo: () => tx('Relatar, sugerir ou elogiar'), texto: () => tx('Achou algo errado ou teve uma ideia? Toque nos três pontinhos e em Relatar, sugerir ou elogiar. A partida vai junto, para refazermos o que aconteceu.') },
     { id: 'fim', fim: true },
   ],
 };
@@ -101,7 +100,7 @@ function termina() {
 }
 function vai(k) {
   if (k < 0) return; i = k; const p = lista[i], [n, de] = conta(lista, i, existe), antes = vizinho(lista, i, -1, existe), outra = parte === 'lista' && !vistas(le()).includes('jogo') && !naSessao.has('jogo');
-  const corpo = p.fim ? [el('h2', { id: 'guiaT' }, tx('Obrigado por conhecer o jogo')), el('div', { id: 'guiaX' }, el('p', {}, tx('Esta é uma aplicação feita por fã, não oficial. Ela ainda está crescendo, e muita coisa muda rápido.')), el('p', {}, tx('Se encontrar um erro, conte para nós: na partida, toque nos três pontinhos e em Relatar um problema. É assim que o jogo melhora.')), el('p', {}, tx('Ideias e elogios também são bem-vindos: o botão Sugestões e elogios fica na lista de partidas.')), outra ? el('p', {}, tx('Quando você abrir uma partida, o passeio continua por lá.')) : null),
+  const corpo = p.fim ? [el('h2', { id: 'guiaT' }, tx('Obrigado por conhecer o jogo')), el('div', { id: 'guiaX' }, el('p', {}, tx('Esta é uma aplicação feita por fã, não oficial. Ela ainda está crescendo, e muita coisa muda rápido.')), el('p', {}, tx('Se encontrar um erro, conte para nós: na partida, toque nos três pontinhos e em Relatar, sugerir ou elogiar. É assim que o jogo melhora.')), el('p', {}, tx('Ideias e elogios também são bem-vindos: o botão Problemas, sugestões e elogios fica na lista de partidas.')), outra ? el('p', {}, tx('Quando você abrir uma partida, o passeio continua por lá.')) : null),
     el('label', { class: 'guiaOp' }, el('input', { type: 'checkbox', id: 'guiaNao', checked: marcado, onchange: e => { marcado = e.target.checked; } }), el('span', {}, tx('Não mostrar mais ao abrir'), el('small', {}, tx('Dá para ligar de novo nas opções do menu da partida (⋯).'))))]
     : [el('h2', { id: 'guiaT' }, p.titulo()), el('p', { id: 'guiaX' }, p.texto())];
   const frente = el('button', { class: 'pri', id: 'guiaVai', type: 'button', onclick: () => p.fim ? termina() : vai(vizinho(lista, i, 1, existe)) }, p.fim ? tx('Concluir') : tx('Próximo'));

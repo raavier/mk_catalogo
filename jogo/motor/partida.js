@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=39';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=39';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=39';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=39'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=39'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=39'; import { APOC, METODOS_APOC } from './apocalipse.js?v=39'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=39';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=39'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=39'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=39';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=39'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=39';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=39';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=40';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=40';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=40';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=40'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=40'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=40'; import { APOC, METODOS_APOC } from './apocalipse.js?v=40'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=40';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=40'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=40'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=40';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=40'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=40';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=40';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -63,6 +63,8 @@ export class Partida {
   /** Nome no idioma da tela; `i`, a parte da carta que tem nome próprio (as duas metades de uma Spell). */
   nm(key, i) { const d = this.def(key), m = d.modes?.[i]; return m?.name ? nome(`${key}#${i}`, m.name) : nome(key, d.name); }
   nova(key) { return { id: ++this.ids, key }; }
+  /** Um Wound novo para `H`. `sofridos` e `abatidos` só servem para o resumo da partida. */
+  ferida(H = this.H) { H.sofridos = (H.sofridos ?? 0) + 1; return this.nova('wound'); }
   tira(zona, id) { const l = this.H[zona], i = l.findIndex(x => x.id === id); return i >= 0 ? l.splice(i, 1)[0] : null; }
   nomeUnit(u) { return `${this.nm(u.key)}${u.feridas ? tx(' (ferida)') : ''}`; }
   nomeEspaco(p) { const h = this.J.mapa[p]; return `${TERR[h.terreno]}${h.local ? tx` com ${SITE[h.local]}` : ''}`; }
@@ -162,7 +164,7 @@ export class Partida {
     }
   }
   /** Wound na mão de outro jogador, fora do combate dele. */
-  fereOutro(H) { H.mao.push(this.nova('wound')); this.diz(tx`${H.nome} recebeu 1 Wound`, true); }
+  fereOutro(H) { H.mao.push(this.ferida(H)); this.diz(tx`${H.nome} recebeu 1 Wound`, true); }
   noCentro(faz) { return this.outros.flatMap(h => h.skills.filter(s => s.centro && this.def(s.key).modes[0].effects.some(e => e.do === 'while_in_center' && e.effects.some(x => x.do === faz)))); }
   /** Mana Exploit e Mana Curse: usar certas cores no seu turno dá Wound, 1 vez por cor. */
   *usouMana(cor) {
@@ -172,7 +174,7 @@ export class Partida {
   compra(n) { for (; n > 0 && this.H.deck.length; n--) { this.H.mao.push(this.H.deck.shift()); this.trava(tx('cartas foram compradas')); } }
   *ferir(n) {
     for (; n > 0; n--) {
-      const w = this.nova('wound'); this.H.mao.push(w); this.T.feridas.push(w.id); if (this.C) this.C.feridas++;
+      const w = this.ferida(); this.H.mao.push(w); this.T.feridas.push(w.id); if (this.C) this.C.feridas++;
       for (const r of this.T.reacoes.filter(r => r.e.event === 'wound_to_hand')) { r.n++; const [a, b] = { first_three_this_turn: [1, 3], first_this_turn: [1, 1], second_to_fourth_this_turn: [2, 4] }[r.e.limit] ?? [1, 99]; if (r.n >= a && r.n <= b) yield* this.fazer(r.e.effects, r.c); }
     }
   }
@@ -470,7 +472,7 @@ export class Partida {
     return this.ajustaInimigo({ id: f.id, f, key: f.key, nome: this.nm(f.key), armor, fame: d.fame, hab, res: [...(d.resistances ?? [])], ataques, local: !!o.fortificado, errante: o.errante ?? null, derrotado: false }, f, d, o);
   }
   derrota(i) {
-    if (i.unidade) return this.abateUnit(i); if (i.derrotado || i.intocavel) return; i.derrotado = true; this.T.abates.push({ nome: i.nome, cor: i.f.cor ?? null, errante: !!i.errante, fame: this.C?.semFama ? 0 : i.fame, luta: this.C }); this.T.derrotados++; this.diz(tx`Derrotou ${i.nome}`); this.fama(i.fame); if (i.cavaleiro) { this.caiuCavaleiro(i); this.C.derrotadosFase.push(i); return; } if (this.J.qf && i.f.cor && !i.poupado) this.J.qf.ultima = { key: i.f.key, cor: i.f.cor }; this.devolve(i.f); if (i.montaria) { i.montaria.cavalo = null; this.espolio(i); return; }
+    if (i.unidade) return this.abateUnit(i); if (i.derrotado || i.intocavel) return; i.derrotado = true; this.T.abates.push({ nome: i.nome, cor: i.f.cor ?? null, errante: !!i.errante, fame: this.C?.semFama ? 0 : i.fame, luta: this.C }); this.T.derrotados++; this.H.abatidos = (this.H.abatidos ?? 0) + 1; this.diz(tx`Derrotou ${i.nome}`); this.fama(i.fame); if (i.cavaleiro) { this.caiuCavaleiro(i); this.C.derrotadosFase.push(i); return; } if (this.J.qf && i.f.cor && !i.poupado) this.J.qf.ultima = { key: i.f.key, cor: i.f.cor }; this.devolve(i.f); if (i.montaria) { i.montaria.cavalo = null; this.espolio(i); return; }
     if (i.errante) { const h = this.J.mapa[i.errante]; if (i.f.posse && this.J.ap?.cen === 'against_the_apocalypse') { this.H.restos += i.f.cor === 'red' ? 2 : 1; this.diz(tx`Fichas de local destruído: ${this.H.restos}`); } this.reputacao(i.f.cor === 'red' ? 2 : 1); if (this.J.fa) this.escudoGauntlet(i.f.cor); h.inimigos = this.J.fa ? h.inimigos.filter(x => x.id !== i.id) : []; if (h.inimigos.length); else if (h.solto) h.solto = false; else h.local = null; if (this.J.tz?.cen === 'hidden_valley') this.T.tilesGanhos = (this.T.tilesGanhos ?? 0) + 1; }
     else if (this.C.p) { const h = this.J.mapa[this.C.p]; h.inimigos = h.inimigos.filter(x => x.id !== i.id); if (h.local === 'city') h.fichas.push(this.eu); }
     this.espolio(i); if (i.tropa) this.caiuTropa(i);
@@ -557,7 +559,7 @@ export class Partida {
         if (r.resultado === 'unharmed') poupadas.add(u); else if (r.resultado === 'destroyed') this.perdeUnit(u); else u.feridas += r.resultado === 'two_wounds' ? 2 : 1; if (u === this.T.martir) { this.T.martir = null; this.perdeUnit(u); this.diz(tx`${this.nm(u.key)} se sacrificou`); }
       }
       if (resta > 0) {
-        const n = yield* this.defende(o, resta); if (!n) continue; o.i.feriu = (o.i.feriu ?? 0) + n; if (vampiro) o.i.armor += n; this.diz(tx`${n} Wound(s) na mão`); yield* this.ferir(n); if (h.includes('poison')) for (let i = 0; i < n; i++) { const w = this.nova('wound'); H.descarte.push(w); this.T.feridas.push(w.id); }
+        const n = yield* this.defende(o, resta); if (!n) continue; o.i.feriu = (o.i.feriu ?? 0) + n; if (vampiro) o.i.armor += n; this.diz(tx`${n} Wound(s) na mão`); yield* this.ferir(n); if (h.includes('poison')) for (let i = 0; i < n; i++) { const w = this.ferida(); H.descarte.push(w); this.T.feridas.push(w.id); }
         const ko = C.feridas >= this.nv.hand_limit; if (ko && !C.ko) { C.ko = true; this.diz(tx('Knock-out')); } if ((h.includes('paralyze') && !(this.J.qf && this.imuneQf(o))) || ko) { H.descarte.push(...H.mao.filter(x => x.key !== 'wound')); H.mao = H.mao.filter(x => x.key === 'wound'); }
       }
     }
