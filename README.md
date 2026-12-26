@@ -196,6 +196,7 @@ As 30 cartas oficiais, como regra opcional (`quests` em `config.extras`) em qual
 
 - `jogo/mapa3d.js` só desenha: `leMapa()` e `pinta3d()`, em `jogo.js`, dizem o que cada espaço mostra, igual para os três mapas. A câmera (`cam`) e os gestos também são os mesmos.
 - `jogo/vendor/three.js` é o Three.js 0.188.0 (MIT) só com as partes usadas; é baixado quando a primeira partida abre. Toda partida abre em 3D; o botão do mapa troca para desenho ou fotos só até sair dela, e um aparelho sem WebGL fica nas fotos. Para usar outra classe, gere de novo com `esbuild --bundle --minify --format=esm`.
+- Krang, Braevalar e Ymirgh não têm figura nos modelos: no lugar fica o retrato deles em pé (`RETRATO`, em `mapa3d.js`). Se um modelo aparecer, tire o herói dessa lista.
 - Os modelos ficam no repositório privado, em `img/m3d1_*.bin` e `.webp`. O aparelho os guarda para sempre: ao trocar um modelo, mude o prefixo `m3d1_` nos dois lados.
 
 ### Animações do 3D
