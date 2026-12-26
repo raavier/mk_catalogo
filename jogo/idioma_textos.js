@@ -2060,4 +2060,11 @@ export const TEXTOS = {
   'Caixa base': ['Caixa base', 'Base box'],
   'Expansão Krang': ['Expansão Krang', 'Krang expansion'],
   'Peça do mapa': ['Peça do mapa', 'Map tile'],
+  // Escolha de recompensas, pilhas de tiles e novo sorteio
+  'Ficar com {0}': ['Ficar com {0}', 'Keep {0}'],
+  'Devolver {0} ao fundo do baralho': ['Devolver {0} ao fundo do baralho', 'Put {0} at the bottom of the deck'],
+  'Nesta luta, o que esta carta faz com um inimigo não funciona: todos resistem à cor dela ou têm Arcane Immunity.': ['Neste combate, o que esta carta faz com um inimigo não funciona: todos resistem à cor dela ou têm Imunidade Arcana.', 'In this combat, what this card does to an enemy will not work: they all resist its color or have Arcane Immunity.'],
+  'Tiles verdes no baralho: {0}': ['Peças de Campo no baralho: {0}', 'Countryside tiles in the deck: {0}'],
+  'Tiles marrons no baralho: {0}': ['Peças Centrais no baralho: {0}', 'Core tiles in the deck: {0}'],
+  'Sortear tudo de novo': ['Sortear tudo de novo', 'Shuffle everything again'],
 };

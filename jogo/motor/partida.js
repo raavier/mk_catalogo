@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=43';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=43';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=43';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=43'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=43'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=43'; import { APOC, METODOS_APOC } from './apocalipse.js?v=43'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=43';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=43'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=43'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=43';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=43'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=43';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=43';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=44';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=44';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=44';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=44'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=44'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=44'; import { APOC, METODOS_APOC } from './apocalipse.js?v=44'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=44';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=44'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=44'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=44';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=44'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=44';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=44';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -13,6 +13,7 @@ export const FORA = ['mysterious_box']; // ainda sem execução: não entra no b
 const SITE = tabela({ orc_marauders: 'Marauding Orcs', draconum: 'Draconum', village: 'Village', monastery: 'Monastery', keep: 'Keep', mage_tower: 'Mage Tower', city: 'City', crystal_mine: 'Crystal Mine', magical_glade: 'Magical Glade', monster_den: 'Monster Den', spawning_grounds: 'Spawning Grounds', dungeon: 'Dungeon', tomb: 'Tomb', ancient_ruins: 'Ancient Ruins', portal: 'Portal', deep_mine: 'Deep Mine', refugee_camp: 'Refugee Camp', maze: 'Maze', labyrinth: 'Labyrinth', oasis: 'Oasis', ziggurat: 'Ziggurat', pyramid: 'Pyramid', volkares_camp: "Volkare's Camp", hidden_valley: 'Hidden Valley', necropolis: 'Necropolis', graveyard: 'Graveyard', ruined_city: 'Ruined City' });
 const TERR = tabela({ plains: 'Plains', hills: 'Hills', forest: 'Forest', wasteland: 'Wasteland', desert: 'Desert', swamp: 'Swamp', lake: 'Lake', mountain: 'Mountain', ocean: 'Ocean', city: 'City' });
 const FORTES = ['keep', 'mage_tower', 'city'], AVENTURA = ['monster_den', 'spawning_grounds', 'dungeon', 'tomb', 'ancient_ruins'], MARCADOS = ['maze', 'labyrinth', 'ziggurat', 'pyramid'], ERRANTES = ['orc_marauders', 'draconum'];
+const SOBRE_INIMIGO = ['chosen_enemy', 'same_enemy', 'another_enemy', 'other_enemies', 'all_enemies', 'unfortified_enemy', 'up_to_3_enemies'];
 const soma = l => l.reduce((a, b) => a + b, 0);
 Object.assign(FEITOS, NOVOS);
 class Fim extends Error {}
@@ -62,6 +63,8 @@ export class Partida {
   nome(x) { return this.nm(x.key); }
   /** Nome no idioma da tela; `i`, a parte da carta que tem nome próprio (as duas metades de uma Spell). */
   nm(key, i) { const d = this.def(key), m = d.modes?.[i]; return m?.name ? nome(`${key}#${i}`, m.name) : nome(key, d.name); }
+  /** O que o botão de confirmar diz (`faz` nas opções): escolher uma carta às vezes é ficar com ela e às vezes é devolver. */
+  ficar(x) { return tx`Ficar com ${this.nm(x)}`; }
   nova(key) { return { id: ++this.ids, key }; }
   /** Um feito do herói da vez (derrotou um Draconum, conquistou uma city…), para as conquistas do perfil. A partida nunca lê isto. */
   marco(k, n = 1, H = this.H) { const m = H.marcos ??= {}; m[k] = Math.max(m[k] ?? 0, n); }
@@ -273,8 +276,8 @@ export class Partida {
       case 'discard_then': case 'throw_away_then': return H.mao.some(x => x !== c.carta && !ehQf(x.key) && { any_card: true, non_wound: x.key !== 'wound', wound: x.key === 'wound', action_card: /action/.test(this.def(x.key).type), colored_card: x.key !== 'wound' && Array.isArray(this.def(x.key).color) }[e.filter]) && (this.util(e.effects, c) || e.effects.some(x => ['gain_card', 'use_that_card', 'use_offer_card'].includes(x.do)));
       case 'gain_fame': return typeof e.amount === 'number'; case 'gain_mana_token': case 'gain_crystal': case 'draw_cards': case 'gain_card': case 'search_deck': return true;
       case 'ready': return e.target === 'attached_unit' ? c.unit?.gasta : H.units.some(u => u.gasta && u !== c.unit && this.def(u.key).level <= (e.max_level ?? 9)); case 'heal_unit': return H.units.some(u => u.feridas);
-      case 'modify': case 'gain_resistance': case 'lose_resistance': case 'lose_fortification': case 'ignore_site_fortifications': case 'no_damage_to_units': case 'armor_per_resistance': case 'multiply': case 'all_attacks_become': return !!this.C && (e.target !== 'enemy_blocked_by_this');
-      case 'enemy_does_not_attack': return (F === 'ranged' || F === 'block') && !(this.config.v >= 14 && this.semAlvo(e, c)); case 'attack_loses_abilities': case 'target_more_enemies': return F === 'ranged' || F === 'block'; case 'cancel_attack': return F === 'block'; case 'destroy': return !!this.C && e.target === 'chosen_enemy';
+      case 'modify': case 'gain_resistance': case 'lose_resistance': case 'lose_fortification': case 'ignore_site_fortifications': case 'no_damage_to_units': case 'armor_per_resistance': case 'multiply': case 'all_attacks_become': return !!this.C && (e.target !== 'enemy_blocked_by_this') && !this.semInimigo(e, c);
+      case 'enemy_does_not_attack': return (F === 'ranged' || F === 'block') && !(this.config.v >= 14 && this.semAlvo(e, c)); case 'attack_loses_abilities': case 'target_more_enemies': return F === 'ranged' || F === 'block'; case 'cancel_attack': return F === 'block'; case 'destroy': return !!this.C && e.target === 'chosen_enemy' && !this.semInimigo(e, c);
       case 'when': if (['attack_phase_start', 'target_blocked', 'you_move_a_space', 'end_of_combat'].includes(e.event)) return e.event === 'attack_phase_start' ? F === 'attack' && this.condicao(e.condition, c) : e.event === 'target_blocked' ? F === 'ranged' || F === 'block' : e.event === 'end_of_combat' && (!!this.C || (T.derrotados > 0 && H.mao.some(x => x.key === 'wound'))); return ['turn_start', 'your_next_turn', 'wound_to_hand', 'this_block_succeeded'].includes(e.event) || (e.event === 'turn_end' && e.effects.some(x => ['return_spent_crystals', 'throw_away_wounds', 'extra_turn'].includes(x.do)));
       case 'boost_cards': if (e.boosts[0].stat === 'move') return T.podeMover && !this.C; return !!this.C; case 'boost_activated_unit': return !!this.C; case 'play_another_card': return H.mao.some(x => x !== c.carta && /action/.test(this.def(x.key).type) && this.util(this.def(x.key).modes.at(-1).effects, { carta: x }));
       case 'extra_source_dice': case 'set_source_dice': case 'crystal_from_source_die': case 'reroll_source': case 'reroll_source_dice': case 'claim_source_die': return this.J.fonte.some(d => !d.usado);
@@ -286,6 +289,10 @@ export class Partida {
   }
   /** Na luta, nenhum inimigo pode ser alvo deste efeito: Illusionists contra quem está fortificado, por exemplo. */
   semAlvo(e, c) { return !!this.C && !this.vivos().some(i => !this.imune(i, c) && !this.arcano(i) && !this.proibe(i, c) && !(e.target === 'unfortified_enemy' && this.camadas(i))); }
+  /** Regras 15 em diante: um efeito sobre inimigo não é oferecido quando todos resistem a ele. Antes, dava para jogar Chill à toa contra quem tem Ice Resistance. */
+  semInimigo(e, c) { return this.config.v >= 15 && SOBRE_INIMIGO.includes(e.target) && this.semAlvo(e, c); }
+  /** Para a tela avisar: nesta luta, o que a carta faz com um inimigo não pega em nenhum deles. */
+  semEfeito(key) { const d = this.def(key), v = l => l.some(e => SOBRE_INIMIGO.includes(e.target) || (e.options ?? []).some(v) || (Array.isArray(e.effects) && v(e.effects))); return !!this.C && !this.C.duelo && this.vivos().length > 0 && (d.modes ?? []).some(m => v(m.effects ?? [])) && this.semAlvo({}, { cores: Array.isArray(d.color) ? d.color : [] }); }
   /** Ataques com Cumbersome ainda abertos: Move jogado na fase de Block tira pontos deles. */
   lentos() { return this.C?.fase === 'block' ? this.ataquesAbertos().filter(o => this.abil(o.a).includes('cumbersome')) : []; }
   usosDeLado() { const F = this.C?.fase, T = this.T; return [(this.C ? this.lentos().length > 0 : T.podeMover) && 'move', (this.C ? this.influenciaNaLuta() : this.podeInfluencia) && 'influence', F === 'attack' && 'attack', F === 'block' && 'block'].filter(Boolean); }
@@ -766,11 +773,11 @@ export class Partida {
     return this.nv.hand_limit - (J.qf && this.H.qx.gelo === J.round ? 2 : 0) + this.T.maoExtra + Math.max(perto.some(h => h.local === 'keep' && (this.meuForte(h) || J.coop || this.aliadoN(h.dono))) ? keeps : 0, campo ? this.lider(campo) === eu ? keeps : this.meusEscudos(campo) ? meus : 0 : 0, ...perto.filter(h => (h.local === 'city' || h.sede) && !h.saqueada).map(h => this.lider(h) === eu ? 2 : this.meusEscudos(h) ? 1 : 0));
   }
   *premio({ item, count, um, de }) {
-    const J = this.J, H = this.H; if (J.fa?.reliquia && item === 'artifact') return yield* this.premioArtefatos({ count, um, de });
-    if (item === 'artifact') { const l = J.baralhoArtefatos.splice(0, count + 1); if (!l.length) return; this.trava(); if (l.length > count) { const x = (yield* this.escolhe(tx('Artifacts: devolver qual ao fundo do baralho?'), l.map(x => ({ texto: this.nm(x), carta: x, v: x })))).v; l.splice(l.indexOf(x), 1); J.baralhoArtefatos.push(x); } H.deck.unshift(...l.map(x => this.nova(x))); return; }
+    const J = this.J, H = this.H; if (item === 'artifact' && (J.fa?.reliquia || this.config.v >= 15)) return yield* this.premioArtefatos({ count, um, de });
+    if (item === 'artifact') { const l = J.baralhoArtefatos.splice(0, count + 1); if (!l.length) return; this.trava(); if (l.length > count) { const x = (yield* this.escolhe(tx('Artifacts: devolver qual ao fundo do baralho?'), l.map(x => ({ texto: this.nm(x), carta: x, faz: tx`Devolver ${this.nm(x)} ao fundo do baralho`, v: x })))).v; l.splice(l.indexOf(x), 1); J.baralhoArtefatos.push(x); } H.deck.unshift(...l.map(x => this.nova(x))); return; }
     for (let n = 0; n < count; n++) {
       if (J.fa && item === 'spell') { yield* this.premioSpell(); continue; }
-      if (item === 'spell' || item === 'advanced_action') { const s = item === 'spell', o = s ? J.ofertaSpells : J.ofertaAcoes; if (!o.length) return; const x = (yield* this.escolhe(tx`Recompensa: escolha ${s ? tx('uma Spell') : tx('uma Advanced Action')}`, o.map(x => ({ texto: this.nm(x), carta: x, v: x })))).v; this.tiraOferta(s ? 'spell' : 'acao', x); H.deck.unshift(this.nova(x)); this.trava(); }
+      if (item === 'spell' || item === 'advanced_action') { const s = item === 'spell', o = s ? J.ofertaSpells : J.ofertaAcoes; if (!o.length) return; const x = (yield* this.escolhe(tx`Recompensa: escolha ${s ? tx('uma Spell') : tx('uma Advanced Action')}`, o.map(x => ({ texto: this.nm(x), carta: x, faz: this.ficar(x), v: x })))).v; this.tiraOferta(s ? 'spell' : 'acao', x); H.deck.unshift(this.nova(x)); this.trava(); }
       if (item === 'crystal_choice') { const c = yield* this.escolheCor(tx('Recompensa: qual cristal?'), BASICAS); H.cristais[c] = Math.min(3, H.cristais[c] + 1); }
       if (item === 'any_unit') yield* this.recrutaGratis(); if (item === 'crystal_each_color') for (const c of BASICAS) H.cristais[c] = Math.min(3, H.cristais[c] + 1);
       if (item === 'crystal_random') { let c = this.rolaDado(); this.trava(); if (c === 'black') { this.fama(1); continue; } if (c === 'gold') c = yield* this.escolheCor(tx('Dado dourado: qual cristal?'), BASICAS); H.cristais[c] = Math.min(3, H.cristais[c] + 1); }
@@ -783,7 +790,7 @@ export class Partida {
       const duas = H.pilhaSkills.splice(0, 2); this.trava(); const ops = [...duas.map(x => ({ texto: tx`Nova Skill: ${this.nm(x)}`, skill: x, v: [x, false] })), ...J.skillsComuns.filter(x => !this.config.v || this.def(x).hero !== H.nome).map(x => ({ texto: tx`Da oferta comum: ${this.nm(x)} (com a Advanced Action mais baixa)`, skill: x, v: [x, true] }))];
       let comum = false; if (ops.length) { const [x, c] = (yield* this.escolhe(tx`Level ${n}: escolha uma Skill`, ops)).v; comum = c; if (c) J.skillsComuns.splice(J.skillsComuns.indexOf(x), 1); J.skillsComuns.push(...duas.filter(y => y !== x)); yield* this.ganhaSkill(x); }
       if (J.skillsDummy.length) { J.skillsComuns.push(J.skillsDummy.shift()); this.trava(); }
-      const o = J.ofertaAcoes; if (o.length) { const x = comum ? o.at(-1) : (yield* this.escolhe(tx('Escolha uma Advanced Action'), o.map(x => ({ texto: this.nm(x), carta: x, v: x })))).v; this.tiraOferta('acao', x); H.deck.unshift(this.nova(x)); this.trava(); }
+      const o = J.ofertaAcoes; if (o.length) { const x = comum ? o.at(-1) : (yield* this.escolhe(tx('Escolha uma Advanced Action'), o.map(x => ({ texto: this.nm(x), carta: x, faz: this.ficar(x), v: x })))).v; this.tiraOferta('acao', x); H.deck.unshift(this.nova(x)); this.trava(); }
     }
   }
 

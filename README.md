@@ -208,6 +208,13 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 
 **Combate.** `joga()` compara o combate antes e depois de cada resposta e anota lances (`inicio`, `golpe`, `bloqueio`, `dano`, `ferida`) em `rastro.lances`; `planeja()` dá a hora de cada um e `encena()` mexe nas peças. Valem também para as jogadas dos outros. `invocados()` diz quais fichas invocadas ficam ao lado de quem as chamou.
 
+## Escolhas de carta e avisos na luta
+
+- Numa pergunta em que a pessoa fica com uma carta ou a devolve, a opção leva `faz` (por exemplo, "Ficar com X"): é o que diz o botão de confirmar. Das regras 15 em diante, toda recompensa pergunta o que **fica**.
+- Um efeito sobre inimigo não é oferecido quando todos resistem à cor da carta ou têm Arcane Immunity (`semInimigo`, regras 15 em diante). `semEfeito` faz a janela da carta explicar o motivo, também nas partidas antigas.
+- `jogo/citadas.js` acha as peças que um texto cita. Os nomes dos inimigos contam como ocupados, para "Batedores Centauros" não virar a Unit "Batedores".
+- **Sortear tudo de novo** troca a semente da partida. Só aparece no solo, fora do desafio da semana, antes da primeira escolha.
+
 ## Imagens que não são cartas inteiras
 
 `figura(chave)`, em `jogo/jogo.js`, resolve três casos: a carta ou ficha comum, `verso:<cor>` (verso das fichas de inimigo e das ruínas, na tabela `VERSO`) e as Skills, que não têm imagem própria e são recortadas da folha do herói (tabela `ICONE`: folha, x, y). Ao incluir um herói novo, acrescente as Skills dele em `ICONE`; sem isso, aparece a folha inteira.

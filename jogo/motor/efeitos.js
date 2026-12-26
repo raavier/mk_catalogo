@@ -1,6 +1,6 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=43';
-import { idioma, tabela, tx } from '../idioma.js?v=43';
+import { distancia, vizinhos } from './mapa.js?v=44';
+import { idioma, tabela, tx } from '../idioma.js?v=44';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 const CORES = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR = tabela(CORES);
@@ -77,7 +77,7 @@ export const FEITOS = {
   *gain_card(e, c) {
     const spell = e.from === 'spell_offer', of = spell ? this.J.ofertaSpells : this.J.ofertaAcoes;
     const cor = e.color === 'any' ? null : [].concat(c.cor), l = of.filter(x => !cor || this.def(x).color.some(y => cor.includes(y)));
-    if (!l.length) return; const x = (yield* this.escolhe(tx('Pegue uma carta da oferta'), l.map(x => ({ texto: this.nm(x), carta: x, v: x })))).v;
+    if (!l.length) return; const x = (yield* this.escolhe(tx('Pegue uma carta da oferta'), l.map(x => ({ texto: this.nm(x), carta: x, faz: this.ficar(x), v: x })))).v;
     this.tiraOferta(spell ? 'spell' : 'acao', x); this.H[{ hand: 'mao', discard_pile: 'descarte' }[e.to]].push(this.nova(x)); this.trava();
   },
   *extra_source_dice(e) {

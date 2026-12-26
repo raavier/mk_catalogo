@@ -1,6 +1,6 @@
 // Conteúdo criado por fãs: o herói Ymirgh (Planszowy Dobromir) e os cenários da comunidade. Nada disto é oficial.
 // Os textos são resumos nossos; os nomes traduzidos vêm de idiomas.json, no repositório privado.
-import { nome, tx } from '../idioma.js?v=43'; import { centro, distancia, k, tilesVizinhos, xy } from './mapa.js?v=43'; import { BASICAS, COR_M, FEITOS } from './efeitos.js?v=43'; import { GUERRA } from './quatro.js?v=43';
+import { nome, tx } from '../idioma.js?v=44'; import { centro, distancia, k, tilesVizinhos, xy } from './mapa.js?v=44'; import { BASICAS, COR_M, FEITOS } from './efeitos.js?v=44'; import { GUERRA } from './quatro.js?v=44';
 export const FAS = ['first_conquest', 'the_gauntlet', 'golden_grail', 'chaos_rift', 'fast_forwarded_conquest', 'ultimate_conquest', 'crusader_temple', 'war_of_four'];
 /** Cenários de fãs que só existem no solo e no cooperativo, por enquanto. */
 export const SEM_DISPUTA = [GUERRA];
@@ -154,11 +154,11 @@ export const METODOS_FAS = {
   /** Recompensa em Artifacts nos cenários de busca: um Wound no baralho vale um Spell da oferta. */
   *premioArtefatos({ count, um, de }) {
     const J = this.J, d = J.baralhoArtefatos, l = d.splice(0, um ? 1 : de ?? count + 1); if (!l.length) return; this.trava();
-    for (let n = Math.min(um ? 1 : count, l.length); n > 0; n--) { const x = (yield* this.escolhe(tx('Recompensa: ficar com qual?'), l.map(x => ({ texto: x === 'wound' ? tx('Wound: vale uma Spell da oferta') : this.nm(x), carta: x, v: x })))).v; if (x !== 'wound') { l.splice(l.indexOf(x), 1); this.H.deck.unshift(this.nova(x)); } else { yield* this.premio({ item: 'spell', count: 1 }); if (l.every(x => x === 'wound')) break; l.splice(l.indexOf(x), 1); d.push(x); } }
+    for (let n = Math.min(um ? 1 : count, l.length); n > 0; n--) { const x = (yield* this.escolhe(tx('Recompensa: ficar com qual?'), l.map(x => ({ texto: x === 'wound' ? tx('Wound: vale uma Spell da oferta') : this.nm(x), carta: x, faz: x === 'wound' ? undefined : this.ficar(x), v: x })))).v; if (x !== 'wound') { l.splice(l.indexOf(x), 1); this.H.deck.unshift(this.nova(x)); } else { yield* this.premio({ item: 'spell', count: 1 }); if (l.every(x => x === 'wound')) break; l.splice(l.indexOf(x), 1); d.push(x); } }
     d.push(...l);
   },
   *premioSpell() {
-    const J = this.J, fa = J.fa, o = [...J.ofertaSpells, ...(fa.ritual ? ['space_bending'] : [])]; if (!o.length) return; const x = (yield* this.escolhe(tx`Recompensa: escolha ${tx('uma Spell')}`, o.map(x => ({ texto: this.nm(x), carta: x, v: x })))).v;
+    const J = this.J, fa = J.fa, o = [...J.ofertaSpells, ...(fa.ritual ? ['space_bending'] : [])]; if (!o.length) return; const x = (yield* this.escolhe(tx`Recompensa: escolha ${tx('uma Spell')}`, o.map(x => ({ texto: this.nm(x), carta: x, faz: this.ficar(x), v: x })))).v;
     if (fa.ritual && x === 'space_bending') fa.ritual = false; else { this.tiraOferta('spell', x); if (yield* this.trocaPorRitual(x)) return; } this.H.deck.unshift(this.nova(x)); this.trava();
   },
   /** Chaos Rift: a Spell ganha pode ser jogada fora para achar Time Bending no baralho. */
