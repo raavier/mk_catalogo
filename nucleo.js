@@ -3,6 +3,8 @@
 const API='https://api.github.com/repos/';
 const normLogin=s=>s.trim().toLowerCase();
 const falha=(m,cod)=>Object.assign(new Error(m),{cod});
+/** A versão, bem pequena, sempre no canto de baixo. */
+{const v=new URL(document.currentScript.src).searchParams.get('v');if(v){const e=document.createElement('small');e.id='versao';e.textContent='v'+v;document.body.append(e)}}
 let S=null; // {login,repo,token}: só na memória, preenchido por conta.js quando a pessoa tem acesso
 
 async function sair(){Conta.esquece();await Promise.all(['mk_img','mk_dados'].map(x=>caches.delete(x)));location.hash='';location.reload()}

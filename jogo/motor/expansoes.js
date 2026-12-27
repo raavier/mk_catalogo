@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=47';
-import { danoTotal } from './contas.js?v=47';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=47';
-import { nome, tx } from '../idioma.js?v=47'; import { gira } from './quests.js?v=47';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=48';
+import { danoTotal } from './contas.js?v=48';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=48';
+import { nome, tx } from '../idioma.js?v=48'; import { gira } from './quests.js?v=48';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];

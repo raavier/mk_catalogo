@@ -68,3 +68,4 @@ select.conj{margin-top:8px;font-weight:600}
 @media(max-width:799px){.faixa{display:flex;gap:8px;overflow-x:auto}.faixa img{flex:0 0 46%;width:46%;margin:10px 0 0;border-radius:8px}}
 .pessoa{border-top:1px solid var(--p2);padding:10px 0}
 .uso{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:8px 0;font-size:14px}.uso dt{color:var(--s)}.uso dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}.resumo{padding:10px 12px;border-radius:10px;background:var(--p2);font-size:15px}.resumo dd{font-weight:600}
+#versao{position:fixed;right:calc(4px + env(safe-area-inset-right));bottom:calc(2px + env(safe-area-inset-bottom));z-index:7;padding:1px 4px;font-size:10px;line-height:1.3;color:var(--s);background:#0006;border-radius:4px;pointer-events:none}

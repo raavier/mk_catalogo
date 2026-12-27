@@ -2069,6 +2069,13 @@ export const TEXTOS = {
   'Quais cartas entram no ataque a {0}? As outras ficam para outro ataque nesta fase.': ['Quais cartas entram no ataque a {0}? As outras ficam para outro ataque nesta fase.', 'Which cards go into the attack on {0}? The others are kept for another attack this phase.'],
   'Atacar com {0} ({1} de {2})': ['Atacar com {0} ({1} de {2})', 'Attack with {0} ({1} of {2})'],
   'Deixar fora: {0}': ['Deixar fora: {0}', 'Leave out: {0}'],
+  // Tela inicial: placar da semana e novidades
+  'Abrir o desafio': ['Abrir o desafio', 'Open the challenge'],
+  'Novidades': ['Novidades', 'What\'s new'],
+  'Novidades da versão {0}': ['Novidades da versão {0}', 'What\'s new in version {0}'],
+  'Versão {0}': ['Versão {0}', 'Version {0}'],
+  'Novo': ['Novo', 'New'],
+  'Corrigido': ['Corrigido', 'Fixed'],
   'Usa: {0}': ['Usa: {0}', 'Uses: {0}'],
   'Usou da oferta: {0}': ['Usou da oferta: {0}', 'Used from the offer: {0}'],
   'Nada na oferta serve agora com esta cor': ['Nada na oferta serve agora com esta cor', 'Nothing of this color in the offer works now'],

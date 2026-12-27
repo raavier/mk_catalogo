@@ -209,6 +209,11 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 
 **Combate.** `joga()` compara o combate antes e depois de cada resposta e anota lances (`inicio`, `golpe`, `bloqueio`, `dano`, `ferida`) em `rastro.lances`; `planeja()` dá a hora de cada um e `encena()` mexe nas peças. Valem também para as jogadas dos outros. `invocados()` diz quais fichas invocadas ficam ao lado de quem as chamou.
 
+## Tela inicial e novidades
+
+- Em tela larga (1100 px ou mais): novidades à esquerda, partidas no meio, classificação da semana à direita. No celular, a classificação fica em cima (os 5 primeiros e você) e as novidades abrem por um botão ou pelo número da versão, no canto.
+- `jogo/novidades.js` é o histórico de versões. **Toda versão nova ganha uma entrada no começo**; `testes/novidades.test.js` cobra.
+
 ## Escolhas de carta e avisos na luta
 
 - Numa pergunta em que a pessoa fica com uma carta ou a devolve, a opção leva `faz` (por exemplo, "Ficar com X"): é o que diz o botão de confirmar. Das regras 15 em diante, toda recompensa pergunta o que **fica**.
