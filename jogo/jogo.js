@@ -1,14 +1,14 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { BASE, RESUMO_BASE } from './motor/base.js?v=48'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=48';
-import { avisoFim } from './motor/aviso.js?v=48';
-import { Partida } from './motor/partida.js?v=48';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=48'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=48'; import { SETAS } from './motor/volkare.js?v=48'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=48'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=48'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=48'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=48'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=48'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=48';
-import { NOVIDADES } from './novidades.js?v=48'; import { citadas as citadasEm } from './citadas.js?v=48'; import { COR, COR_M, golpe } from './motor/efeitos.js?v=48';
-import * as O from './online.js?v=48'; import * as Placar from './placar.js?v=48'; import * as Relato from './relato.js?v=48'; import * as Resumo from './resumo.js?v=48'; import * as Desafio from './desafio.js?v=48'; import * as Conquistas from './conquistas.js?v=48'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=48'; import * as Som from './som.js?v=48'; import * as Guia from './guia.js?v=48';
-import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=48';
+import { BASE, RESUMO_BASE } from './motor/base.js?v=49'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=49';
+import { avisoFim } from './motor/aviso.js?v=49';
+import { Partida } from './motor/partida.js?v=49';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=49'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=49'; import { SETAS } from './motor/volkare.js?v=49'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=49'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=49'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=49'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=49'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=49'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=49';
+import { NOVIDADES } from './novidades.js?v=49'; import { citadas as citadasEm } from './citadas.js?v=49'; import { COR, COR_M, golpe } from './motor/efeitos.js?v=49';
+import * as O from './online.js?v=49'; import * as Placar from './placar.js?v=49'; import * as Relato from './relato.js?v=49'; import * as Resumo from './resumo.js?v=49'; import * as Desafio from './desafio.js?v=49'; import * as Conquistas from './conquistas.js?v=49'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=49'; import * as Som from './som.js?v=49'; import * as Guia from './guia.js?v=49';
+import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=49';
 /* global blobDe, S, entrar, lerBlob, lerDados, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
-const REGRAS = 16, motorDe = async v => !v || [9, 10, 11, 12, 13, 14, 15, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
+const REGRAS = 17, motorDe = async v => !v || [9, 10, 11, 12, 13, 14, 15, 16, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
 const $ = s => document.querySelector(s), SALVO = 'mk_jogo_v1', IDIOMA = 'mk_jogo_idioma';
 const el = (t, a = {}, ...f) => { const e = document.createElement(t); for (const [k, v] of Object.entries(a)) k.startsWith('on') ? e[k] = v : v === true ? e.setAttribute(k, '') : v !== false && v != null && e.setAttribute(k, v); e.append(...f.flat().filter(x => x != null)); return e; };
 const troca = (e, ...f) => e.replaceChildren(...f.flat().filter(x => x != null));
@@ -173,7 +173,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** Toda partida abre em 3D, que só é baixado nessa hora. Se o aparelho não conseguir, ficam as fotos até o app ser reaberto. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=48').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=49').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */

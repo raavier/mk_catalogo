@@ -109,6 +109,8 @@ export const TEXTOS = {
   'Dado: {0}': ['Dado: {0}', 'Die: {0}'],
   'De lado: ': ['De lado: ', 'Sideways: '],
   'Deck {0}': ['Baralho {0}', 'Deck {0}'],
+  'O Deed deck acabou e ainda faltam cartas para comprar ({0}). Usar Long Night e continuar?': ['O baralho de Façanhas acabou e ainda faltam cartas para comprar ({0}). Usar Noite Longa e continuar?', 'Your Deed deck ran out and you still have cards to draw ({0}). Use Long Night and continue?'],
+  'Emboscada: {0} ataca a até 2 espaços, e não há muralha, montanha nem lago fechando o caminho até onde você chegou.': ['Emboscada: {0} ataca a até 2 espaços, e não há muralha, montanha nem lago fechando o caminho até onde você chegou.', 'Ambush: {0} attacks from up to 2 spaces away, and no wall, mountain or lake blocks its path to the space you entered.'],
   'Deed deck vazio: usar Long Night?': ['Baralho de Façanhas vazio: usar Noite Longa?', 'Deed deck empty: use Long Night?'],
   'Deixar Spent qual Unit de {0}?': ['Deixar Usada qual Unidade de {0}?', 'Make which of {0}\'s Units Spent?'],
   'Deixar Units Ready (restam {0} Levels)': ['Deixar Unidades Preparadas (restam {0} Níveis)', 'Ready Units ({0} Levels left)'],

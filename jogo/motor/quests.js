@@ -1,9 +1,9 @@
 // Quests do Apocalypse Dragon: as 30 cartas, a oferta, os pagamentos fora de combate, e os cenários For the Council e The Fractured Lands.
 // Aqui só há números e o que cada etapa pede; nomes, imagens e textos das cartas vêm do repositório privado.
-import { DIR, k, vizinhos, xy } from './mapa.js?v=48';
-import { BASICAS, COR_M } from './efeitos.js?v=48';
-import { FACCOES } from './expansoes.js?v=48';
-import { nome, tx } from '../idioma.js?v=48';
+import { DIR, k, vizinhos, xy } from './mapa.js?v=49';
+import { BASICAS, COR_M } from './efeitos.js?v=49';
+import { FACCOES } from './expansoes.js?v=49';
+import { nome, tx } from '../idioma.js?v=49';
 
 export const QUESTS_CEN = ['for_the_council', 'fractured_lands'];
 const TODAS = ['red', 'blue', 'white', 'green', 'gold', 'black'], GIRO = ['E', 'NE', 'NW', 'W', 'SW', 'SE'];
@@ -365,7 +365,7 @@ export const METODOS_QUEST = {
   /** Saquear a village onde o turno terminou: Reputation −1 e 2 cartas. Vale entre o seu turno e o próximo. */
   *saque() {
     const H = this.H, J = this.J, h = J.mapa[H.pos], q = J.q?.oferta ?? []; if (h.local !== 'village' || h.saqueada || q.some(Q => Q.n === 9 && Q.m[''] === H.pos)) return; const Q = q.find(Q => Q.n === 17 && this.minhaQuest(Q) && Q.passo === 0 && (Q.m[''] ? Q.m[''] === H.pos : !this.marcaEm(H.pos)));
-    if (!Q && (!H.deck.length || J.anunciado || J.finais)) return; const o = (yield* this.escolhe(tx('Saquear a village? Reputation −1 e compre 2 cartas.'), [{ texto: tx('Não'), v: 0 }, { texto: tx('Saquear'), v: 1 }, ...(Q ? [{ texto: tx`Saquear, pela Quest ${this.nomeQuest(17)}`, v: 2 }] : [])])).v; if (!o) return; this.diz(tx('Saqueou a village')); this.reputacao(-1); this.compra(2); if (o !== 2) return;
+    if (!Q && (!H.deck.length || J.anunciado || J.finais)) return; const o = (yield* this.escolhe(tx('Saquear a village? Reputation −1 e compre 2 cartas.'), [{ texto: tx('Não'), v: 0 }, { texto: tx('Saquear'), v: 1 }, ...(Q ? [{ texto: tx`Saquear, pela Quest ${this.nomeQuest(17)}`, v: 2 }] : [])])).v; if (!o) return; this.diz(tx('Saqueou a village')); this.reputacao(-1); yield* this.compraMais(2); if (o !== 2) return;
     Q.m[''] ??= H.pos; let c = this.rolaDado(); this.trava(); const preto = c === 'black'; if (preto) this.fama(1); else { if (c === 'gold') c = yield* this.escolheCor(tx('Dado dourado: qual cristal?'), BASICAS); H.cristais[c] = Math.min(3, H.cristais[c] + 1); }
     Q.turno = H.turnos; this.cumprida(Q, QUESTS[17].passos[0]); if (!preto) { Q.fim = true; this.diz(tx`Quest cumprida: ${this.nomeQuest(17)}`); this.guardaQuest(Q); }
   },

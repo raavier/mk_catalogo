@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=48';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=48';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=48';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=48'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=48'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=48'; import { APOC, METODOS_APOC } from './apocalipse.js?v=48'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=48';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=48'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=48'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=48';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=48'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=48';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=48';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=49';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=49';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=49';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=49'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=49'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=49'; import { APOC, METODOS_APOC } from './apocalipse.js?v=49'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=49';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=49'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=49'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=49';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=49'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=49';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=49';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -178,7 +178,12 @@ export class Partida {
     if (!this.varios) return; for (const s of this.noCentro('wound_for_other_colors')) if (s.marca !== cor && !this.T.multas.has(cor)) { this.T.multas.add(cor); this.diz(tx('Mana Exploit: 1 Wound')); yield* this.ferir(1); }
     for (const h of this.outros) if (h.maldicao === cor && !this.T.multas.has('curse')) { this.T.multas.add('curse'); this.diz(tx('Mana Curse: 1 Wound')); yield* this.ferir(1); }
   }
-  compra(n) { for (; n > 0 && this.H.deck.length; n--) { this.H.mao.push(this.H.deck.shift()); this.trava(tx('cartas foram compradas')); } }
+  compra(n) { for (; n > 0 && this.H.deck.length; n--) { this.H.mao.push(this.H.deck.shift()); this.trava(tx('cartas foram compradas')); } return n; }
+  /** Compra, e se o Deed deck acabar no meio oferece a Long Night e continua (manual, End of Turn, nota da compra). Das regras 17 em diante. */
+  *compraMais(n) {
+    const falta = this.compra(n), H = this.H, t = H.tatica, tat = t && !t.virada && this.def(t.key).modes[0].effects[0]; if (this.config.v < 17 || !this.config.v || !(falta > 0) || tat?.timing !== 'deck_empty' || !H.descarte.length) return;
+    if (!(yield* this.escolhe(tx`O Deed deck acabou e ainda faltam cartas para comprar (${falta}). Usar Long Night e continuar?`, [{ texto: tx('Sim'), v: 1 }, { texto: tx('Não'), v: 0 }])).v) return; t.virada = true; yield* this.fazer(tat.effects, { tatica: t.key }); this.compra(falta);
+  }
   *ferir(n) {
     for (; n > 0; n--) {
       const w = this.ferida(); this.H.mao.push(w); this.T.feridas.push(w.id); if (this.C) this.C.feridas++;
@@ -466,7 +471,7 @@ export class Partida {
   *entra(p, voo) {
     const H = this.H, T = this.T, de = H.pos; H.pos = p; T.moveu = true; T.caminho.push(de); if (this.J.q) this.saiuDoCerco(de); const h = this.J.mapa[p]; if (this.J.ap && h.local === 'city') this.J.ap.cityVista = true; if (!voo && T.aoMover.length) yield* this.aoAndar();
     if (h.ruina && !h.ruina.visivel) { h.ruina.visivel = true; this.trava(); }
-    const prov = voo ? [] : this.provoca(de, p);
+    const prov = voo ? [] : this.provoca(de, p); if (this.J.emboscada && prov.length) { const perto = this.provocaPerto(de, p); for (const x of prov) if (!perto.includes(x)) this.diz(tx`Emboscada: ${this.nm(this.J.mapa[x].inimigos[0].key)} ataca a até 2 espaços, e não há muralha, montanha nem lago fechando o caminho até onde você chegou.`); }
     const invade = !!this.J.ap && this.aliada(h) && (yield* this.escolhe(tx('Esta city é aliada do seu lado.'), [{ texto: tx('Entrar em paz'), v: 0 }, { texto: tx('Invadir a city'), v: 1 }])).v;
     if (this.J.pvp && (T.assaltoDireto || this.fortificado(p)) && this.rivalEm(p)) { T.lutar = { tipo: 'duelo', p, de }; if (this.fortificado(p) && this.J.ba?.cen !== CQ) this.reputacao(-1); } else if (this.apocEm(p)) T.lutar = { tipo: 'apoc', p, de, prov, muro: !T.assaltoDireto && this.muro(de, p) }; else if (this.volkEm(p)) T.lutar = { tipo: 'volkare', p, de, prov, muro: !T.assaltoDireto && this.muro(de, p) }; else if (h.guardado) T.lutar = { tipo: 'guardado', p, de, prov, muro: !T.assaltoDireto && this.muro(de, p) }; else if (this.fortificado(p) || invade) { T.lutar = { tipo: 'assalto', p, de, prov, muro: !T.assaltoDireto && this.muro(de, p) }; if (!h.campo && this.J.ba?.cen !== CQ) this.reputacao(-1); } else if (prov.length) T.lutar = { tipo: 'provocado', prov, de }; else yield* this.revelaVizinhos(); if (this.J.fa) this.chegouFas(h); if (this.J.qf) yield* this.andouQf(p);
   }
@@ -771,7 +776,7 @@ export class Partida {
     if (H.mao.length && !T.naoCompra) for (;;) { const l = H.mao.filter(x => x.key !== 'wound'); if (!l.length) break; const x = (yield* this.escolhe(tx('Descartar cartas antes de comprar?'), [{ texto: tx('Pronto'), v: null, confirma: 1 }, ...l.map(x => ({ texto: this.nome(x), carta: x.key, v: x }))])).v; if (!x) break; H.descarte.push(this.tira('mao', x.id)); }
     const tat = H.tatica && this.def(H.tatica.key).modes[0].effects[0]; if (tat?.event === 'turn_end' && this.condicao(tat.condition)) yield* this.fazer(tat.effects, { tatica: H.tatica.key });
     if (this.novo && J.anunciado) H.maoProxima = T.maoExtra; // no último turno do Round, o aumento vale na próxima compra
-    if (!T.naoCompra) this.compra(this.limiteMao() - H.mao.length); if (J.fa) this.confereGraal();
+    if (!T.naoCompra) yield* this.compraMais(this.limiteMao() - H.mao.length); if (J.fa) this.confereGraal();
     if ((J.q || this.config.v >= 12) && !T.outroTurno && !H.fora) yield* this.saque();
     if (T.outroTurno) { this.diz(tx('Outro turno em seguida')); yield* this.turno(); }
   }
