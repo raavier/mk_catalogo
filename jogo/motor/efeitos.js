@@ -1,6 +1,6 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=45';
-import { idioma, tabela, tx } from '../idioma.js?v=45';
+import { distancia, vizinhos } from './mapa.js?v=46';
+import { idioma, tabela, tx } from '../idioma.js?v=46';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 const CORES = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR = tabela(CORES);
@@ -234,13 +234,13 @@ export const FEITOS = {
   },
   *use_that_card(e, c) { for (let n = 0; n < e.times; n++) yield* this.fazer(this.def(c.largada.key).modes.find(m => m.mode === e.use).effects, { ...c, cores: this.def(c.largada.key).color, bonus: null }); },
   *use_offer_card(e, c) {
-    const daVez = m => (e.use === 'as_from_hand' || (m.mode ?? 'basic') === e.use) && (e.free || this.podePagar(m.cost.mana)), l = (e.from === 'advanced_action_offer' ? this.J.ofertaAcoes : this.J.ofertaSpells).filter(x => x !== c.carta?.key).filter(x => e.color === 'any' || this.def(x).color.some(y => [].concat(c.cor).includes(y))).flatMap(x => this.def(x).modes.filter(m => daVez(m) && (!e.free || e.even_by_day || this.noite || !m.cost?.mana?.includes('black')) && this.naHora(m) && this.util(m.effects, { cores: this.def(x).color })).map(m => ({ x, m }))); if (!l.length) return;
-    const { x, m } = (yield* this.escolhe(e.from === 'advanced_action_offer' ? tx('Use qual Advanced Action da oferta?') : tx('Lance uma Spell da oferta'), l.map(o => ({ texto: this.nm(o.x, this.def(o.x).modes.indexOf(o.m)), carta: o.x, v: o })))).v; if (!e.free) yield* this.pagar(m.cost.mana); this.contaSpell(x); yield* this.fazer(m.effects, { ...c, cores: this.def(x).color });
+    const l = this.daOferta(e, c.cor, c); if (!l.length) { this.diz(tx('Nada aconteceu: nenhuma carta da oferta servia agora')); return; }
+    const { x, m } = (yield* this.escolhe(e.from === 'advanced_action_offer' ? tx('Use qual Advanced Action da oferta?') : tx('Lance uma Spell da oferta'), l.map(o => ({ texto: this.nm(o.x, this.def(o.x).modes.indexOf(o.m)), carta: o.x, v: o })))).v; if (!e.free) yield* this.pagar(m.cost.mana); this.diz(tx`Usou da oferta: ${this.nm(x, this.def(x).modes.indexOf(m))}`); this.contaSpell(x); yield* this.fazer(m.effects, { ...c, cores: this.def(x).color });
   },
   *use_offer_unit() {
     const l = this.J.ofertaUnits.filter(x => this.def(x).type === 'unit' && !this.def(x).recruit.interaction_only).flatMap(x => this.def(x).modes.filter(m => this.pagaModo(m) && this.naHora(m) && this.util(m.effects, {})).map(m => ({ x, m }))); if (!l.length) return;
     const { x, m } = (yield* this.escolhe(tx('Use uma habilidade de Unit da oferta'), l.map(o => ({ texto: `${this.nm(o.x)}: ${this.frase(o.m.effects)}`, carta: o.x, v: o })))).v;
-    if (m.cost.spend_unit_and_mana) yield* this.pagar(m.cost.spend_unit_and_mana); yield* this.fazer(m.effects, { cores: m.cost.spend_unit_and_mana ?? [], unit: { key: x, feridas: 0 } });
+    this.diz(tx`Usou da oferta: ${`${this.nm(x)}: ${this.frase(m.effects)}`}`); if (m.cost.spend_unit_and_mana) yield* this.pagar(m.cost.spend_unit_and_mana); yield* this.fazer(m.effects, { cores: m.cost.spend_unit_and_mana ?? [], unit: { key: x, feridas: 0 } });
   },
   *recruit_free() { yield* this.recrutaGratis(); },
   *spend_influence(e, c) { if (!e.effects.some(x => x.do === 'gain_card')) this.T.trocas.push({ e, c }); else this.T.compraExtra.push({ e, c }); },

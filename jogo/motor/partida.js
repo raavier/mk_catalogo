@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=45';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=45';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=45';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=45'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=45'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=45'; import { APOC, METODOS_APOC } from './apocalipse.js?v=45'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=45';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=45'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=45'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=45';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=45'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=45';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=45';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=46';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=46';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=46';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=46'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=46'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=46'; import { APOC, METODOS_APOC } from './apocalipse.js?v=46'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=46';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=46'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=46'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=46';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=46'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=46';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=46';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -200,12 +200,19 @@ export class Partida {
     if (!this.guardaCura) return; this.T.cura = n; const l = this.H.units.filter(u => u.feridas && this.def(u.key).level > n);
     this.diz(l.length ? tx`Heal guardado neste turno: ${n}. ${l.map(u => tx`Curar ${this.nm(u.key)} custa ${this.def(u.key).level}`).join('. ')}.` : tx`Heal guardado neste turno: ${n}`);
   }
+  /** Cartas da oferta que `use_offer_card` pode usar agora com esta cor. */
+  daOferta(e, cor, c = {}) {
+    const daVez = m => (e.use === 'as_from_hand' || (m.mode ?? 'basic') === e.use) && (e.free || this.podePagar(m.cost.mana));
+    return (e.from === 'advanced_action_offer' ? this.J.ofertaAcoes : this.J.ofertaSpells).filter(x => x !== c.carta?.key).filter(x => e.color === 'any' || this.def(x).color.some(y => [].concat(cor).includes(y))).flatMap(x => this.def(x).modes.filter(m => daVez(m) && (!e.free || e.even_by_day || this.noite || !m.cost?.mana?.includes('black')) && this.naHora(m) && this.util(m.effects, { cores: this.def(x).color })).map(m => ({ x, m })));
+  }
+  /** Ao descartar para usar uma carta da oferta: o que a cor desta carta permite. A tela mostra antes da escolha. */
+  notaDescarte(e, c, key) { const u = e.effects?.find(x => x.do === 'use_offer_card' && x.color === 'same_as_discarded'); if (!u) return; const l = this.daOferta(u, this.def(key).color, c).map(({ x, m }) => this.nm(x, this.def(x).modes.indexOf(m))); return l.length ? tx`Usa: ${l.join(', ')}` : tx('Nada na oferta serve agora com esta cor'); }
   *largar(e, c, verbo) {
     const serve = x => { const d = this.def(x.key), w = x.key === 'wound'; return x !== c.carta && !ehQf(x.key) && { any_card: true, non_wound: !w, wound: w, action_card: /action/.test(d.type), colored_card: !w && Array.isArray(d.color) }[e.filter]; };
     const livre = e.count === 'any_number' || e.count?.up_to, max = e.count === 'any_number' ? 99 : e.count?.up_to ?? e.count; let n = 0, ult = null; const todas = [];
     while (n < max) {
       const l = this.H.mao.filter(serve); if (!l.length) break;
-      const x = (yield* this.escolhe(tx`Qual carta ${tx(verbo)}?`, [...l.map(x => ({ texto: this.nome(x), carta: x.key, v: x })), ...(livre ? [{ texto: tx('Pronto'), v: null }] : [])])).v; if (!x) break;
+      const x = (yield* this.escolhe(tx`Qual carta ${tx(verbo)}?`, [...l.map(x => ({ texto: this.nome(x), carta: x.key, nota: this.notaDescarte(e, c, x.key), v: x })), ...(livre ? [{ texto: tx('Pronto'), v: null }] : [])])).v; if (!x) break;
       this.tira('mao', x.id); if (verbo === 'descartar') this.H.descarte.push(x); n++; ult = x; todas.push(x);
     }
     if (!livre && n < max) return;

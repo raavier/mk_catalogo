@@ -1,6 +1,6 @@
 // Relatos da versão 43: carta sem efeito, nome de inimigo confundido com Unit e recompensa que ora fica, ora volta.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { citadas } from '../citadas.js?v=45'; import { dados } from './dados.js';
+import { Partida } from '../motor/partida.js'; import { citadas } from '../citadas.js?v=46'; import { dados } from './dados.js';
 /** Uma luta contra `inimigos`, na fase `fase`, com estas cartas na mão. */
 function luta(v, inimigos, mao, fase = 'ranged') {
   const p = new Partida(dados, { cenario: 'solo_conquest', herois: ['norowas'], semente: 5, v }); while (!/^Seu turno/.test(p.pedido.texto)) p.responder(p.pedido.opcoes.length - 1);
@@ -28,4 +28,9 @@ test('recompensa de Artifact: das regras 15 em diante escolhe-se o que fica', ()
 test('citar peças: o nome comprido do inimigo não vira a Unit de nome curto', () => {
   const pares = [['Batedores', 'scouts'], ['Magos de Fogo', 'fire_mages'], ['Fúria', 'rage']], inim = ['Batedores Centauros', 'Magos de Fogo'];
   assert.deepEqual(citadas('Ataque: Batedores Centauros (Armadura 5)', pares, inim), []); assert.deepEqual(citadas('Recrutar Batedores com Fúria', pares, inim), ['scouts', 'rage']); assert.deepEqual(citadas('Batedores Centauros; Batedores: Ataque 2', pares, inim), ['scouts']);
+});
+test('Tome of All Spells: o descarte diz antes qual Spell lança, e o diário conta o que foi usado', () => {
+  const p = luta(15, ['prowlers'], ['tome_of_all_spells', 'rage', 'agility', 'march']); p.J.ofertaSpells = ['fireball', 'wings_of_wind']; const x = p.jogadas().find(o => o.carta === 'tome_of_all_spells'), g = x.exec.call(p), r = g.next().value, i = r.opcoes.findIndex(o => o.carta === 'rage');
+  assert.match(r.opcoes[i].nota, /Fireball/); for (const k of ['agility', 'march']) assert.match(r.opcoes.find(o => o.carta === k).nota, /^Nada/); // Wings of Wind não vale em combate
+  let f = g.next(i); while (!f.done) f = g.next(0); assert.ok(p.log.some(t => /^Usou da oferta: Fireball/.test(t)));
 });

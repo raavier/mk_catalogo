@@ -213,6 +213,7 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 
 - Numa pergunta em que a pessoa fica com uma carta ou a devolve, a opção leva `faz` (por exemplo, "Ficar com X"): é o que diz o botão de confirmar. Das regras 15 em diante, toda recompensa pergunta o que **fica**.
 - Um efeito sobre inimigo não é oferecido quando todos resistem à cor da carta ou têm Arcane Immunity (`semInimigo`, regras 15 em diante). `semEfeito` faz a janela da carta explicar o motivo, também nas partidas antigas.
+- `nota`, numa opção, é o que aquela escolha vai causar (por exemplo, qual Spell da oferta o descarte lança). Aparece embaixo da carta e na janela dela.
 - `jogo/citadas.js` acha as peças que um texto cita. Os nomes dos inimigos contam como ocupados, para "Batedores Centauros" não virar a Unit "Batedores".
 - **Sortear tudo de novo** troca a semente da partida. Só aparece no solo, fora do desafio da semana, antes da primeira escolha.
 

@@ -2066,5 +2066,9 @@ export const TEXTOS = {
   'Nesta luta, o que esta carta faz com um inimigo não funciona: todos resistem à cor dela ou têm Arcane Immunity.': ['Neste combate, o que esta carta faz com um inimigo não funciona: todos resistem à cor dela ou têm Imunidade Arcana.', 'In this combat, what this card does to an enemy will not work: they all resist its color or have Arcane Immunity.'],
   'Tiles verdes no baralho: {0}': ['Peças de Campo no baralho: {0}', 'Countryside tiles in the deck: {0}'],
   'Tiles marrons no baralho: {0}': ['Peças Centrais no baralho: {0}', 'Core tiles in the deck: {0}'],
+  'Usa: {0}': ['Usa: {0}', 'Uses: {0}'],
+  'Usou da oferta: {0}': ['Usou da oferta: {0}', 'Used from the offer: {0}'],
+  'Nada na oferta serve agora com esta cor': ['Nada na oferta serve agora com esta cor', 'Nothing of this color in the offer works now'],
+  'Nada aconteceu: nenhuma carta da oferta servia agora': ['Nada aconteceu: nenhuma carta da oferta servia agora', 'Nothing happened: no card in the offer worked now'],
   'Sortear tudo de novo': ['Sortear tudo de novo', 'Shuffle everything again'],
 };
