@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=46';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=46';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=46';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=46'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=46'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=46'; import { APOC, METODOS_APOC } from './apocalipse.js?v=46'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=46';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=46'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=46'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=46';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=46'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=46';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=46';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=47';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=47';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=47';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=47'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=47'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=47'; import { APOC, METODOS_APOC } from './apocalipse.js?v=47'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=47';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=47'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=47'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=47';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=47'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=47';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=47';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -535,8 +535,8 @@ export class Partida {
       const T = this.T; for (const x of T.converteMove) if (T.move >= x.spend && (fase === 'attack' || x.get.kind !== 'melee')) ops.push({ texto: tx`${x.spend} de Move → ${golpe(x.get.kind, 'physical')} ${x.get.amount}`, conv: x }); ops.push(...this.pagamentos());
       const o = yield* this.janela(tx`${fase === 'ranged' ? tx('Ranged and Siege Attack') : tx('Attack')}: ${v.map(i => tx`${i.nome} (Armor ${i.armor}${this.camadas(i) ? tx(', fortificado') : ''})`).join(', ')}. Acumulado: ${partes.map(p => `${golpe(p.kind, p.element)} ${p.value}`).join(' + ') || tx('nada')}`, [...ops, { texto: fase === 'ranged' ? tx('Ir para a fase de Block') : tx('Terminar o combate'), tipo: 'fase', fim: true }]);
       if (o?.junta) { o.v = yield* this.juntaAlvos(v, fase, partes); if (!o.v) continue; } if (!o) continue; if (o.fim) return; if (o.conv) { T.move -= o.conv.spend; T.ataque.push({ ...o.conv.get, value: o.conv.get.amount, c: {} }); continue; } if (o.paga) { T.influence -= 2; this.C.pagos.push(o.paga); continue; }
-      const lids = o.v.filter(i => i.lider), conta = lids.length ? this.contaAtaque(o.v, fase, partes) : null, niveis = lids.length > 1 ? yield* this.reparteLevels(o.v, lids, conta) : new Map(lids.map(L => [L, this.niveisDe(L, conta)])), sel = o.sel ?? this.selecao(o.v, fase, partes), usadas = sel.map(n => T.ataque[n]); for (const i of this.defensores(o.v)) i.defende = 0; if (usadas.some(p => p.c?.unit)) for (const i of o.v) i.unitUsada = true;
-      T.ataque = T.ataque.filter((p, n) => !sel.includes(n) && (p.so || p.nao || p.lote)); for (const i of o.v) if (i.lider) this.tiraLevel(i, niveis.get(i)); else this.derrota(i); if (lids.length) o.v = o.v.filter(i => !i.lider || i.derrotado); yield* this.premiaDerrota(o.v, usadas); for (const x of T.aoDerrotar.splice(0)) for (const _ of o.v) if (this.vivos().length) yield* this.fazer(x.efeitos, { ...x.c, alvo: null });
+      const lids = o.v.filter(i => i.lider), conta = lids.length ? this.contaAtaque(o.v, fase, partes) : null, niveis = lids.length > 1 ? yield* this.reparteLevels(o.v, lids, conta) : new Map(lids.map(L => [L, this.niveisDe(L, conta)])), sel = o.sel ?? (yield* this.separa(o.v, fase, partes, this.selecao(o.v, fase, partes))), usadas = sel.map(n => T.ataque[n]); for (const i of this.defensores(o.v)) i.defende = 0; if (usadas.some(p => p.c?.unit)) for (const i of o.v) i.unitUsada = true;
+      const separado = this.config.v >= 16; T.ataque = T.ataque.filter((p, n) => !sel.includes(n) && (separado || p.so || p.nao || p.lote)); const deOutro = separado ? T.aoDerrotar.filter(x => !usadas.some(p => this.origemAtaque(p) === this.origemAtaque(x)) && T.ataque.some(p => this.origemAtaque(p) === this.origemAtaque(x))) : []; for (const i of o.v) if (i.lider) this.tiraLevel(i, niveis.get(i)); else this.derrota(i); if (lids.length) o.v = o.v.filter(i => !i.lider || i.derrotado); yield* this.premiaDerrota(o.v, usadas); for (const x of T.aoDerrotar.splice(0).filter(x => !deOutro.includes(x))) for (const _ of o.v) if (this.vivos().length) yield* this.fazer(x.efeitos, { ...x.c, alvo: null }); T.aoDerrotar.unshift(...deOutro);
     }
   }
   *bloqueia() {

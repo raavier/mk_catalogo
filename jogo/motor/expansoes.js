@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=46';
-import { danoTotal } from './contas.js?v=46';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=46';
-import { nome, tx } from '../idioma.js?v=46'; import { gira } from './quests.js?v=46';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=47';
+import { danoTotal } from './contas.js?v=47';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=47';
+import { nome, tx } from '../idioma.js?v=47'; import { gira } from './quests.js?v=47';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
@@ -179,6 +179,18 @@ export const METODOS = {
       const p = partes[n]; if (fase === 'ranged' && !(p.kind === 'siege' || (p.kind === 'ranged' && !g.some(i => this.camadas(i))))) return false;
       if ((p.so && !(g.length === 1 && g[0] === p.so)) || (p.nao && g.includes(p.nao))) return false; if (p.lote) { lotes[p.lote] = (lotes[p.lote] ?? 0) + 1; if (lotes[p.lote] > g.length) return false; } return true;
     });
+  },
+  /** De que carta, Skill ou Unit veio esta parte do Ataque. O que vem de um efeito só não se divide entre ataques; os lotes (split_attack) sim. */
+  origemAtaque(p) { return p.lote ? p : p.c?.carta ?? p.c?.skill ?? p.c ?? p; },
+  /** Regras 16 em diante: cada ataque tem as suas cartas (Ranged and Siege Attack Phase, 7 e 8). Quem derrota um grupo pode deixar fora as que sobram, para atacar outro inimigo. */
+  *separa(g, fase, partes, sel) {
+    if (this.config.v < 16 || g.some(i => i.lider)) return sel; const T = this.T, resto = this.vivos().filter(i => !g.includes(i) && this.alvejavel(i) && !(fase === 'ranged' && this.camadas(i) > 1)); if (!resto.length) return sel;
+    const serve = n => resto.some(i => this.selecao([i], fase, [partes[n]]).length), origem = n => this.origemAtaque(T.ataque[n]), conta = l => this.contaAtaque(g, fase, l.map(n => partes[n]));
+    const nomeia = l => { const { c } = T.ataque[l[0]], k = c?.carta ? this.nome(c.carta) : c?.unit ? this.nm(c.unit.key) : c?.skill ? this.nm(c.skill.key) : ''; return `${k ? `${k}: ` : ''}${l.map(n => `${golpe(partes[n].kind, partes[n].element)} ${partes[n].value}`).join(' + ')}`; };
+    for (;;) {
+      const lotes = [...new Set(sel.map(origem))].map(o => sel.filter(n => origem(n) === o)), livres = lotes.filter(l => l.length < sel.length && l.some(serve) && conta(sel.filter(n => !l.includes(n))).defeated); if (!livres.length) return sel;
+      const r = conta(sel), fora = (yield* this.escolhe(tx`Quais cartas entram no ataque a ${g.map(i => i.nome).join(tx(' e '))}? As outras ficam para outro ataque nesta fase.`, [{ texto: tx`Atacar com ${lotes.map(nomeia).join(', ')} (${r.total} de ${r.needed})`, tipo: 'alvo', alvos: g.map(i => i.id), v: null }, ...livres.map(l => ({ texto: tx`Deixar fora: ${nomeia(l)}`, v: l }))])).v; if (!fora) return sel; sel = sel.filter(n => !fora.includes(n));
+    }
   },
   /** Defend: cada defensor ainda de pé soma o seu valor ao Armor de um inimigo atacado, uma vez por combate. */
   defensores(g) { return this.vivos().filter(i => i.defende).sort((a, b) => a.defende - b.defende).slice(0, g.length); },

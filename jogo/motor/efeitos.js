@@ -1,6 +1,6 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=46';
-import { idioma, tabela, tx } from '../idioma.js?v=46';
+import { distancia, vizinhos } from './mapa.js?v=47';
+import { idioma, tabela, tx } from '../idioma.js?v=47';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 const CORES = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR = tabela(CORES);
