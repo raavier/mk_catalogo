@@ -96,7 +96,7 @@ Toda imagem de detalhe do jogo leva embaixo, à esquerda, a caixa de onde vem (`
 ## Estatísticas
 
 - `estatisticas/<id da partida>` guarda uma ficha por partida: cenário, modo, jogadores, heróis, estado, vencedores, pontos, Fame e Level. As jogadas ficam só em `partidas/`.
-- `jogo/placar.js` monta a ficha e soma os números. A ficha é gravada quando a lista de partidas abre, no começo e no fim de cada partida, pelo aparelho de quem jogou; as partidas antigas entram do mesmo jeito.
+- `jogo/placar.js` monta a ficha e soma os números. A ficha é gravada no começo e no fim de cada partida, assim que a jogada é gravada, pelo aparelho de quem jogou. A lista de partidas, ao abrir, grava as que faltarem.
 - Quem tem conta vê todas as fichas, e só quem jogou grava a sua. O resultado vem do aparelho, então dá para alguém adulterar a própria partida, mas não a dos outros.
 
 ## Jogo (`jogo/`)
@@ -218,6 +218,7 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 
 - Numa pergunta em que a pessoa fica com uma carta ou a devolve, a opção leva `faz` (por exemplo, "Ficar com X"): é o que diz o botão de confirmar. Das regras 15 em diante, toda recompensa pergunta o que **fica**.
 - Um efeito sobre inimigo não é oferecido quando todos resistem à cor da carta ou têm Arcane Immunity (`semInimigo`, regras 15 em diante). `semEfeito` faz a janela da carta explicar o motivo, também nas partidas antigas.
+- Underground Attack (regras 18 em diante, `ignoraLocal`): além das muralhas do mapa, ignora a fortificação do local; a do próprio inimigo continua. Numa partida solo mais antiga vale da resposta `config.v18` em diante.
 - Compra (regras 17 em diante, `compraMais`): se o Deed deck acabar no meio da compra, a Long Night é oferecida e a compra continua (manual, End of Turn).
 - Um ataque por grupo de cartas (regras 16 em diante, `separa`): ao derrotar um grupo, as partes que sobram ficam para outro ataque da mesma fase, em vez de sumir. O que vem de uma carta só nunca se divide, e os pontos que passam da Armor se perdem (manual da Ultimate Edition, pág. 9, Ranged and Siege Attack Phase, regras 5, 7 e 8).
 - `nota`, numa opção, é o que aquela escolha vai causar (por exemplo, qual Spell da oferta o descarte lança). Aparece embaixo da carta e na janela dela.

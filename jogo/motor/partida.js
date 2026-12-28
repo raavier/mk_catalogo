@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=49';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=49';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=49';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=49'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=49'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=49'; import { APOC, METODOS_APOC } from './apocalipse.js?v=49'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=49';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=49'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=49'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=49';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=49'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=49';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=49';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=50';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=50';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=50';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=50'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=50'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=50'; import { APOC, METODOS_APOC } from './apocalipse.js?v=50'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=50';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=50'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=50'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=50';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=50'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=50';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=50';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -44,7 +44,7 @@ export class Partida {
   limiteDe(e = this.passos.at(-1)?.quem) { let n = this.respostas.length; while (n > this.limite && this.passos[n - 1].quem === e) n--; return n; }
   podeDesfazer(e) { return this.respostas.length > this.limiteDe(e); }
   /** Volta a partida para quando só existiam as primeiras `n` respostas. */
-  voltar(n, e) { if (!(n >= this.limiteDe(e) && n < this.respostas.length)) return false; if (this.config.v13 > n) this.config.v13 = n; this.reinicia(this.respostas.slice(0, n)); return true; }
+  voltar(n, e) { if (!(n >= this.limiteDe(e) && n < this.respostas.length)) return false; for (const k of ['v13', 'v18']) if (this.config[k] > n) this.config[k] = n; this.reinicia(this.respostas.slice(0, n)); return true; }
   desfazer(e) { return this.voltar(this.respostas.length - 1, e); }
   salvar() { return { config: this.config, respostas: [...this.respostas] }; }
   /** Algo novo apareceu: as respostas dadas até aqui não voltam mais. */
@@ -85,6 +85,8 @@ export class Partida {
   get novo() { return this.config.v >= 10; }
   /** Os pontos de Heal que sobram ficam guardados até o próximo combate ou o fim do turno. Partida mais antiga passa a valer da resposta `config.v13` em diante. */
   get guardaCura() { return this.config.v >= 13 || this.respostas.length >= (this.config.v13 ?? Infinity); }
+  /** Underground Attack também ignora a fortificação do local, e não só as muralhas. Partida solo mais antiga passa a valer da resposta `config.v18` em diante. */
+  get ignoraLocal() { return this.config.v >= 18 || this.respostas.length >= (this.config.v18 ?? Infinity); }
   site(x) { return SITE[x]; }
   nomeTerreno(x) { return TERR[x]; }
   get noite() { return this.J.noite || !!this.C?.noturno || this.sombra(); }
@@ -529,6 +531,7 @@ export class Partida {
   *faseDeAtaque(fase) {
     this.C.fase = fase; this.T.ataque = []; for (const x of this.T.naFase.filter(x => x.fase === 'attack_phase' && fase === 'attack')) if (!x.cond || this.condicao(x.cond, x.c)) yield* this.fazer(x.efeitos, x.c); if (fase === 'attack') this.comecaAtaque();
     for (;;) {
+      if (this.C.direto && this.ignoraLocal) for (const i of this.vivos()) i.local = false;
       const v = this.vivos().filter(i => this.alvejavel(i)); if (!v.length) return; const ops = [], partes = this.partes(), muitos = !!(this.J.volk || this.J.campo || this.J.tz || this.J.ap) && v.length > 6;
       if (this.C.quest?.exato) { const r = partes.length && !(fase === 'ranged' && this.camadas(v[0]) > 1) && this.exataQf(v[0], fase, partes); if (r) ops.push({ tipo: 'alvo', texto: tx`Domar ${v[0].nome} (${r.total} de ${r.needed})`, alvos: [v[0].id], v: [v[0]], sel: r.l }); }
       else if (muitos && partes.length) { for (const i of v) { if (fase === 'ranged' && this.camadas(i) > 1) continue; const r = this.contaAtaque([i], fase, partes); if (r.defeated) ops.push({ tipo: 'alvo', texto: this.fraseGrupo([i], r) ?? tx`Derrotar ${i.nome} (${r.total} de ${r.needed})`, alvos: [i.id], v: [i] }); } ops.push({ texto: tx('Atacar vários juntos'), junta: 1 }); }
@@ -589,7 +592,7 @@ export class Partida {
   }
   *combate({ inimigos, p = null, units = 'all', noturno = false, assalto = false, armadilha = false, quest = null }) {
     if (this.J.q && !armadilha) yield* this.antesDaLuta(inimigos, units); this.T.cura = 0;
-    this.C = { inimigos, p, units, noturno, fase: 'ranged', feridas: this.T.feridasFora ?? 0, assalto, pagos: [], derrotadosFase: [], quest, resgate: assalto && !!this.J.q && this.emResgate(p) }; const T = this.T; T.podeMover = false; T.move = 0; T.influence = 0; T.agiu = true; T.lutou = true; this.diz(tx`Combate: ${inimigos.map(i => i.nome).join(', ')}`);
+    this.C = { inimigos, p, units, noturno, fase: 'ranged', feridas: this.T.feridasFora ?? 0, assalto, direto: !!this.T.assaltoDireto && !quest && !armadilha, pagos: [], derrotadosFase: [], quest, resgate: assalto && !!this.J.q && this.emResgate(p) }; const T = this.T; T.podeMover = false; T.move = 0; T.influence = 0; T.agiu = true; T.lutou = true; this.diz(tx`Combate: ${inimigos.map(i => i.nome).join(', ')}`);
     const CC = this.C; if (this.J.qf && !armadilha) yield* this.antesQf(inimigos, p, assalto); for (const i of inimigos) if (!i.f.visivel) { i.f.visivel = true; this.trava(); }
     if (armadilha) { yield* this.bloqueia(); yield* this.recebe(); } else if (!quest?.semDistancia) yield* this.ataca('ranged'); if (!armadilha && this.vivos().length) { if (!CC.furtivo) { yield* this.bloqueia(); yield* this.recebe(); } yield* this.ataca('attack'); }
     const sobrou = this.vivos(); if (this.J.ap) this.soltaCavalos(inimigos); if (T.feridasFora !== undefined) T.feridasFora = this.C.feridas; this.C = null; if (!armadilha) { for (const x of T.fimCombate.splice(0)) yield* this.fazer(x.e.effects, x.c); T.semRegulares = false; T.martir = null; T.carga = 0; T.naFase = []; } T.ataque = []; T.bloqueio = []; T.move = 0; T.influence = 0; for (const i of sobrou) if (i.errante && i.f.persegue != null) i.f.cansado = true; if (T.tilesGanhos) yield* this.tilesGanhos(); if (this.J.qf && !armadilha) yield* this.depoisQf(CC); return sobrou;
