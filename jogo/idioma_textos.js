@@ -1825,6 +1825,8 @@ export const TEXTOS = {
   'Arraste para andar pelo mapa e use dois dedos para aproximar ou girar. Toque em um espaço para saber o que há nele ou para ir até lá.': ['Arraste para andar pelo mapa e use dois dedos para aproximar ou girar. Toque em um espaço para saber o que há nele ou para ir até lá.', 'Drag to look around the map and use two fingers to zoom or rotate. Tap a space to see what is there or to go to it.'],
   'Botões do mapa': ['Botões do mapa', 'Map buttons'],
   'Aproximar (+), afastar (−), girar (⟳), voltar ao seu herói (⌖) e, no 3D, mudar a inclinação (◩).': ['Aproximar (+), afastar (−), girar (⟳), voltar ao seu herói (⌖) e, no 3D, mudar a inclinação (◩).', 'Zoom in (+), zoom out (−), rotate (⟳), return to your hero (⌖) and, in 3D, change the tilt (◩).'],
+  'Ver o mapa': ['Ver o mapa', 'See the map'],
+  'Abrir o painel': ['Abrir o painel', 'Open the panel'],
   'Jeito de ver o mapa': ['Jeito de ver o mapa', 'Map view'],
   'A partida abre com a mesa em 3D. Toque aqui para trocar pelo desenho ou pelas fotos das peças.': ['A partida abre com a mesa em 3D. Toque aqui para trocar pelo desenho ou pelas fotos das peças.', 'The game opens with the table in 3D. Tap here to switch to the drawing or the tile photos.'],
   'Inimigos do combate': ['Inimigos do combate', 'Enemies in combat'],

@@ -1,5 +1,5 @@
 // Shades of Tezla: líderes de facção, Necropolis, Graveyard, Hidden Valley, cities em ruínas, Ambush, Pursuit e começar no Level 3.
-import { tx } from '../idioma.js?v=59'; import { centro, distancia, vizinhos } from './mapa.js?v=59'; import { BASICAS, COR_M } from './efeitos.js?v=59'; import { LINHAS_FAME } from './contas.js?v=59';
+import { tx } from '../idioma.js?v=60'; import { centro, distancia, vizinhos } from './mapa.js?v=60'; import { BASICAS, COR_M } from './efeitos.js?v=60'; import { LINHAS_FAME } from './contas.js?v=60';
 export const TEZLA = ['life_and_death', 'realm_of_the_dead', 'hidden_valley', 'lost_relic'];
 /** Regras opcionais do mesmo manual, que valem em qualquer cenário. */
 export const VARIANTES = ['emboscada', 'perseguicao', 'nivel3', 'cavalos', 'quests', 'quests_fas', 'duelo'];
