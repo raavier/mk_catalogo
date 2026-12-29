@@ -1,6 +1,6 @@
 // O painel da partida: ordem das opções, fases do combate, brilho da mão e as peças da tela.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { arruma, brilho, fasesDe } from '../painel.js?v=54';
+import { arruma, brilho, fasesDe } from '../painel.js?v=55';
 const le = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const todas = (l, r) => assert.deepEqual([...r.frente, ...r.meio, ...r.mapa].sort((a, b) => a - b), l.map((o, i) => [o, i]).filter(([o]) => !['carta', 'lado'].includes(o.tipo)).map(([, i]) => i), 'nenhuma opção some nem repete');
 test('no turno, a ação do local vem na frente e os movimentos vão para a lista', () => {

@@ -1,6 +1,6 @@
 // Resumo da partida: como acabou, de onde vieram os pontos e os números de cada um. Também vira um texto para mandar aos amigos.
 // Só faz contas em cima da partida refeita; não mexe nela nem na tela.
-import { tx } from './idioma.js?v=54';
+import { tx } from './idioma.js?v=55';
 
 const FERIDA = 'wound';
 export const zonasDe = h => ['mao', 'deck', 'descarte', 'jogo', 'deLado', 'guardadas'].flatMap(z => h[z] ?? []), feridasDe = h => zonasDe(h).filter(x => x.key === FERIDA).length + h.units.reduce((s, u) => s + (u.feridas || 0), 0);
