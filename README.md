@@ -219,6 +219,7 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 - Mesa em partes: `jogo/vitrine.js` recebe a lista de partes de `pinta()` (ícone, nome, quantas cartas e o que mostrar). No computador vira o trilho à esquerda do mapa (`#trilho` e `#vitrine`); no celular, as abas da janela `#mesa`. A ficha de um espaço (`dentroDoEspaco`) serve para o toque e para a prévia do mouse (`#espia`), sempre com terreno e custo no alto.
 - Quanto custa chegar: `P.rota(p, heroi)` em `motor/partida.js` acha o caminho mais barato até um espaço sem mexer na partida, e diz se ele causa luta. Usa a mesma varredura de `alcance()`.
 - Fechar janelas: no computador, o botão de baixo (`.fecha` ou `.sai`); no celular, o X do canto, que `poeX` põe sozinho e que aciona esse mesmo botão.
+- Combate com vários inimigos: `#todos` mostra o total acima de `#luta`. No computador os inimigos ficam em lista; no celular, passam para o lado com o dedo.
 - `fontes/`: Grenze Gotisch (títulos) e Alegreya Sans (texto), licença OFL, reduzidas às letras que o app usa. Uma pasta nova na raiz tem de entrar na lista do `publicar.sh`.
 - `jogo/novidades.js` é o histórico de versões. **Toda versão nova ganha uma entrada no começo**; `testes/novidades.test.js` cobra.
 

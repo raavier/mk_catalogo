@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=58';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=58';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=58';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=58'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=58'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=58'; import { APOC, METODOS_APOC } from './apocalipse.js?v=58'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=58';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=58'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=58'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=58';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=58'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=58';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=58';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=59';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=59';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=59';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=59'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=59'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=59'; import { APOC, METODOS_APOC } from './apocalipse.js?v=59'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=59';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=59'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=59'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=59';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=59'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=59';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=59';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -540,7 +540,7 @@ export class Partida {
       const partes = this.partes(), de = g => { const r = this.contaAtaque(g), vale = this.selecao(g, F, partes).map(n => partes[n]); const impossivel = F === 'ranged' && g.some(i => this.camadas(i) > 1); return { ...r, defeated: r.defeated && !impossivel, impossivel, metade: r.total < soma(vale.map(p => p.value)), fora: soma(partes.map(p => p.value)) > soma(vale.map(p => p.value)) }; };
       return { tipo: 'ataque', alvos: v.map(i => ({ id: i.id, ...de([i]) })), todos: v.length > 1 ? de(v) : null };
     }
-    if (F === 'block') return { tipo: 'bloqueio', alvos: this.ataquesAbertos().map(o => { const r = this.contaBloqueio(o), h = this.abil(o.a), bruto = soma(this.blocos(o).map(b => (typeof b.value === 'function' ? b.value(o) : b.value) * (b.dobra && h.includes(b.dobra) ? 2 : 1))); return { id: o.i.id, ataque: o.a, ...r, metade: r.total < bruto, wounds: Math.ceil(danoTotal({ value: o.a.value, abilities: h }) / this.nv.armor), hab: h }; }) };
+    if (F === 'block') { const alvos = this.ataquesAbertos().map(o => { const r = this.contaBloqueio(o), h = this.abil(o.a), bruto = soma(this.blocos(o).map(b => (typeof b.value === 'function' ? b.value(o) : b.value) * (b.dobra && h.includes(b.dobra) ? 2 : 1))); return { id: o.i.id, ataque: o.a, ...r, metade: r.total < bruto, wounds: Math.ceil(danoTotal({ value: o.a.value, abilities: h }) / this.nv.armor), hab: h }; }); return { tipo: 'bloqueio', alvos, todos: alvos.length > 1 ? { needed: soma(alvos.map(x => x.needed)), partes: alvos.map(x => x.needed) } : null }; } // `todos` é só a soma: cada bloqueio gasta tudo o que foi acumulado, e a sobra se perde
     return null;
   }
   *ataca(fase) { this.C.derrotadosFase = []; yield* this.faseDeAtaque(fase); if (this.C.fase) yield* this.fechaFase(); }

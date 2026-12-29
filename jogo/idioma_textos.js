@@ -2174,4 +2174,7 @@ export const TEXTOS = {
   'Sem luta, custa {0}.': ['Sem luta, custa {0}.', 'Without a fight it costs {0}.'],
   'Movimento que o seu herói gasta daqui até lá, pelo caminho mais barato': ['Movimento que o seu herói gasta daqui até lá, pelo caminho mais barato', 'Move your hero spends to get there, by the cheapest path'],
   'Role para ver mais': ['Role para ver mais', 'Scroll for more'],
+  'Para bloquear todos: ': ['Para bloquear todos: ', 'To block them all: '],
+  'O que sobra em um não passa para o outro.': ['O que sobra em um não passa para o outro.', 'Extra Block does not carry over to the next.'],
+  'Bloqueio {0}': ['Bloqueio {0}', 'Block {0}'],
 };
