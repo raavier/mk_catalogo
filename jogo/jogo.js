@@ -1,11 +1,11 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { BASE, RESUMO_BASE } from './motor/base.js?v=51'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=51';
-import { avisoFim } from './motor/aviso.js?v=51';
-import { Partida } from './motor/partida.js?v=51';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=51'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=51'; import { SETAS } from './motor/volkare.js?v=51'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=51'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=51'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=51'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=51'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=51'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=51';
-import { NOVIDADES } from './novidades.js?v=51'; import { citadas as citadasEm } from './citadas.js?v=51'; import { COR, COR_M, golpe } from './motor/efeitos.js?v=51';
-import * as O from './online.js?v=51'; import * as Placar from './placar.js?v=51'; import * as Relato from './relato.js?v=51'; import * as Resumo from './resumo.js?v=51'; import * as Desafio from './desafio.js?v=51'; import * as Conquistas from './conquistas.js?v=51'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=51'; import * as Som from './som.js?v=51'; import * as Guia from './guia.js?v=51';
-import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=51';
+import { BASE, RESUMO_BASE } from './motor/base.js?v=52'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=52';
+import { avisoFim } from './motor/aviso.js?v=52';
+import { Partida } from './motor/partida.js?v=52';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=52'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=52'; import { SETAS } from './motor/volkare.js?v=52'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=52'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=52'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=52'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=52'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=52'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=52';
+import { NOVIDADES } from './novidades.js?v=52'; import { ensaia, percorre } from './ensaio.js?v=52'; import { citadas as citadasEm } from './citadas.js?v=52'; import { COR, COR_M, golpe } from './motor/efeitos.js?v=52';
+import * as O from './online.js?v=52'; import * as Placar from './placar.js?v=52'; import * as Relato from './relato.js?v=52'; import * as Resumo from './resumo.js?v=52'; import * as Desafio from './desafio.js?v=52'; import * as Conquistas from './conquistas.js?v=52'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=52'; import * as Som from './som.js?v=52'; import * as Guia from './guia.js?v=52';
+import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=52';
 /* global blobDe, S, entrar, lerBlob, lerDados, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 18, motorDe = async v => !v || [9, 10, 11, 12, 13, 14, 15, 16, 17, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -106,7 +106,20 @@ function encena(f, meu = true) {
   f(); if (!ON) return; const autos = (P.autos ?? []).slice(a.autos).filter(x => x.quem === ON.eu), l = lances(a, retratoDe(P, ON.eu), autos); if (meu) { const x = [...autos.map(x => tx`Sem escolha: ${x.texto} → ${x.opcao}`), ...P.log.slice(log), ...l.map(e => frase1(e, nm))]; if (x.length) ON.feito = x; }
   pinta(true); Som.ambiente(P.C ? 'luta' : P.J.noite ? 'noite' : 'dia'); if (Object.keys(P.J.tiles).length > tiles) Som.toca('tile'); else if (EU().pos !== pos) Som.toca('passo'); if (C && (C.inimigos ?? []).flatMap(i => i.ataques.filter(x => x.bloqueado)).length > bloq) Som.toca('bloqueio'); if (!era && minhaVez() && P.varios) Som.toca('turno'); oPalco().toca(l, rects).catch(e => { console.error(e); Palco.para(); });
 }
-function responde(i) { if (!minhaVez()) return; $('#dlg').close(); let ruim = null; encena(() => { try { joga(i); } catch (e) { ruim = e; return; } ON.novas = []; guarda(); }); if (ruim) erro(ruim); }
+// ---------- antes do que não tem volta ----------
+/** Avisar em toda jogada sem volta: fica guardado neste aparelho, e começa desligado. O fim do combate pergunta sempre. */
+const avisaSemVolta = () => localStorage.getItem('mk_jogo_avisa') === '1', ligaAviso = x => localStorage.setItem('mk_jogo_avisa', x ? '1' : '0');
+/** Faz a jogada `vai`; se ela encerra o combate ou a pessoa pediu o aviso, e não há volta, pergunta antes. `ensaio(Q)` é a mesma jogada, na cópia. */
+function pergunta(ensaio, o, vai) {
+  const d = $('#dlg'), toda = avisaSemVolta(); d.close(); if (!toda && (!P.C || o?.tipo === 'fase')) return vai();
+  let r; try { r = ensaia(P, ensaio); } catch { return vai(); } const luta = r.acabaLuta && o?.tipo !== 'fase'; if (!r.semVolta || (!luta && !toda)) return vai();
+  const on = ON, n = P.respostas.length; d.classList.remove('largo'); troca(d, el('h2', {}, luta ? tx('Encerrar o combate?') : tx('Esta jogada não tem volta')), o ? el('p', {}, el('b', {}, o.texto)) : null,
+    el('p', {}, luta ? tx('Com esta jogada o combate acaba e o jogo segue, revelando algo novo. Depois disso, não dá para voltar.') : tx('Ela revela algo novo. Depois disso, não dá para voltar.')),
+    el('button', { class: 'pri', id: 'bSegue', onclick: () => { d.close(); if (ON === on && P.respostas.length === n && minhaVez()) vai(); } }, luta ? tx('Encerrar o combate') : tx('Continuar')), el('button', { id: 'bAinda', onclick: () => d.close() }, tx('Ainda não')),
+    el('label', { class: 'guiaOp' }, el('input', { type: 'checkbox', id: 'cAvisa', checked: toda, onchange: e => ligaAviso(e.target.checked) }), el('span', {}, tx('Avisar antes de toda jogada sem volta'), el('small', {}, tx('Dá para mudar no menu da partida (⋯).'))))); d.showModal();
+}
+function responde(i) { if (!minhaVez()) return; pergunta(Q => Q.responder(i), P.pedido.opcoes[i], () => respondeJa(i)); }
+function respondeJa(i) { let ruim = null; encena(() => { try { joga(i); } catch (e) { ruim = e; return; } ON.novas = []; guarda(); }); if (ruim) erro(ruim); }
 function erro(e) { console.error(e); Relato.anotaErro(e); const d = $('#dlg'); troca(d, el('h2', {}, tx('O jogo travou nesta jogada')), el('p', {}, tx(e.message)), el('button', { 'data-decide': '1', onclick() { P = new P.constructor(dados, P.config, P.respostas.slice(0, -1)); globalThis.partida = P; guarda(); d.close(); pinta(); } }, tx('Voltar uma jogada')), el('button', { onclick: () => relata() }, tx('Relatar um problema'))); if (!d.open) d.showModal(); }
 
 // ---------- mapa ----------
@@ -173,7 +186,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 $('#troca').onclick = () => { modo = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** Toda partida abre em 3D, que só é baixado nessa hora. Se o aparelho não conseguir, ficam as fotos até o app ser reaberto. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=51').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=52').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
@@ -283,10 +296,10 @@ const previaMapa = () => { if (!minhaVez() || !P.alcance || !P.pedido.opcoes.som
 /** Espaços do caminho mais barato até p, sem contar onde o herói está. */
 function trajeto(a, p) { const x = a.lutas.get(p) && !a.livres.has(p) ? a.lutas.get(p) : a.livres.get(p) ?? a.exploras.get(p), l = [p]; for (let q = x.de; q && q !== EU().pos; q = a.livres.get(q).de) l.unshift(q); return l; }
 /** Anda passo a passo. Para no caminho se algo novo aparecer, para dar a chance de mudar de ideia. */
-function vai(l) {
-  $('#dlg').close(); if (!minhaVez()) return; const lim = P.limite; let parou = false, ruim = null; encena(() => {
-  try { for (const [n, p] of l.entries()) { const i = P.pedido.opcoes.findIndex(o => o.espaco === p && ['mover', 'explorar'].includes(o.tipo)); if (i < 0) { parou = true; break; } joga(i); if (P.limite !== lim && n < l.length - 1) { parou = true; break; } if (!minhaVez()) break; } } catch (e) { ruim = e; return; }
-  ON.novas = []; guarda(); }); if (ruim) return erro(ruim); if (parou) aviso(tx`Parei no caminho: ${P.motivo}. Você decide se continua.`);
+function vai(l) { if (!minhaVez()) return; pergunta(Q => percorre(Q, l, i => Q.responder(i)), null, () => vaiJa(l)); }
+function vaiJa(l) {
+  let parou = false, ruim = null; encena(() => { try { parou = percorre(P, l, joga); } catch (e) { ruim = e; return; } ON.novas = []; guarda(); });
+  if (ruim) return erro(ruim); if (parou) aviso(tx`Parei no caminho: ${P.motivo}. Você decide se continua.`);
 }
 function botaoIr(a, p) {
   const x = a?.livres.get(p) ?? a?.lutas.get(p) ?? a?.exploras.get(p); if (!x) return null; const l = trajeto(a, p), sobra = P.T.move - x.custo;
@@ -586,6 +599,7 @@ const botaoResumo = () => el('button', { id: 'bResumo', onclick: () => mostraRes
 function ajustes() {
   const muda = f => () => { f(); $('#dlg').close(); menu(); }, op = (on, t, f, id) => el('button', { id, class: on ? 'on' : '', 'aria-pressed': String(on), onclick: muda(f) }, t);
   return [el('h3', {}, tx('Ritmo das animações')), el('div', { class: 'lado' }, [['calmo', tx('Calmo')], ['normal', tx('Normal')], ['direto', tx('Sem animação')]].map(([k, t]) => op(ritmo() === k, t, () => localStorage.setItem('mk_jogo_ritmo', k), `r_${k}`))), el('p', { class: 'peq' }, tx('Tocar na tela durante uma animação pula para o fim.')), el('h3', {}, tx('Som')), el('div', { class: 'lado' }, op(Som.ligado.sons, Som.ligado.sons ? tx('Efeitos: ligados') : tx('Efeitos: desligados'), () => { Som.ligado.sons = !Som.ligado.sons; Som.toca('cristal'); }, 's_sons'), op(Som.ligado.musica, Som.ligado.musica ? tx('Música: ligada') : tx('Música: desligada'), () => { Som.ligado.musica = !Som.ligado.musica; }, 's_musica')),
+    el('h3', {}, tx('Jogadas sem volta')), el('div', { class: 'lado' }, op(avisaSemVolta(), avisaSemVolta() ? tx('Avisar em todas: ligado') : tx('Avisar em todas: desligado'), () => ligaAviso(!avisaSemVolta()), 's_volta')), el('p', { class: 'peq' }, tx('Pergunta antes de cada jogada que revela algo novo e não pode ser desfeita. O fim do combate sempre pergunta.')),
     el('h3', {}, tx('Conhecendo juntos')), el('div', { class: 'lado' }, op(Guia.ligado(), Guia.ligado() ? tx('Ao abrir: ligado') : tx('Ao abrir: desligado'), () => Guia.liga(!Guia.ligado()), 's_guia'), el('button', { id: 'bGuiaJogo', onclick() { $('#dlg').close(); Guia.mostra('jogo'); } }, tx('Ver agora')))];
 }
 Som.prepara(() => !!ON);

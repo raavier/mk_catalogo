@@ -232,6 +232,7 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 ## Partidas online
 
 - Cada partida é um documento `partidas/<id>` no Firestore, com a configuração, os jogadores e a lista de respostas. Refazer as respostas refaz a partida, então qualquer aparelho com a conta continua de onde parou.
+- Antes do que não tem volta (`jogo/ensaio.js`): o app refaz a jogada numa cópia da partida e olha se `limite` avança. O fim do combate pergunta sempre; as outras jogadas, só com a opção do menu ligada (`mk_jogo_avisa`, no aparelho). Não é regra do motor: a pergunta não entra nas respostas.
 - As jogadas são enviadas 3 segundos depois da última, e na hora em que a vez passa. Quem espera pergunta a cada 3 segundos se a versão mudou, e só então baixa a partida; o intervalo sobe para 5 e 15 segundos quando ninguém joga há 5 e 20 minutos (`intervalo`, em `jogo/online.js`). Cada pergunta conta 2 leituras das 50 mil grátis por dia, por causa das regras. Sem conexão, ficam no aparelho e são enviadas depois.
 - Modos: solo, cooperativo (Full e Blitz Cooperation) e competitivo (First Reconnaissance, Full e Blitz Conquest). O combate entre jogadores é opcional.
 - **Antes de mudar uma regra no motor** que altere partidas em andamento: copie `jogo/motor/` para `jogo/motores/<REGRAS atual>/` e some 1 em `REGRAS`, no `jogo.js`. Cada partida continua com as regras e os dados (`logica.json`) com que começou. Na cópia, troque `../idioma.js` por `../../idioma.js`.
