@@ -2159,4 +2159,5 @@ export const TEXTOS = {
   'Girar e inclinar o mapa, trocar o 3D por desenho ou fotos, idioma, som e a saída para a lista de partidas.': ['Girar e inclinar o mapa, trocar o 3D por desenho ou fotos, idioma, som e a saída para a lista de partidas.', 'Rotate and tilt the map, switch 3D for a drawing or photos, language, sound and the way back to your games.'],
   'Centralizar': ['Centralizar', 'Center'],
   'Perdeu o herói de vista? Este botão mostra o mapa todo de novo.': ['Perdeu o herói de vista? Este botão mostra o mapa todo de novo.', 'Lost sight of your hero? This button shows the whole map again.'],
+  'Passe o dedo pelas cartas para ler cada uma. Toque, ou puxe para cima, para escolher como jogar. As apagadas não servem agora.': ['Passe o dedo pelas cartas para ler cada uma. Toque, ou puxe para cima, para escolher como jogar. As apagadas não servem agora.', 'Slide your finger over the cards to read each one. Tap, or pull up, to choose how to play. Dimmed cards cannot be used now.'],
 };

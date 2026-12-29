@@ -7,6 +7,7 @@ function nota(c, para, t, f, pico, dura, tipo = 'sine', ataque = .005, fFim) { c
 let ruidoB = new WeakMap();
 function ruido(c, para, t, f, q, pico, dura, tipo = 'bandpass', fFim, ataque = .004) { let b = ruidoB.get(c); if (!b) { b = c.createBuffer(1, c.sampleRate, c.sampleRate); const d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; ruidoB.set(c, b); } const s = c.createBufferSource(), k = c.createBiquadFilter(), g = env(c, t, pico, ataque, dura); s.buffer = b; s.loop = true; k.type = tipo; k.frequency.setValueAtTime(f, t); if (fFim) k.frequency.exponentialRampToValueAtTime(fFim, t + dura); k.Q.value = q; s.connect(k).connect(g).connect(para); s.start(t, Math.random() * .8); s.stop(t + dura + .05); }
 export const EFEITOS = {
+  passa: (c, s, t) => { ruido(c, s, t, 3600, .7, .05, .035, 'bandpass', 2400); },
   carta: (c, s, t) => { ruido(c, s, t, 2600, .8, .35, .09, 'bandpass', 1200); ruido(c, s, t + .07, 900, 1, .25, .06); },
   descarta: (c, s, t) => { ruido(c, s, t, 3200, .7, .4, .32, 'bandpass', 500, .06); ruido(c, s, t + .28, 500, 1, .3, .07); },
   compra: (c, s, t) => { for (let i = 0; i < 4; i++) ruido(c, s, t + i * .1, 2200 + 250 * i, 1, .3, .08, 'bandpass', 1300); },

@@ -29,7 +29,7 @@ export const PASSOS = {
     { id: 'cam', alvos: ['#cam'], titulo: () => tx('Centralizar'), texto: () => tx('Perdeu o herói de vista? Este botão mostra o mapa todo de novo.') },
     { id: 'luta', alvos: ['#luta'], titulo: () => tx('Inimigos do combate'), texto: () => tx('Toque em um inimigo para ver o que ele faz. As barras mostram quanto falta para bloquear ou derrotar.') },
     { id: 'pergunta', alvos: ['#painel'], titulo: () => tx('O que fazer agora'), texto: () => tx('Aqui o jogo diz o que espera de você, e os botões são as suas opções. Na dúvida, olhe sempre para cá.') },
-    { id: 'mao', alvos: ['#mao'], titulo: () => tx('Sua mão'), texto: () => tx('Toque em uma carta para ler e escolher como jogar. As apagadas não servem neste momento. Arraste para o lado para ver todas.') },
+    { id: 'mao', alvos: ['#mao'], titulo: () => tx('Sua mão'), texto: () => tx('Passe o dedo pelas cartas para ler cada uma. Toque, ou puxe para cima, para escolher como jogar. As apagadas não servem agora.') },
     { id: 'mesa', alvos: ['#bMesa'], titulo: () => tx('Mesa'), texto: () => tx('Suas Unidades e Poderes, as ofertas de cartas e os outros jogadores.') },
     { id: 'diario', alvos: ['#bDiario'], titulo: () => tx('Diário'), texto: () => tx('Tudo o que já aconteceu na partida, em ordem.') },
     { id: 'relata', alvos: ['#bMenu'], titulo: () => tx('Relatar, sugerir ou elogiar'), texto: () => tx('Achou algo errado ou teve uma ideia? Toque nos três pontinhos e em Relatar, sugerir ou elogiar. A partida vai junto, para refazermos o que aconteceu.') },
