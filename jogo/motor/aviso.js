@@ -1,5 +1,5 @@
 // Aviso de fim: diz se este é o último turno, da Rodada ou da partida, e por quê. Só lê o estado.
-import { tx } from '../idioma.js?v=52';
+import { tx } from '../idioma.js?v=53';
 
 /** O que avisar ao herói `eu`: { nivel: 'ultimo' | 'perto', titulo, porque: [frases] }, ou null. */
 export function avisoFim(P, eu) {
@@ -15,4 +15,10 @@ export function avisoFim(P, eu) {
   if (semDeck && !H.mao.length) return { nivel: 'ultimo', titulo: acaba && !P.varios ? tx('Último turno da partida') : tx('Seu último turno neste Round'), porque: [tx('Seu Deed deck e sua mão acabaram. Se continuar assim, no próximo turno você só anuncia o fim do Round.'), ...fecha] };
   if (!semDeck && !semDummy) return null;
   return { nivel: 'perto', titulo: semDeck ? tx('Seu Deed deck acabou') : tx('Depois deste, só mais um turno'), porque: [semDeck ? tx('Se terminar este turno sem cartas na mão, ele é o seu último neste Round. Com cartas na mão, no próximo turno você escolhe entre jogar e anunciar o fim do Round.') : null, semDummy ? tx('O baralho do Dummy acabou: na vez dele, ele anuncia o fim do Round. Depois disso, cada jogador tem só mais um turno.') : null, ...fecha].filter(Boolean) };
+}
+
+/** Magic Familiars pede mana de cor básica além da Influence. Verdade quando dá para recrutar neste local e só a mana falta. */
+export function faltaMana(P) {
+  const pd = P.pedido, x = 'magic_familiars'; if (!P.T?.recrutando || P.C || !pd?.opcoes.some(o => o.fim) || !P.J.ofertaUnits.includes(x)) return false;
+  const aqui = P.icones(P.J.mapa[P.H.pos]) ?? []; return P.def(x).recruit.sites.some(s => aqui.includes(s)) && !['red', 'blue', 'white', 'green'].some(c => P.podePagar([c]));
 }

@@ -1,5 +1,5 @@
 // "Conhecendo juntos": o passeio que mostra cada botão na primeira vez. Só olha a tela: não responde nada pela pessoa nem mexe na partida.
-import { tx } from './idioma.js?v=52';
+import { tx } from './idioma.js?v=53';
 
 /** Neste aparelho ficam guardadas as partes que não devem mais aparecer sozinhas: "lista", "jogo" ou "lista jogo". */
 export const CHAVE = 'mk_jogo_guia', PARTES = ['lista', 'jogo'];
@@ -8,13 +8,11 @@ export const CHAVE = 'mk_jogo_guia', PARTES = ['lista', 'jogo'];
 export const PASSOS = {
   lista: [
     { id: 'oi', titulo: () => tx('Conhecendo juntos'), texto: () => tx('Um passeio rápido pelos botões desta tela. Nada é apertado de verdade, e dá para pular quando quiser.') },
-    { id: 'nova', alvos: ['#vInicio button.pri'], titulo: () => tx('Nova partida'), texto: () => tx('Comece por aqui. O jogo pergunta uma coisa por vez: jogar só ou com outras pessoas, o cenário, as expansões e o seu herói.') },
-    { id: 'partida', alvos: ['#vInicio .partida'], titulo: () => tx('Suas partidas'), texto: () => tx('Toque em uma partida para continuar de onde parou. As que estão na sua vez vêm primeiro.') },
-    { id: 'estat', alvos: ['#bEstat'], titulo: () => tx('Estatísticas'), texto: () => tx('Partidas, vitórias e pontuações, por pessoa, por herói e por cenário.') },
-    { id: 'relatos', alvos: ['#bRelatos'], titulo: () => tx('Problemas, sugestões e elogios'), texto: () => tx('Algo deu errado, teve uma ideia ou gostou de alguma coisa? Escreva aqui. A resposta aparece no mesmo lugar.') },
-    { id: 'instala', alvos: ['#bInstala'], titulo: () => tx('Instalar no celular'), texto: () => tx('Coloca o jogo na tela inicial, para abrir em tela cheia como um aplicativo.') },
-    { id: 'idioma', alvos: ['#vInicio .idioma'], titulo: () => tx('Idioma'), texto: () => tx('Troca todo o jogo entre português e inglês, a qualquer momento.') },
-    { id: 'sair', alvos: ['#bSair'], titulo: () => tx('Sair desta conta'), texto: () => tx('Sai só neste aparelho. As partidas continuam guardadas online.') },
+    { id: 'nova', alvos: ['#bNova'], titulo: () => tx('Nova partida'), texto: () => tx('Comece por aqui. O jogo pergunta uma coisa por vez: jogar só ou com outras pessoas, o cenário, as expansões e o seu herói.') },
+    { id: 'partida', alvos: ['#destaque:has(#bContinua)'], titulo: () => tx('Sua partida'), texto: () => tx('A partida que espera por você fica aqui em cima. As outras aparecem mais abaixo.') },
+    { id: 'desafio', alvos: ['#placar'], titulo: () => tx('Desafio da semana'), texto: () => tx('Toda semana, o mesmo cenário e o mesmo herói para todos. Vale o seu melhor resultado.') },
+    { id: 'estat', alvos: ['#bEstat', '#bPerfil'], titulo: () => tx('Estatísticas e perfil'), texto: () => tx('Partidas, vitórias e pontuações. No perfil ficam as medalhas e as conquistas.') },
+    { id: 'mais', alvos: ['#bMais'], titulo: () => tx('Mais'), texto: () => tx('Idioma, instalar no celular, novidades e sair. Teve um problema ou uma ideia? É por aqui que você escreve.') },
     { id: 'fim', fim: true },
   ],
   jogo: [

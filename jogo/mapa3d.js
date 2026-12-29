@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=52';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=52'; import { gira } from './motor/quests.js?v=52';
+import * as T from './vendor/three.js?v=53';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=53'; import { gira } from './motor/quests.js?v=53';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 /** Heróis sem figura nos modelos: a peça com o retrato de cada um (12 lados, fundo transparente), que fica em pé no lugar dela. */
@@ -255,7 +255,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
       });
     }
     encena(luta.l, fichas, corpos); pintaDados(E, Math.max(luta.fim, caiu - 400)); for (const c of filme) c.f(0); if (filme.length && !E.t0) { if (!faltam) comeca(E); else setTimeout(comeca, E.espera ?? 1200, E); }
-    sol.color.set(J.noite ? '#b9ccff' : '#fff3dc'); sol.intensity = J.noite ? 2.4 : 3.2; ceu.color.set(J.noite ? '#c3d0ff' : '#fff'); ceu.intensity = J.noite ? 2 : 2.6; if (cam) aponta(cam, cam.escala); pede();
+    sol.color.set(J.noite ? '#b9ccff' : '#fff3dc'); sol.intensity = J.noite ? 2.4 : 3.2; ceu.color.set(J.noite ? '#c3d0ff' : '#fff'); ceu.intensity = J.noite ? 2 : 2.6; mesa.material.color.set(J.noite ? '#10142b' : '#23170f'); if (cam) aponta(cam, cam.escala); pede();
   }
 
   /** `c` é a mesma câmera dos mapas planos (centro, zoom e giro); `t` é a inclinação, em graus: 90 = vista de cima. */

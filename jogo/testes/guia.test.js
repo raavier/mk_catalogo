@@ -1,14 +1,14 @@
 // Conhecendo juntos: a ordem dos passos, o que fica guardado e onde o balão cabe.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { conta, lugarDoBalao, marca, PARTES, PASSOS, quantoRolar, uniao, vistas, vizinho } from '../guia.js';
-import { usaIdioma } from '../idioma.js?v=52';
+import { usaIdioma } from '../idioma.js?v=53';
 const existe = (...fora) => p => !fora.includes(p.id);
 test('cada parte guarda o seu "não mostrar mais"', () => {
   assert.deepEqual(vistas(null), []); assert.deepEqual(vistas('jogo lixo lista jogo'), PARTES); assert.equal(marca(null, 'lista', true), 'lista'); assert.equal(marca('lista', 'jogo', true), 'lista jogo');
   assert.equal(marca('lista jogo', 'lista', false), 'jogo'); assert.equal(marca('lista', 'lista', true), 'lista'); assert.equal(marca('', 'jogo', false), '');
 });
 test('avança e volta pulando o que não está na tela', () => {
-  const l = PASSOS.lista, k = id => l.findIndex(p => p.id === id), sem = existe('partida', 'instala');
+  const l = PASSOS.lista, k = id => l.findIndex(p => p.id === id), sem = existe('partida', 'desafio');
   assert.equal(vizinho(l, k('nova'), 1, sem), k('estat')); assert.equal(vizinho(l, k('estat'), -1, sem), k('nova')); assert.equal(vizinho(l, 0, -1, sem), -1); assert.equal(vizinho(l, l.length - 1, 1, sem), -1);
   assert.deepEqual(conta(l, 0, sem), [1, l.length - 2]); assert.deepEqual(conta(l, l.length - 1, sem), [l.length - 2, l.length - 2]); assert.deepEqual(conta(l, k('partida'), sem), [3, l.length - 1]);
 });

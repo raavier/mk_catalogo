@@ -212,6 +212,8 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 ## Tela inicial e novidades
 
 - Em tela larga (1100 px ou mais): novidades à esquerda, partidas no meio, classificação da semana à direita. No celular, a classificação fica em cima (os 5 primeiros e você) e as novidades abrem por um botão ou pelo número da versão, no canto.
+- Dia e noite: `fase.js` põe a classe `dia` ou `noite` na página antes dos estilos, e as cores de `estilo.css` mudam com ela. Fora da partida vale o relógio do aparelho (6h às 18h é dia); dentro, a Rodada (`Fase.poe` em `pinta`). `jogo/ceu.js` desenha a paisagem da entrada e da tela inicial, sem nenhuma arte do jogo.
+- `fontes/`: Grenze Gotisch (títulos) e Alegreya Sans (texto), licença OFL, reduzidas às letras que o app usa. Uma pasta nova na raiz tem de entrar na lista do `publicar.sh`.
 - `jogo/novidades.js` é o histórico de versões. **Toda versão nova ganha uma entrada no começo**; `testes/novidades.test.js` cobra.
 
 ## Escolhas de carta e avisos na luta

@@ -1,0 +1,19 @@
+// O céu e a troca de dia para noite, e o aviso de mana dos Magic Familiars.
+import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import vm from 'node:vm';
+import { roda, terra } from '../ceu.js'; import { faltaMana } from '../motor/aviso.js?v=53'; import { Partida } from '../motor/partida.js?v=53'; import { dados } from './dados.js';
+const raiz = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
+function fase(hora) { const classes = new Set(), giros = []; const x = { Event: class {}, dispatchEvent() {}, document: { querySelector: () => null, documentElement: { classList: { toggle: (c, s) => s ? classes.add(c) : classes.delete(c) }, style: { setProperty: (n, v) => giros.push(v) } } }, Date: class { getHours() { return hora.h; } } }; vm.runInNewContext(raiz('fase.js'), x); return { F: x.Fase, classes, giros }; }
+test('fora da partida vale o relógio, dentro vale o que a partida diz, e a roda só anda para um lado', () => {
+  const hora = { h: 5 }, { F, classes, giros } = fase(hora); assert.equal(F.atual, 'noite'); hora.h = 6; F.relogio(); assert.deepEqual([...classes], ['dia']); hora.h = 17; F.relogio(); assert.equal(F.atual, 'dia'); hora.h = 18; F.relogio(); assert.equal(F.atual, 'noite');
+  F.poe('dia'); F.poe('dia'); assert.equal(F.atual, 'dia'); F.relogio(); assert.equal(F.atual, 'noite'); const g = giros.map(parseFloat); assert.ok(g.every((x, i) => !i || x === g[i - 1] - 180), g.join()); assert.equal(g[0], -180);
+});
+test('o toque no céu troca a cor, e outro toque devolve ao relógio', () => { const hora = { h: 12 }, { F } = fase(hora); F.troca(); assert.equal(F.atual, 'noite'); F.relogio(); assert.equal(F.atual, 'noite'); F.troca(); hora.h = 20; F.relogio(); assert.equal(F.atual, 'noite'); hora.h = 12; F.relogio(); assert.equal(F.atual, 'dia'); });
+test('a terra de dia e a de noite têm a mesma forma, e o astro de baixo fica escondido', () => {
+  const forma = s => s.replace(/#[0-9a-f]{6}/g, ''); for (const [W, H, tela] of [[360, 480], [390, 844, true], [820, 480], [1366, 480], [1366, 820, true], [1920, 995, true]]) { const a = terra(W, H, 'dia'), b = terra(W, H, 'noite'); assert.notEqual(a, b); assert.equal(forma(a), forma(b)); assert.ok(!/NaN|undefined/.test(a)); const { x, y, r } = roda(W, H, tela); assert.ok(x > 30 && x < W - 30 && y > 40 && y + 2 * r - 25 > H, `${W}x${H}`); }
+});
+test('as duas páginas carregam a fase antes dos estilos e deixam usar as letras', () => { for (const f of ['index.html', 'jogo/index.html']) { const s = raiz(f); assert.ok(s.indexOf('fase.js') > 0 && s.indexOf('fase.js') < s.indexOf('rel="stylesheet"')); assert.match(s, /font-src 'self'/); assert.ok(s.indexOf('theme-color') < s.indexOf('fase.js')); } for (const x of ['fase.js', 'fontes']) assert.match(raiz('publicar.sh'), new RegExp(`git archive HEAD.*\\b${x}\\b`)); });
+test('Magic Familiars: avisa só quando o que falta é a mana', () => {
+  const P = new Partida(dados, { cenario: 'solo_blitz', herois: ['goldyx'], semente: 3, v: 18, extras: ['units'] }); for (let k = 0; k < 40 && !P.J.round; k++) P.responder(0); while (!P.T) P.responder(0);
+  const H = P.H, h = P.J.mapa[H.pos], falso = o => ({ quem: 0, texto: '', opcoes: o }); h.local = 'magical_glade'; P.J.ofertaUnits = ['magic_familiars']; P.T.recrutando = true; P.pedido = falso([{ texto: '', fim: true }]); H.cristais = { red: 0, blue: 0, white: 0, green: 0 }; H.manas = {}; for (const d of P.J.fonte) d.usado = true;
+  assert.equal(faltaMana(P), true); H.cristais.red = 1; assert.equal(faltaMana(P), false); H.cristais.red = 0; P.J.ofertaUnits = ['peasants']; assert.equal(faltaMana(P), false); P.J.ofertaUnits = ['magic_familiars']; h.local = 'village'; assert.equal(faltaMana(P), false); h.local = 'monastery'; assert.equal(faltaMana(P), true); P.T.recrutando = false; assert.equal(faltaMana(P), false);
+});
