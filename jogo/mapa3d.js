@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=53';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=53'; import { gira } from './motor/quests.js?v=53';
+import * as T from './vendor/three.js?v=54';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=54'; import { gira } from './motor/quests.js?v=54';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 /** Heróis sem figura nos modelos: a peça com o retrato de cada um (12 lados, fundo transparente), que fica em pé no lugar dela. */
@@ -22,6 +22,9 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   const R = new T.WebGLRenderer({ antialias: true, powerPreference: 'low-power' }), cena = new T.Scene(), olho = new T.PerspectiveCamera(FOV, 1, .5, 200), tela = R.domElement; tela.className = 'c3d';
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.outputColorSpace = T.SRGBColorSpace; cena.background = cor('#101216');
   const sol = new T.DirectionalLight('#fff', 2.4), ceu = new T.HemisphereLight('#fff', '#554c40', 1.5); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .02; cena.add(sol, sol.target, ceu);
+  // Na masmorra o dia se apaga e sobra a tocha de quem joga: um véu escuro, claro no meio, que segue o herói na tela. `escuro` vai de 0 a 1.
+  const BREU = new T.Color('#050404'), chaoCor = new T.Color(); let escuro = 0, breu = null, claro = [2.4, 1.5], veu = null, chama = null;
+  const apaga = v => { escuro = v; sol.intensity = claro[0] * (1 - .3 * v); ceu.intensity = claro[1] * (1 - .45 * v); mesa.material.color.copy(chaoCor).lerp(BREU, v); };
   const mesa = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshStandardMaterial({ color: '#1c1f26', roughness: 1 })); mesa.rotation.x = -Math.PI / 2; mesa.receiveShadow = true; cena.add(mesa);
   const fixos = new T.Group(), vivos = new T.Group(), avisos = new T.Group(); cena.add(fixos, vivos, avisos);
   let pedido = 0, atual = null, cam = null; const pede = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; const anda = passo(); R.render(cena, olho); desenhaDados(); if (anda) pede(); }); };
@@ -36,8 +39,9 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   function passo() {
     const agora = performance.now();
     if (desliza) { const v = Math.min(1, (agora - desliza.t0) / 550), a = desliza.de, e = suave(v), dg = (cam.g - a.g + 540) % 360 - 180; if (v < 1) olha({ x: mistura(a.x, cam.x, e), y: mistura(a.y, cam.y, e), z: mistura(a.z, cam.z, e), g: a.g + dg * e, t: mistura(a.t, cam.t, e), escala: cam.escala }); else { desliza = null; olha(cam); } }
+    if (breu) { const v = Math.min(1, (agora - breu.t0) / 1400); apaga(breu.de + (breu.a - breu.de) * suave(v)); if (v === 1) breu = null; }
     if (filme.length && atual.t0) { const ms = (agora - atual.t0) * (atual.vel ?? 1); for (const c of filme) c.f(Math.max(0, Math.min(1, (ms - c.de) / c.dura))); filme = filme.filter(c => ms < c.de + c.dura); }
-    return !!desliza || (filme.length > 0 && !!atual.t0);
+    return !!desliza || !!breu || (filme.length > 0 && !!atual.t0);
   }
   /** O filme só começa quando as imagens e os modelos dele chegam, ou depois de um tempo. */
   function comeca(E) { if (E === atual && !E.t0) { E.t0 = performance.now(); pede(); } }
@@ -91,7 +95,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   /** Monta a bandeja e os dados rolados; `de` é quando os do meio entram. Os que mudaram rolam. */
   function pintaDados(E, de) {
     for (const g of mesaD) cenaD.remove(g); mesaD = []; mao = null; const l = E.J.fonte, A = E.antes, w = alvo.clientWidth, h = alvo.clientHeight; if (!w) return; if (l.length) {
-      const W = l.length * PASSO + 12, H = 42, x0 = 8 - w / 2, y0 = h / 2 - 8 - H / 2, b = new T.Mesh(uma('chapa', () => new T.PlaneGeometry(1, 1)), fundoD(W, H)); b.scale.set(W, H, 1); b.position.set(x0 + W / 2, y0, -60); cenaD.add(b); mesaD.push(b); mao = { w: W + 8, h: H + 8 };
+      const W = l.length * PASSO + 12, H = 42, x0 = 8 - w / 2, y0 = h / 2 - 8 - H / 2, b = new T.Mesh(uma('chapa', () => new T.PlaneGeometry(1, 1)), fundoD(W, H)); b.scale.set(W, H, 1); b.position.set(x0 + W / 2, y0, -18); cenaD.add(b); mesaD.push(b); mao = { w: W + 8, h: H + 8 };
       l.forEach((d, i) => {
         const x = x0 + 6 + PASSO * (i + .5), a = A?.fonte?.find(o => o.id === d.id), g = dado(d.cor, d.usado ? LADO * .74 : LADO, x, y0, d.usado); if (!A?.fonte) return; const rolou = !a || d.n > a.n;
         if (rolou) cena1(90 * i, 1000, v => { rola(g, i, a?.cor, v, a ? 0 : -90, 7); g.scale.setScalar(g.userData.lado * (1 + .3 * Math.sin(Math.PI * v))); }); else if (a.cor !== d.cor) cena1(0, 500, v => g.userData.m.quaternion.slerpQuaternions(giroDe(a.cor), giroDe(d.cor), suave(v))); else if (!!a.usado !== !!d.usado) cena1(0, 420, v => { const e = suave(v); g.scale.setScalar(mistura(a.usado ? LADO * .74 : LADO, g.userData.lado, e)); g.position.y = y0 + 14 * Math.sin(Math.PI * e); });
@@ -99,8 +103,13 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
     const novos = A?.rolagens === undefined ? [] : (E.rolagens ?? []).slice(A.rolagens).slice(-6), L = Math.min(58, (w - 40) / Math.max(1, novos.length) / 1.35);
     novos.forEach((c, i) => { const g = dado(c, L, (i - (novos.length - 1) / 2) * L * 1.35, h * .1, false); g.visible = false; cena1(de + 130 * i, 2300, v => { g.visible = v > 0 && v < 1; rola(g, i, null, Math.min(1, v / .48), w * .7, 90); g.scale.setScalar(L * (v > .88 ? Math.max(.01, 1 - (v - .88) / .12) : 1)); }); });
   }
+  function poeVeu(w, h) {
+    if (!veu) { if (!escuro) return; const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = 512; const g = x.createRadialGradient(256, 256, 0, 256, 256, 256); for (const [p, k] of [[0, '#ff96461f'], [.05, '#ff8a3c26'], [.12, '#5a260c55'], [.2, '#120906a8'], [.32, '#070404d6'], [1, '#050303e6']]) g.addColorStop(p, k); x.fillStyle = g; x.fillRect(0, 0, 512, 512); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; veu = new T.Mesh(uma('chapa', () => new T.PlaneGeometry(1, 1)), new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false })); veu.renderOrder = -1; cenaD.add(veu); }
+    veu.visible = escuro > 0 && !!chama; if (!veu.visible) return; const v = new T.Vector3(chama[0], ALTO + .3, chama[1]).project(olho), b = new T.Vector3(chama[0] + RQ, ALTO + .3, chama[1]).project(olho), hex = Math.hypot((b.x - v.x) * w, (b.y - v.y) * h) / 2, x = v.x * w / 2, y = v.y * h / 2;
+    const L = Math.max(2 * (Math.hypot(w, h) + Math.hypot(x, y)), hex * 22) * (1 + 3 * (1 - escuro)); veu.scale.set(L, L, 1); veu.position.set(x, y, -200); veu.material.opacity = Math.min(1, escuro * 1.6);
+  }
   function desenhaDados() {
-    if (!mesaD.length) return; const w = alvo.clientWidth, h = alvo.clientHeight, d = 2600; if (!w || !h) return; olhoD.fov = Math.atan(h / 2 / d) * 360 / Math.PI; olhoD.aspect = w / h; olhoD.near = d - 400; olhoD.far = d + 400; olhoD.position.set(0, 0, d); olhoD.updateProjectionMatrix();
+    if (!mesaD.length && !escuro) return; const w = alvo.clientWidth, h = alvo.clientHeight, d = 2600; if (!w || !h) return; olhoD.fov = Math.atan(h / 2 / d) * 360 / Math.PI; olhoD.aspect = w / h; olhoD.near = d - 400; olhoD.far = d + 400; olhoD.position.set(0, 0, d); olhoD.updateProjectionMatrix(); poeVeu(w, h);
     R.autoClear = false; R.clearDepth(); R.render(cenaD, olhoD); R.autoClear = true;
   }
 
@@ -255,7 +264,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
       });
     }
     encena(luta.l, fichas, corpos); pintaDados(E, Math.max(luta.fim, caiu - 400)); for (const c of filme) c.f(0); if (filme.length && !E.t0) { if (!faltam) comeca(E); else setTimeout(comeca, E.espera ?? 1200, E); }
-    sol.color.set(J.noite ? '#b9ccff' : '#fff3dc'); sol.intensity = J.noite ? 2.4 : 3.2; ceu.color.set(J.noite ? '#c3d0ff' : '#fff'); ceu.intensity = J.noite ? 2 : 2.6; mesa.material.color.set(J.noite ? '#10142b' : '#23170f'); if (cam) aponta(cam, cam.escala); pede();
+    sol.color.set(J.noite ? '#b9ccff' : '#fff3dc'); claro = J.noite ? [2.4, 2] : [3.2, 2.6]; ceu.color.set(J.noite ? '#c3d0ff' : '#fff'); chaoCor.set(J.noite ? '#10142b' : '#2c1609'); { const eu = E.herois.find(h => h.eu), a = E.masmorra ? 1 : 0; chama = eu ? pos(eu.p) : null; if (!A) { breu = null; apaga(a); } else if (a !== (breu?.a ?? escuro)) breu = { de: escuro, a, t0: performance.now() }; apaga(escuro); } if (cam) aponta(cam, cam.escala); pede();
   }
 
   /** `c` é a mesma câmera dos mapas planos (centro, zoom e giro); `t` é a inclinação, em graus: 90 = vista de cima. */

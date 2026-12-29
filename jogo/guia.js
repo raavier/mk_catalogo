@@ -1,5 +1,5 @@
 // "Conhecendo juntos": o passeio que mostra cada botão na primeira vez. Só olha a tela: não responde nada pela pessoa nem mexe na partida.
-import { tx } from './idioma.js?v=53';
+import { tx } from './idioma.js?v=54';
 
 /** Neste aparelho ficam guardadas as partes que não devem mais aparecer sozinhas: "lista", "jogo" ou "lista jogo". */
 export const CHAVE = 'mk_jogo_guia', PARTES = ['lista', 'jogo'];
@@ -17,23 +17,22 @@ export const PASSOS = {
   ],
   jogo: [
     { id: 'oi', titulo: () => tx('Conhecendo juntos'), texto: () => tx('Esta é a mesa. Vamos ver para que serve cada parte. A partida espera: nada é jogado durante o passeio.') },
-    { id: 'rodada', alvos: ['#topo > b'], titulo: () => tx('Rodada'), texto: () => tx('Em que Rodada a partida está. O sol indica dia e a lua indica noite, o que muda a mana e o custo de alguns terrenos.') },
-    { id: 'quadro', alvos: ['#bQuadro'], titulo: () => tx('Fama, Reputação e Nível'), texto: () => tx('Toque para abrir o quadro e ver quanto falta para o próximo Nível.') },
-    { id: 'cenario', alvos: ['#bCenario'], titulo: () => tx('Cenário'), texto: () => tx('O objetivo desta partida, as regras do cenário e quantas Rodadas ela tem.') },
+    { id: 'rodada', alvos: ['#bCenario'], titulo: () => tx('Rodada e cenário'), texto: () => tx('Em que Rodada a partida está, com o sol de dia e a lua de noite. Toque para ver o objetivo e as regras do cenário.') },
+    { id: 'quadro', alvos: ['#bQuadro'], titulo: () => tx('Você'), texto: () => tx('Nível, Fama, Reputação e Armadura. Toque para abrir o quadro e ver quanto falta para o próximo Nível.') },
+    { id: 'limite', alvos: ['#bMao'], titulo: () => tx('Limite da mão'), texto: () => tx('Quantas cartas você tem e até quantas compra no fim do turno.') },
     { id: 'missoes', alvos: ['#bQuests', '#bQf'], titulo: () => tx('Missões'), texto: () => tx('As missões da partida e o que você já conseguiu com elas.') },
-    { id: 'recursos', alvos: ['#topo > span'], titulo: () => tx('Armadura, Fonte e Cristais'), texto: () => tx('A sua Armadura, os dados de mana da Fonte que ainda dá para usar e os cristais que você guardou.') },
+    { id: 'recursos', alvos: ['#sFonte', '#sCristais', '#sManas'], titulo: () => tx('Fonte e Cristais'), texto: () => tx('Os dados de mana da Fonte e, ao lado, os seus cristais. O dado riscado não vale agora.') },
     { id: 'pilhas', alvos: ['#pBaralho', '#pDescarte', '#pJogo'], titulo: () => tx('Baralho, Descarte e Em jogo'), texto: () => tx('Quantas cartas há em cada pilha. Toque para ver quais são. O número vermelho conta os Ferimentos.') },
     { id: 'volta', alvos: ['#volta'], titulo: () => tx('Voltar jogadas'), texto: () => tx('Desfaz o que você jogou. Só não volta depois que algo novo foi revelado ou outra pessoa jogou.') },
-    { id: 'menu', alvos: ['#topo .fim button:last-child'], titulo: () => tx('Menu'), texto: () => tx('Idioma, ritmo das animações, som e a saída para a lista de partidas. Este passeio também mora aqui.') },
+    { id: 'menu', alvos: ['#bMenu'], titulo: () => tx('Menu'), texto: () => tx('Girar e inclinar o mapa, trocar o 3D por desenho ou fotos, idioma, som e a saída para a lista de partidas.') },
     { id: 'mapa', alvos: ['#mapa'], titulo: () => tx('Mapa'), texto: () => tx('Arraste para andar pelo mapa e use dois dedos para aproximar ou girar. Toque em um espaço para saber o que há nele ou para ir até lá.') },
-    { id: 'cam', alvos: ['#cam'], titulo: () => tx('Botões do mapa'), texto: () => tx('Aproximar (+), afastar (−), girar (⟳), voltar ao seu herói (⌖) e, no 3D, mudar a inclinação (◩).') },
-    { id: 'troca', alvos: ['#troca'], titulo: () => tx('Jeito de ver o mapa'), texto: () => tx('A partida abre com a mesa em 3D. Toque aqui para trocar pelo desenho ou pelas fotos das peças.') },
+    { id: 'cam', alvos: ['#cam'], titulo: () => tx('Centralizar'), texto: () => tx('Perdeu o herói de vista? Este botão mostra o mapa todo de novo.') },
     { id: 'luta', alvos: ['#luta'], titulo: () => tx('Inimigos do combate'), texto: () => tx('Toque em um inimigo para ver o que ele faz. As barras mostram quanto falta para bloquear ou derrotar.') },
     { id: 'pergunta', alvos: ['#painel'], titulo: () => tx('O que fazer agora'), texto: () => tx('Aqui o jogo diz o que espera de você, e os botões são as suas opções. Na dúvida, olhe sempre para cá.') },
     { id: 'mao', alvos: ['#mao'], titulo: () => tx('Sua mão'), texto: () => tx('Toque em uma carta para ler e escolher como jogar. As apagadas não servem neste momento. Arraste para o lado para ver todas.') },
-    { id: 'mesa', alvos: ['#mesa > summary'], titulo: () => tx('Mesa'), texto: () => tx('Suas Unidades e Poderes, as ofertas de cartas e os outros jogadores.') },
-    { id: 'diario', alvos: ['#diario > summary'], titulo: () => tx('Diário'), texto: () => tx('Tudo o que já aconteceu na partida, em ordem.') },
-    { id: 'relata', alvos: ['#topo .fim button:last-child'], titulo: () => tx('Relatar, sugerir ou elogiar'), texto: () => tx('Achou algo errado ou teve uma ideia? Toque nos três pontinhos e em Relatar, sugerir ou elogiar. A partida vai junto, para refazermos o que aconteceu.') },
+    { id: 'mesa', alvos: ['#bMesa'], titulo: () => tx('Mesa'), texto: () => tx('Suas Unidades e Poderes, as ofertas de cartas e os outros jogadores.') },
+    { id: 'diario', alvos: ['#bDiario'], titulo: () => tx('Diário'), texto: () => tx('Tudo o que já aconteceu na partida, em ordem.') },
+    { id: 'relata', alvos: ['#bMenu'], titulo: () => tx('Relatar, sugerir ou elogiar'), texto: () => tx('Achou algo errado ou teve uma ideia? Toque nos três pontinhos e em Relatar, sugerir ou elogiar. A partida vai junto, para refazermos o que aconteceu.') },
     { id: 'fim', fim: true },
   ],
 };

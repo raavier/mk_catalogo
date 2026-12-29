@@ -1,6 +1,6 @@
 // O que mudou depois de uma jogada, contado em lances, e o palco que os mostra um de cada vez. Nada daqui altera a partida.
-import { COR_M } from './motor/efeitos.js?v=53';
-import { nome, tx } from './idioma.js?v=53';
+import { COR_M } from './motor/efeitos.js?v=54';
+import { nome, tx } from './idioma.js?v=54';
 
 const ZONAS = ['mao', 'deck', 'descarte', 'jogo', 'deLado', 'guardadas'], EM_JOGO = ['jogo', 'deLado', 'guardadas', 'estandarte'];
 /** Retrato da área de um herói, para comparar antes e depois. */
@@ -47,26 +47,27 @@ export function frase1(e, nm) {
   }
 }
 /** O palco: uma faixa fixa sobre a tela. `foto(key)` dá a imagem, `som(nome)` toca o efeito. */
-export function palco({ foto, nm, som, ritmo }) {
+export function palco({ foto, nm, som, ritmo, rodada }) {
   const caixa = document.createElement('div'); caixa.id = 'palco'; caixa.hidden = true; document.body.append(caixa); const fala = document.createElement('p'); fala.id = 'palcoFala'; fala.setAttribute('role', 'status'); let vez = 0, solta = null; const calmo = matchMedia('(prefers-reduced-motion: reduce)');
   const lugar = s => { const r = typeof s === 'string' ? document.querySelector(s)?.getBoundingClientRect() : s; return r && r.width && r.bottom > 0 && r.top < innerHeight ? r : null; };
   const voa = (n, de, para, ms, some) => { const r = n.getBoundingClientRect(), t = p => p ? `translate(${p.left + p.width / 2 - r.left - r.width / 2}px,${p.top + p.height / 2 - r.top - r.height / 2}px) scale(${Math.max(.12, Math.min(1.4, p.width / r.width))})` : `translateY(${some ? -30 : 40}px) scale(.8)`; return n.animate(some ? [{ transform: 'none', opacity: 1 }, { transform: t(para), opacity: para ? .5 : 0 }] : [{ transform: t(de), opacity: de ? 1 : 0 }, { transform: 'none', opacity: 1 }], { duration: ms, easing: some ? 'cubic-bezier(.5,0,.9,.6)' : 'cubic-bezier(.2,.8,.3,1)', fill: 'both' }); };
   const pausa = ms => new Promise(ok => { const t = setTimeout(ok, ms); solta = () => { clearTimeout(t); ok(); }; });
   function monta(e) {
     const cena = document.createElement('div'), fila = document.createElement('div'), txt = document.createElement('p'); cena.className = `lance ${e.t}`; fila.className = 'pecas'; const bota = (x, de) => { x.dataset.de = de ?? ''; fila.append(x); return x; };
-    for (const x of (e.cartas ?? []).slice(0, 6)) { let n; if (x.key === 'wound') { n = document.createElement('span'); n.className = 'w'; n.textContent = nome('wound', 'Wound'); } else n = foto(x.key); n._id = x.id; bota(n); }
+    for (const x of (e.cartas ?? []).slice(0, 6)) { const n = foto(x.key); n._id = x.id; bota(n); }
     for (const k of (e.fichas ?? []).slice(0, 5)) { const n = foto(k); n.className = 'ficha'; bota(n); } for (const m of e.manas ?? []) { const n = document.createElement('i'); n.className = `gema ${m.cor} ${m.de}`; bota(n, ORIGEM[m.de]); } for (const c of e.dados ?? []) { const n = document.createElement('i'); n.className = `gema dado rola ${c}`; bota(n, '#sFonte'); }
     if (e.t === 'fama' || e.t === 'rep') { const n = document.createElement('b'); n.className = 'grande'; n.textContent = (e.n > 0 ? '+' : '−') + Math.abs(e.n); bota(n); } txt.textContent = frase1(e, nm); if (e.auto) { const s = document.createElement('small'); s.textContent = tx('Era a única opção, por isso foi automático.'); txt.append(s); } cena.append(fila, txt); return { cena, pecas: [...fila.children] };
   }
   async function toca(l, rects = new Map()) {
     para(); const eu = vez, R = RITMOS[ritmo()]; if (!l.length) return; if (!R) { for (const s of new Set(l.slice(0, 3).map(e => SOM[e.t]))) som(s); return; }
     const muitos = l.length > 5 ? .7 : 1; for (const e of l) {
-      if (eu !== vez) return; const { cena, pecas } = monta(e); caixa.replaceChildren(cena); caixa.classList.toggle('segura', !!e.pesa); caixa.hidden = false; await Promise.all(pecas.filter(x => x.tagName === 'IMG').map(x => Promise.race([new Promise(ok => { x.addEventListener('load', ok, { once: true }); if (x.naturalWidth) ok(); }), new Promise(ok => setTimeout(ok, 500))]))); if (eu !== vez) return; som(SOM[e.t]);
+      if (eu !== vez) return; const v = e.t === 'rodada' && rodada?.(e); if (v) { caixa.replaceChildren(v.no); caixa.className = 'segura vira'; caixa.hidden = false; som(SOM.rodada); v.comeca(); await pausa(calmo.matches ? 1700 : ritmo() === 'calmo' ? 4800 : 4000); if (eu !== vez) return; caixa.className = ''; continue; }
+      const { cena, pecas } = monta(e); caixa.replaceChildren(cena); caixa.classList.toggle('segura', !!e.pesa); caixa.hidden = false; await Promise.all(pecas.filter(x => x.tagName === 'IMG').map(x => Promise.race([new Promise(ok => { x.addEventListener('load', ok, { once: true }); if (x.naturalWidth) ok(); }), new Promise(ok => setTimeout(ok, 500))]))); if (eu !== vez) return; som(SOM[e.t]);
       if (!calmo.matches) pecas.forEach((n, i) => { const a = voa(n, lugar(rects.get(n._id)) ?? lugar(n.dataset.de || VEM[e.t]), null, R[0]); a.currentTime = 0; a.effect.updateTiming({ delay: Math.min(90, 400 / pecas.length) * i }); });
       await pausa(R[0] + R[1] * (LEVE[e.t] ?? 1) * muitos + (e.auto ? 700 : 0)); if (eu !== vez) return;
       if (!calmo.matches) { const alvo = lugar(VAI[e.t]); for (const n of pecas) voa(n, null, alvo && VAI[e.t] === '#mao' ? { left: alvo.left + alvo.width / 2 - 40, top: alvo.top + 30, width: 80, height: 100 } : alvo, R[2], true); cena.lastChild.animate([{ opacity: 1 }, { opacity: 0 }], { duration: R[2], fill: 'both' }); await pausa(R[2]); if (eu !== vez) return; const c = VAI[e.t] && document.querySelector(VAI[e.t]); if (c && VAI[e.t] !== '#mao') c.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }], 260); }
     } para();
   }
-  function para() { vez++; solta?.(); solta = null; caixa.hidden = true; caixa.replaceChildren(); }
+  function para() { vez++; solta?.(); solta = null; caixa.hidden = true; caixa.className = ''; caixa.replaceChildren(); }
   caixa.addEventListener('click', e => { e.stopPropagation(); para(); }); return { toca, para, ativo: () => !caixa.hidden };
 }
