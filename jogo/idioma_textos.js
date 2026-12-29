@@ -2065,6 +2065,9 @@ export const TEXTOS = {
   // Escolha de recompensas, pilhas de tiles e novo sorteio
   'Ficar com {0}': ['Ficar com {0}', 'Keep {0}'],
   'Devolver {0} ao fundo do baralho': ['Devolver {0} ao fundo do baralho', 'Put {0} at the bottom of the deck'],
+  'Aqui valem as regras da noite: mana dourada não funciona, e mana preta funciona.': ['Aqui valem as regras da noite: mana dourada não funciona, e mana preta funciona.', 'Night rules apply here: gold mana cannot be used, and black mana can.'],
+  'As Units não lutam.': ['As Unidades não lutam.', 'Units cannot fight here.'],
+  'Lá dentro valem as regras da noite: sem mana dourada e sem Units': ['Lá dentro valem as regras da noite: sem mana dourada e sem Unidades', 'Night rules apply inside: no gold mana and no Units'],
   'Nesta luta, o que esta carta faz com um inimigo não funciona: todos resistem à cor dela ou têm Arcane Immunity.': ['Neste combate, o que esta carta faz com um inimigo não funciona: todos resistem à cor dela ou têm Imunidade Arcana.', 'In this combat, what this card does to an enemy will not work: they all resist its color or have Arcane Immunity.'],
   'Tiles verdes no baralho: {0}': ['Peças de Campo no baralho: {0}', 'Countryside tiles in the deck: {0}'],
   'Tiles marrons no baralho: {0}': ['Peças Centrais no baralho: {0}', 'Core tiles in the deck: {0}'],
