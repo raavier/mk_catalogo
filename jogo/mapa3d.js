@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=55';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=55'; import { gira } from './motor/quests.js?v=55';
+import * as T from './vendor/three.js?v=56';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=56'; import { gira } from './motor/quests.js?v=56';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 /** Heróis sem figura nos modelos: a peça com o retrato de cada um (12 lados, fundo transparente), que fica em pé no lugar dela. */
@@ -24,10 +24,28 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   const sol = new T.DirectionalLight('#fff', 2.4), ceu = new T.HemisphereLight('#fff', '#554c40', 1.5); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); sol.shadow.bias = -.0006; sol.shadow.normalBias = .02; cena.add(sol, sol.target, ceu);
   // Na masmorra o dia se apaga e sobra a tocha de quem joga: um véu escuro, claro no meio, que segue o herói na tela. `escuro` vai de 0 a 1.
   const BREU = new T.Color('#050404'), chaoCor = new T.Color(); let escuro = 0, breu = null, claro = [2.4, 1.5], veu = null, chama = null;
+  // O sol ou a lua no fundo: um desenho só de luz, preso à tela, pintado depois da mesa e antes das peças. O mapa passa sempre por cima.
+  let astro = null, ehNoite = null;
+  const desenhoAstro = noite => uma(`astro:${noite}`, () => {
+    const N = 1024, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = c.height = N; x.fillStyle = '#000'; x.fillRect(0, 0, N, N); x.translate(N / 2, N / 2); const luz = (raio, l) => { const g = x.createRadialGradient(0, 0, 0, 0, 0, raio); for (const [p, k] of l) g.addColorStop(p, k); x.fillStyle = g; x.beginPath(); x.arc(0, 0, raio, 0, 7); x.fill(); };
+    if (noite) {
+      luz(N / 2, [[0, '#26305a'], [.22, '#1a2244'], [.5, '#0b0f22'], [1, '#000']]); x.save(); x.beginPath(); x.arc(0, 0, 118, 0, 7); x.arc(46, -30, 100, 0, 7, true); x.clip('evenodd'); x.beginPath(); x.arc(0, 0, 118, 0, 7); x.clip(); x.fillStyle = '#434e80'; x.fillRect(-130, -130, 260, 260); x.restore();
+      x.fillStyle = '#6673b0'; for (const [a, d, t] of [[.4, 210, 9], [1.3, 250, 6], [2.2, 200, 7], [3.1, 270, 10], [4, 215, 6], [4.7, 290, 8], [5.5, 230, 7], [.9, 340, 6], [2.7, 360, 7], [5.1, 390, 6]]) { x.save(); x.translate(Math.cos(a) * d, Math.sin(a) * d); x.beginPath(); for (let i = 0; i < 8; i++) { const R = i % 2 ? t * .3 : t, b = i * Math.PI / 4; x.lineTo(Math.sin(b) * R, -Math.cos(b) * R); } x.fill(); x.restore(); }
+    } else {
+      luz(N / 2, [[0, '#584317'], [.2, '#463719'], [.5, '#201b10'], [1, '#000']]); x.fillStyle = '#58451c'; for (let i = 0; i < 16; i++) { x.save(); x.rotate(i * Math.PI / 8); const L = i % 2 ? 210 : 275; x.beginPath(); x.moveTo(-17, -134); x.quadraticCurveTo(-14, -190, i % 2 ? 0 : 8, -L); x.quadraticCurveTo(12, -190, 17, -134); x.fill(); x.restore(); }
+      x.beginPath(); x.arc(0, 0, 112, 0, 7); x.fill(); x.lineWidth = 7; x.strokeStyle = '#4a3a1a'; x.beginPath(); x.arc(0, 0, 84, 0, 7); x.stroke();
+    }
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t;
+  });
+  function poeAstro() {
+    if (ehNoite === null) return; if (!astro) { astro = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ blending: 2, depthTest: false, depthWrite: false, fog: false })); astro.renderOrder = -2; astro.frustumCulled = false; mesa.renderOrder = -3; cena.add(astro); }
+    const m = desenhoAstro(ehNoite); if (astro.material.map !== m) { astro.material.map = m; astro.material.needsUpdate = true; } astro.visible = escuro < 1; astro.material.color.setScalar(1 - escuro);
+    const w = alvo.clientWidth, h = alvo.clientHeight, d = olho.near * 4, alt = 2 * d * Math.tan(olho.fov * Math.PI / 360), px = alt / h, lado = Math.min(1100, Math.max(620, Math.min(w, h) * 1.5)); astro.quaternion.copy(olho.quaternion); astro.scale.setScalar(lado * px); astro.position.set((w * (w > 600 ? .3 : .22)) * px, h * .2 * px, -d).applyQuaternion(olho.quaternion).add(olho.position);
+  }
   const apaga = v => { escuro = v; sol.intensity = claro[0] * (1 - .3 * v); ceu.intensity = claro[1] * (1 - .45 * v); mesa.material.color.copy(chaoCor).lerp(BREU, v); };
   const mesa = new T.Mesh(new T.PlaneGeometry(400, 400), new T.MeshStandardMaterial({ color: '#1c1f26', roughness: 1 })); mesa.rotation.x = -Math.PI / 2; mesa.receiveShadow = true; cena.add(mesa);
   const fixos = new T.Group(), vivos = new T.Group(), avisos = new T.Group(); cena.add(fixos, vivos, avisos);
-  let pedido = 0, atual = null, cam = null; const pede = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; const anda = passo(); R.render(cena, olho); desenhaDados(); if (anda) pede(); }); };
+  let pedido = 0, atual = null, cam = null; const pede = () => { pedido ||= requestAnimationFrame(() => { pedido = 0; const anda = passo(); poeAstro(); R.render(cena, olho); desenhaDados(); if (anda) pede(); }); };
 
   // ---------- filme ----------
   // Cada pintura compara o antes com o depois e monta cenas { de, dura, f }: f(0) mostra o antes, f(1) o depois.
@@ -58,18 +76,20 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
 
   // ---------- dados de mana ----------
   // Ficam numa cena à parte, em pixels da tela, por cima do mapa: os da Source no canto e, no meio, os que alguém acabou de rolar.
-  const cenaD = new T.Scene(), olhoD = new T.PerspectiveCamera(10, 1, 1, 9), solD = new T.DirectionalLight('#fff', 2.2); solD.position.set(-1, 2, 3); cenaD.add(solD, new T.HemisphereLight('#fff', '#777', 1.8));
-  const MANA = { red: '#d5483b', blue: '#3f86dc', white: '#f0f0ea', green: '#45a552', gold: '#e8bd35', black: '#16161c' }, FACES = Object.keys(MANA), LADO = 24, PASSO = 32; let mao = null; // onde está a bandeja, para o toque não passar por ela
+  const cenaD = new T.Scene(), olhoD = new T.PerspectiveCamera(10, 1, 1, 9), solD = new T.DirectionalLight('#fff', 2.6); solD.position.set(-1, 2, 5); cenaD.add(solD, new T.HemisphereLight('#fff', '#999', 2.3));
+  const MANA = { red: '#d5483b', blue: '#3f86dc', white: '#f0f0ea', green: '#45a552', gold: '#e8bd35', black: '#16161c' }, FACES = Object.keys(MANA), LADO = 30, PASSO = 38; let artes = null, mao = null; // onde está a bandeja, para o toque não passar por ela
   /** Um desenho simples em cada face, para não depender só da cor. */
   const face = c => uma(`face:${c}`, () => {
-    const e = document.createElement('canvas'), x = e.getContext('2d'); e.width = e.height = 128; x.fillStyle = MANA[c]; x.fillRect(0, 0, 128, 128); x.fillStyle = x.strokeStyle = { white: '#8b8f9c', gold: '#7a5a08', black: '#b9b9d0' }[c] ?? '#fff'; x.lineWidth = 9; x.lineCap = 'round'; x.translate(64, 64); x.beginPath();
+    const e = document.createElement('canvas'), x = e.getContext('2d'); e.width = e.height = 256; x.scale(2, 2); x.fillStyle = MANA[c]; x.fillRect(0, 0, 128, 128); x.fillStyle = x.strokeStyle = { white: '#8b8f9c', gold: '#7a5a08', black: '#b9b9d0' }[c] ?? '#fff'; x.lineWidth = 9; x.lineCap = 'round'; x.translate(64, 64); x.beginPath();
     if (c === 'red') { x.moveTo(0, -40); x.bezierCurveTo(8, -14, 32, -4, 27, 18); x.bezierCurveTo(24, 40, -24, 40, -27, 18); x.bezierCurveTo(-29, 2, -14, -4, -12, -18); x.bezierCurveTo(-6, -14, -2, -22, 0, -40); x.fill(); }
     if (c === 'blue') { for (let i = 0; i < 6; i++) { x.rotate(Math.PI / 3); x.moveTo(0, 0); x.lineTo(0, -38); x.moveTo(-10, -32); x.lineTo(0, -22); x.lineTo(10, -32); } x.stroke(); }
     if (c === 'green') { x.moveTo(-28, 30); x.bezierCurveTo(-40, -22, 4, -40, 34, -34); x.bezierCurveTo(38, 4, 18, 36, -28, 30); x.fill(); x.beginPath(); x.strokeStyle = MANA.green; x.lineWidth = 6; x.moveTo(-34, 36); x.lineTo(16, -16); x.stroke(); }
     if (c === 'white') { for (let i = 0; i < 8; i++) { const r = i % 2 ? 12 : 40, a = i * Math.PI / 4; x.lineTo(Math.sin(a) * r, -Math.cos(a) * r); } x.fill(); }
     if (c === 'gold') { x.arc(0, 0, 18, 0, 7); x.fill(); x.beginPath(); for (let i = 0; i < 8; i++) { x.rotate(Math.PI / 4); x.moveTo(0, -28); x.lineTo(0, -40); } x.stroke(); }
     if (c === 'black') { x.arc(0, 0, 34, .7, 5.6); x.bezierCurveTo(-6, -24, -6, 18, 26, 22); x.fill(); }
-    const t = new T.CanvasTexture(e); t.colorSpace = T.SRGBColorSpace; return t;
+    const t = new T.CanvasTexture(e); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+    // O desenho acima só aparece até chegar a face do dado original, que fica no repositório privado.
+    (artes ??= blobDe('mana1_dado.webp').then(createImageBitmap)).then(b => { x.setTransform(1, 0, 0, 1, 0, 0); x.drawImage(b, FACES.indexOf(c) * 256, 0, 256, 256, 0, 0, 256, 256); t.needsUpdate = true; pede(); }).catch(() => { artes = null; }); return t;
   });
   const EIXOS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(n => { const u = n[1] ? [0, 0, -n[1]] : [0, 1, 0]; return { n, u, r: [u[1] * n[2] - u[2] * n[1], u[2] * n[0] - u[0] * n[2], u[0] * n[1] - u[1] * n[0]] }; });
   /** Cubo de lado 1 com cantos redondos: cada face é uma grade puxada para a borda arredondada. */
@@ -79,11 +99,11 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = b + i * (n + 1) + j, d = a + n + 1; I.push(a, d, d + 1, a, d + 1, a + 1); } });
     g.setAttribute('position', new T.BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new T.BufferAttribute(new Float32Array(N), 3)); g.setAttribute('uv', new T.BufferAttribute(new Float32Array(U), 2)); g.setIndex(I); return g;
   });
-  const materiais = gasto => uma(`dado:${gasto}`, () => FACES.map(c => new T.MeshStandardMaterial({ map: face(c), color: gasto ? '#858585' : '#fff', roughness: .35 })));
+  const materiais = gasto => uma(`dado:${gasto}`, () => FACES.map(c => new T.MeshStandardMaterial({ map: face(c), color: gasto ? '#7d7d84' : '#fff', roughness: .8 })));
   /** Giro que deixa a face da cor para cima. */
   const giroDe = c => uma(`giro:${c}`, () => { const { n, u, r } = EIXOS[FACES.indexOf(c)], g = new T.Group(); g.quaternion.setFromRotationMatrix(g.matrix.clone().set(...r, 0, ...n, 0, ...u.map(x => -x), 0, 0, 0, 0, 1)); return g.quaternion.clone(); });
   function dado(c, lado, x, y, gasto) {
-    const fora = new T.Group(), m = new T.Mesh(cubo(), materiais(!!gasto)); fora.rotation.x = 1.27; fora.scale.setScalar(lado); fora.position.set(x, y, 0); m.quaternion.copy(giroDe(c)); fora.add(m); fora.userData = { m, x, y, lado, c }; cenaD.add(fora); mesaD.push(fora); return fora;
+    const fora = new T.Group(), m = new T.Mesh(cubo(), materiais(!!gasto)); fora.rotation.x = 1.33; fora.scale.setScalar(lado); fora.position.set(x, y, 0); m.quaternion.copy(giroDe(c)); fora.add(m); fora.userData = { m, x, y, lado, c }; cenaD.add(fora); mesaD.push(fora); return fora;
   }
   let mesaD = []; const giroX = new T.Group().quaternion.clone(), eixo = new T.Vector3();
   /** O dado rola de `era` até a cor certa, quicando; `vx` é de onde ele vem, em pixels. */
@@ -95,7 +115,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   /** Monta a bandeja e os dados rolados; `de` é quando os do meio entram. Os que mudaram rolam. */
   function pintaDados(E, de) {
     for (const g of mesaD) cenaD.remove(g); mesaD = []; mao = null; const l = E.J.fonte, A = E.antes, w = alvo.clientWidth, h = alvo.clientHeight; if (!w) return; if (l.length) {
-      const W = l.length * PASSO + 12, H = 42, x0 = 8 - w / 2, y0 = h / 2 - 8 - H / 2, b = new T.Mesh(uma('chapa', () => new T.PlaneGeometry(1, 1)), fundoD(W, H)); b.scale.set(W, H, 1); b.position.set(x0 + W / 2, y0, -18); cenaD.add(b); mesaD.push(b); mao = { w: W + 8, h: H + 8 };
+      const W = l.length * PASSO + 12, H = 46, x0 = 8 - w / 2, y0 = h / 2 - 8 - H / 2, b = new T.Mesh(uma('chapa', () => new T.PlaneGeometry(1, 1)), fundoD(W, H)); b.scale.set(W, H, 1); b.position.set(x0 + W / 2, y0, -18); cenaD.add(b); mesaD.push(b); mao = { w: W + 8, h: H + 8 };
       l.forEach((d, i) => {
         const x = x0 + 6 + PASSO * (i + .5), a = A?.fonte?.find(o => o.id === d.id), g = dado(d.cor, d.usado ? LADO * .74 : LADO, x, y0, d.usado); if (!A?.fonte) return; const rolou = !a || d.n > a.n;
         if (rolou) cena1(90 * i, 1000, v => { rola(g, i, a?.cor, v, a ? 0 : -90, 7); g.scale.setScalar(g.userData.lado * (1 + .3 * Math.sin(Math.PI * v))); }); else if (a.cor !== d.cor) cena1(0, 500, v => g.userData.m.quaternion.slerpQuaternions(giroDe(a.cor), giroDe(d.cor), suave(v))); else if (!!a.usado !== !!d.usado) cena1(0, 420, v => { const e = suave(v); g.scale.setScalar(mistura(a.usado ? LADO * .74 : LADO, g.userData.lado, e)); g.position.y = y0 + 14 * Math.sin(Math.PI * e); });
@@ -264,7 +284,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
       });
     }
     encena(luta.l, fichas, corpos); pintaDados(E, Math.max(luta.fim, caiu - 400)); for (const c of filme) c.f(0); if (filme.length && !E.t0) { if (!faltam) comeca(E); else setTimeout(comeca, E.espera ?? 1200, E); }
-    sol.color.set(J.noite ? '#b9ccff' : '#fff3dc'); claro = J.noite ? [2.4, 2] : [3.2, 2.6]; ceu.color.set(J.noite ? '#c3d0ff' : '#fff'); chaoCor.set(J.noite ? '#10142b' : '#2c1609'); { const eu = E.herois.find(h => h.eu), a = E.masmorra ? 1 : 0; chama = eu ? pos(eu.p) : null; if (!A) { breu = null; apaga(a); } else if (a !== (breu?.a ?? escuro)) breu = { de: escuro, a, t0: performance.now() }; apaga(escuro); } if (cam) aponta(cam, cam.escala); pede();
+    sol.color.set(J.noite ? '#b9ccff' : '#fff3dc'); claro = J.noite ? [2.4, 2] : [3.2, 2.6]; ceu.color.set(J.noite ? '#c3d0ff' : '#fff'); ehNoite = !!J.noite; chaoCor.set(J.noite ? '#10142b' : '#174049'); { const eu = E.herois.find(h => h.eu), a = E.masmorra ? 1 : 0; chama = eu ? pos(eu.p) : null; if (!A) { breu = null; apaga(a); } else if (a !== (breu?.a ?? escuro)) breu = { de: escuro, a, t0: performance.now() }; apaga(escuro); } if (cam) aponta(cam, cam.escala); pede();
   }
 
   /** `c` é a mesma câmera dos mapas planos (centro, zoom e giro); `t` é a inclinação, em graus: 90 = vista de cima. */

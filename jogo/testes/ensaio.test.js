@@ -1,5 +1,5 @@
 // O ensaio que avisa antes do que não tem volta: acerta sempre, e nunca mexe na partida de verdade.
-import { test } from 'node:test'; import assert from 'node:assert/strict'; import { Partida } from '../motor/partida.js?v=55'; import { ensaia, percorre } from '../ensaio.js'; import { dados } from './dados.js';
+import { test } from 'node:test'; import assert from 'node:assert/strict'; import { Partida } from '../motor/partida.js?v=56'; import { ensaia, percorre } from '../ensaio.js'; import { dados } from './dados.js';
 const acaso = s => () => ((s = Math.imul(s ^ (s >>> 15), 2246822519) + 0x6D2B79F5 | 0) >>> 0) / 4294967296;
 test('diz antes o que a jogada faz mesmo, e a partida fica intacta', () => {
   let lutas = 0, soltas = 0; for (const [cenario, herois, semente] of [['solo_blitz', ['goldyx'], 3], ['solo_blitz', ['tovak'], 8], ['blitz_conquest', ['arythea', 'norowas'], 5]]) {
