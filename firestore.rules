@@ -4,6 +4,8 @@ service cloud.firestore {
   match /databases/{db}/documents {
     function dentro() { return request.auth != null; }
     function admin() { return dentro() && request.auth.uid in ['XkC7Vhq5EZhRSkB5ApEe3JnlhF73']; }
+    // O robô dos relatos: cuida de `bugs` e lê partidas terminadas, para treinar o robô que joga. Não lê `pessoas`.
+    function robo() { return dentro() && request.auth.uid in ['iMSXOdzoATVUwedjTD9HGTmsA1O2']; }
     function pessoa() { return get(/databases/$(db)/documents/pessoas/$(request.auth.uid)).data; }
     function comConta() { return dentro() && pessoa().estado == 'aprovado'; }
     function eu() { return pessoa().apelido; }
@@ -50,7 +52,7 @@ service cloud.firestore {
         return a.logins.toSet().difference(d.logins.toSet()).hasOnly([eu()])
           && d.logins.toSet().difference(a.logins.toSet()).hasOnly([eu()]);
       }
-      allow read: if comConta();
+      allow read: if comConta() || (robo() && resource.data.estado == 'fim');
       allow create: if certa(request.resource.data)
         && (admin() || (comConta() && request.resource.data.logins == [eu()] && request.resource.data.estado in ['aberta', 'jogando']));
       allow update: if certa(request.resource.data) && comConta()
@@ -129,7 +131,7 @@ service cloud.firestore {
 
     // Relatos de problema (jogo/relato.js) e, com `tipo`, sugestões e elogios. Cada um cria e vê os seus; quem administra e o robô de ferramentas/bugs.mjs veem todos e respondem.
     match /bugs/{bug} {
-      function cuida() { return admin() || (dentro() && request.auth.uid in ['iMSXOdzoATVUwedjTD9HGTmsA1O2']); }
+      function cuida() { return admin() || robo(); }
       allow read: if cuida() || (comConta() && resource.data.autor == eu());
       allow create: if comConta() && bug.matches('^[a-z0-9]{4,20}$')
         && request.resource.data.keys().hasOnly(['autor', 'tipo', 'partida', 'texto', 'estado', 'resposta', 'versao', 'criado', 'json'])

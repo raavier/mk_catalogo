@@ -1,5 +1,5 @@
 // Regras do Firestore contra o emulador. Uso, na raiz do repositório:
-// npx firebase-tools emulators:exec --only auth,firestore --project demo-mk "node --test testes_conta/"
+// npx firebase-tools emulators:exec --only auth,firestore --project demo-mk "node --test testes_conta/regras.test.mjs"
 import { test, before } from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 const P = 'demo-mk', AU = `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}/identitytoolkit.googleapis.com/v1`, FS = `http://${process.env.FIRESTORE_EMULATOR_HOST}/v1`, R = `projects/${P}/databases/(default)/documents`;
 const j = async (u, m, b, t) => { const r = await fetch(u, { method: m, headers: { 'Content-Type': 'application/json', ...(t ? { Authorization: `Bearer ${t}` } : {}) }, body: b && JSON.stringify(b) }); return { s: r.status, d: await r.json().catch(() => ({})) }; };
@@ -10,7 +10,7 @@ const grava = (p, ...w) => j(`${FS}/${R}:commit`, 'POST', { writes: w }, p?.t).t
 const pede = (p, ap, o = {}) => grava(p, novo(`pessoas/${p.uid}`, { apelido: ap, email: p.email, estado: 'aprovado', ...o }), novo(`apelidos/${ap}`, { uid: p.uid }));
 let adm, ana, robo; const nome = () => `t${Date.now().toString(36)}${n++}`;
 before(async () => {
-  adm = await conta(); robo = await conta(); const regras = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replace(/request\.auth\.uid in \['[^']*'\]/, `request.auth.uid in ['${adm.uid}']`).replace(/(cuida\(\)[^\n]*uid in \[')[^']*/, `$1${robo.uid}`); assert.ok(regras.includes(adm.uid) && regras.includes(robo.uid));
+  adm = await conta(); robo = await conta(); const regras = readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8').replace(/request\.auth\.uid in \['[^']*'\]/, `request.auth.uid in ['${adm.uid}']`).replace(/(robo\(\) \{[^\n]*uid in \[')[^']*/, `$1${robo.uid}`); assert.ok(regras.includes(adm.uid) && regras.includes(robo.uid));
   const r = await j(`http://${process.env.FIRESTORE_EMULATOR_HOST}/emulator/v1/projects/${P}:securityRules`, 'PUT', { rules: { files: [{ name: 'firestore.rules', content: regras }] } }); assert.equal(r.s, 200, JSON.stringify(r.d));
   assert.equal(await grava(adm, muda('segredos/github', { repo: 'r', token: 'x' })), 200); ana = await conta(); ana.nome = nome(); assert.equal(await pede(ana, ana.nome), 200);
 });
@@ -90,4 +90,11 @@ test('conquistas: todos com conta leem; cada um grava só as suas, e nenhuma som
   const [a, b] = [await nova(), await nova()], c = (p, feitas, o = {}) => cheio(`conquistas/${p}`, { feitas, numeros: ['elenco:1'], ts: 1, ...o }); assert.equal(await grava(a, c(a.nome, ['santo:1:abcd'])), 200); assert.equal(await grava(b, c(a.nome, ['santo:1:abcd', 'lobo:1:x'])), 403);
   assert.equal(await grava(a, c(a.nome, ['santo:1:abcd', 'lobo:2:efgh'])), 200); assert.equal(await grava(a, c(a.nome, ['lobo:2:efgh'])), 403, 'não some'); assert.equal(await grava(a, c(a.nome, ['santo:1:abcd', 'lobo:2:efgh'], { extra: 1 })), 403); assert.equal(await grava(a, c(a.nome, Array.from({ length: 61 }, (_, i) => `x${i}`))), 403);
   for (const [p, s] of [[b, 200], [robo, 403], [null, 403]]) assert.equal(await le(p, `conquistas/${a.nome}`), s); assert.equal(await grava(a, { delete: `${R}/conquistas/${a.nome}` }), 403);
+});
+test('o robô lê só partidas terminadas, e não muda nenhuma', async () => {
+  const a = await conta(); a.nome = nome(); assert.equal(await pede(a, a.nome), 200); const viva = nome(), fim = nome(); await grava(a, part(viva, [a.nome], 'jogando')); await grava(a, part(fim, [a.nome], 'jogando')); assert.equal(await grava(a, part(fim, [a.nome], 'fim')), 200);
+  assert.equal(await le(robo, `partidas/${viva}`), 403); assert.equal(await le(robo, `partidas/${fim}`), 200);
+  const busca = estado => j(`${FS}/${R}:runQuery`, 'POST', { structuredQuery: { from: [{ collectionId: 'partidas' }], ...(estado ? { where: { fieldFilter: { field: { fieldPath: 'estado' }, op: 'EQUAL', value: { stringValue: estado } } } } : {}) } }, robo.t);
+  const r = await busca('fim'); assert.equal(r.s, 200); assert.ok(r.d.some(x => x.document?.name.endsWith(fim))); assert.equal((await busca('jogando')).s, 403); assert.equal((await busca()).s, 403);
+  assert.equal(await grava(robo, muda(`partidas/${fim}`, { json: '{"x":1}' })), 403); assert.equal(await grava(robo, { delete: `${R}/partidas/${fim}` }), 403); assert.equal(await le(robo, `pessoas/${a.uid}`), 403); assert.equal(await le(robo, `apelidos/${a.nome}`), 200);
 });
