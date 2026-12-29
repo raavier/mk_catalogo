@@ -2176,5 +2176,5 @@ export const TEXTOS = {
   'Role para ver mais': ['Role para ver mais', 'Scroll for more'],
   'Para bloquear todos: ': ['Para bloquear todos: ', 'To block them all: '],
   'O que sobra em um não passa para o outro.': ['O que sobra em um não passa para o outro.', 'Extra Block does not carry over to the next.'],
-  'Bloqueio {0}': ['Bloqueio {0}', 'Block {0}'],
+  '{0} bloqueios separados': ['{0} bloqueios separados', '{0} separate blocks'],
 };

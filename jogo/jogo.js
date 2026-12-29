@@ -571,7 +571,7 @@ function painelDuelo(C) {
 /** O total contra todos os inimigos, acima deles: no Ataque, a barra de todos juntos; no Bloqueio, a soma do que cada ataque pede. */
 function totalDaLuta(pv) {
   if (pv.tipo === 'ataque') return [barra(tx('Todos juntos'), pv.todos)];
-  return [el('p', {}, tx('Para bloquear todos: '), el('b', {}, tx`Bloqueio ${pv.todos.needed}`), ' ', el('span', {}, `(${pv.todos.partes.join(' + ')})`)), el('small', {}, tx('O que sobra em um não passa para o outro.'))];
+  return [el('p', {}, tx('Para bloquear todos: '), el('b', {}, tx`${pv.todos.partes.length} bloqueios separados`), ' ', el('span', {}, `(${pv.todos.partes.join(' + ')} = ${pv.todos.needed})`)), el('small', {}, tx('O que sobra em um não passa para o outro.'))];
 }
 function cartaoInimigo(i, pv) {
   const al = (pv?.alvos ?? []).filter(x => x.id === i.id), ok = al.some(x => x.defeated || (x.blocked && x.total)), ops = P.pedido && minhaVez() ? P.pedido.opcoes.map((o, n) => [o, n]).filter(([o]) => o.alvos?.includes(i.id)) : [];
