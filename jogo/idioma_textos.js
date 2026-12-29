@@ -2167,4 +2167,11 @@ export const TEXTOS = {
   'Você está aqui': ['Você está aqui', 'You are here'],
   'Não dá para entrar': ['Não dá para entrar', 'Cannot be entered'],
   'Movimento {0}': ['Movimento {0}', 'Move {0}'],
+  'Até aqui: {0}': ['Até aqui: {0}', 'To get here: {0}'],
+  'Sem caminho': ['Sem caminho', 'No path'],
+  'Causa luta': ['Causa luta', 'Causes a fight'],
+  'Só dá para chegar lutando antes, no caminho.': ['Só dá para chegar lutando antes, no caminho.', 'You can only get here by fighting first, on the way.'],
+  'Sem luta, custa {0}.': ['Sem luta, custa {0}.', 'Without a fight it costs {0}.'],
+  'Movimento que o seu herói gasta daqui até lá, pelo caminho mais barato': ['Movimento que o seu herói gasta daqui até lá, pelo caminho mais barato', 'Move your hero spends to get there, by the cheapest path'],
+  'Role para ver mais': ['Role para ver mais', 'Scroll for more'],
 };

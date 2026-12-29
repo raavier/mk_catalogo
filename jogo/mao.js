@@ -15,6 +15,8 @@ export function leque({ n, L, W, H, alto, foco = -1, escala = 1.9, sobe = 0, fol
     const x = x0 + passo * i + (foco < 0 ? 0 : Math.sign(d) * empurra * .58 ** (Math.abs(d) - 1)); return { x: limita(x, W * .18, L - W * .18), y: 14 + 12 * (m ? ((i - m) / m) ** 2 : 0) + H, giro: (i - m) * giro, escala: 1, z: foco >= 0 && d > 0 ? n - i : i + 1 };
   });
 }
+/** Quanto puxar a carta para cima, em pixels: `sai` é quanto passar da borda da mão e `sobe` quanto subir para ela sair do leque; `vale` é a altura em que soltar abre a carta. Com o dedo é bem mais, para não abrir sem querer. */
+export const PUXAO = { mouse: { sai: 14, sobe: 34, vale: 46 }, dedo: { sai: 40, sobe: 70, vale: 125 } };
 /** Liga os gestos na faixa `e`. `grande(botao, sim)` troca a foto pela nítida; `som()` toca ao mudar de carta. Devolve `arruma()`, que põe cada carta no lugar. */
 export function mao(e, { grande, som }) {
   let foco = null, preso = false, puxa = null, ini = null, toque = false, abre = null, ultimo = 0; const cartas = () => [...e.querySelectorAll('[data-id]')], larga = matchMedia('(min-width:900px),(min-width:600px) and (max-height:560px)');
@@ -29,8 +31,8 @@ export function mao(e, { grande, som }) {
   e.addEventListener('pointerdown', ev => { if (ev.button || ini) return; toque = ev.pointerType !== 'mouse'; abre = null; const p = ponto(ev), b = ev.target.closest?.('.presa') ?? acha(p.x); ini = { ...p, id: ev.pointerId, t: ev.timeStamp, b, andou: 0 }; try { e.setPointerCapture(ev.pointerId); } catch { /* o ponteiro já saiu */ } poe(b, preso && b === foco); });
   e.addEventListener('pointermove', ev => {
     const p = ponto(ev); if (!ini) { if (ev.pointerType === 'mouse') { toque = false; poe(p.y >= 0 ? acha(p.x) : null); } return; } if (ev.pointerId !== ini.id) return;
-    ini.andou = Math.max(ini.andou, Math.hypot(p.x - ini.x, p.y - ini.y)); if (ini.andou < 8) return; const alta = p.y < -14 && ini.y - p.y > 34;
-    if (foco && (puxa || alta)) { puxa = p.y > 4 ? null : { x: p.x, y: p.y, vale: p.y < -46 }; if (puxa) return arruma(); } poe(acha(p.x) ?? foco); arruma();
+    ini.andou = Math.max(ini.andou, Math.hypot(p.x - ini.x, p.y - ini.y)); if (ini.andou < 8) return; const L = PUXAO[toque ? 'dedo' : 'mouse'], alta = p.y < -L.sai && ini.y - p.y > L.sobe;
+    if (foco && (puxa || alta)) { puxa = p.y > 4 ? null : { x: p.x, y: p.y, vale: p.y < -L.vale }; if (puxa) return arruma(); } poe(acha(p.x) ?? foco); arruma();
   });
   const larga1 = ev => { if (!ini || ev.pointerId !== ini.id) return; const i = ini, b = foco, vale = puxa?.vale; ini = null; puxa = null; if (ev.type === 'pointercancel') return poe(null); if (vale && b) return joga(b); if (i.andou < 8 && ev.timeStamp - i.t < 450) { abre = b; return; } if (toque) { poe(b, true); arruma(); } else { const p = ponto(ev); poe(p.y >= 0 && p.y <= e.clientHeight ? acha(p.x) : null); arruma(); } };
   e.addEventListener('pointerup', larga1); e.addEventListener('pointercancel', larga1); e.addEventListener('pointerleave', ev => { if (!ini && ev.pointerType === 'mouse') poe(null); });

@@ -217,6 +217,8 @@ Em partida com outros jogadores, `mk_jogo_vistas_<id>` guarda quantas respostas 
 - Mão em leque: `jogo/mao.js` tem a conta do lugar de cada carta (`leque`, `sob`, testadas em `mao.test.js`) e os gestos: passar o dedo ou o mouse só mostra; tocar ou puxar para cima abre a carta. A carta sob o dedo é achada pelos lugares em repouso, para as vizinhas não fugirem dele.
 - Mana: as artes ficam no repositório privado, em `img/mana1_dado.webp`, `mana1_cristal.webp` e `mana1_ficha.webp`, cada uma com as seis cores lado a lado (vermelho, azul, branco, verde, dourado, preto). Enquanto não chegam, valem as formas do CSS. O aparelho as guarda para sempre: ao trocar uma arte, mude o prefixo `mana1_` nos dois lados.
 - Mesa em partes: `jogo/vitrine.js` recebe a lista de partes de `pinta()` (ícone, nome, quantas cartas e o que mostrar). No computador vira o trilho à esquerda do mapa (`#trilho` e `#vitrine`); no celular, as abas da janela `#mesa`. A ficha de um espaço (`dentroDoEspaco`) serve para o toque e para a prévia do mouse (`#espia`), sempre com terreno e custo no alto.
+- Quanto custa chegar: `P.rota(p, heroi)` em `motor/partida.js` acha o caminho mais barato até um espaço sem mexer na partida, e diz se ele causa luta. Usa a mesma varredura de `alcance()`.
+- Fechar janelas: no computador, o botão de baixo (`.fecha` ou `.sai`); no celular, o X do canto, que `poeX` põe sozinho e que aciona esse mesmo botão.
 - `fontes/`: Grenze Gotisch (títulos) e Alegreya Sans (texto), licença OFL, reduzidas às letras que o app usa. Uma pasta nova na raiz tem de entrar na lista do `publicar.sh`.
 - `jogo/novidades.js` é o histórico de versões. **Toda versão nova ganha uma entrada no começo**; `testes/novidades.test.js` cobra.
 

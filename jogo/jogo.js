@@ -1,12 +1,12 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { BASE, RESUMO_BASE } from './motor/base.js?v=57'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=57';
-import { avisoFim, faltaMana } from './motor/aviso.js?v=57'; import { ceu } from './ceu.js?v=57'; import { icone } from './icones.js?v=57';
-import { arruma, brilho, fasesDe } from './painel.js?v=57'; import { mao } from './mao.js?v=57'; import { vitrine } from './vitrine.js?v=57';
-import { Partida } from './motor/partida.js?v=57';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=57'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=57'; import { SETAS } from './motor/volkare.js?v=57'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=57'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=57'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=57'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=57'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=57'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=57';
-import { NOVIDADES } from './novidades.js?v=57'; import { ensaia, percorre } from './ensaio.js?v=57'; import { citadas as citadasEm } from './citadas.js?v=57'; import { COR, COR_M, golpe } from './motor/efeitos.js?v=57';
-import * as O from './online.js?v=57'; import * as Placar from './placar.js?v=57'; import * as Relato from './relato.js?v=57'; import * as Resumo from './resumo.js?v=57'; import * as Desafio from './desafio.js?v=57'; import * as Conquistas from './conquistas.js?v=57'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=57'; import * as Som from './som.js?v=57'; import * as Guia from './guia.js?v=57';
-import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=57';
+import { BASE, RESUMO_BASE } from './motor/base.js?v=58'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=58';
+import { avisoFim, faltaMana } from './motor/aviso.js?v=58'; import { ceu } from './ceu.js?v=58'; import { icone } from './icones.js?v=58';
+import { arruma, brilho, fasesDe } from './painel.js?v=58'; import { mao } from './mao.js?v=58'; import { vitrine } from './vitrine.js?v=58';
+import { Partida } from './motor/partida.js?v=58';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=58'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=58'; import { SETAS } from './motor/volkare.js?v=58'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=58'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=58'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=58'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=58'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=58'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=58';
+import { NOVIDADES } from './novidades.js?v=58'; import { ensaia, percorre } from './ensaio.js?v=58'; import { citadas as citadasEm } from './citadas.js?v=58'; import { COR, COR_M, golpe } from './motor/efeitos.js?v=58';
+import * as O from './online.js?v=58'; import * as Placar from './placar.js?v=58'; import * as Relato from './relato.js?v=58'; import * as Resumo from './resumo.js?v=58'; import * as Desafio from './desafio.js?v=58'; import * as Conquistas from './conquistas.js?v=58'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=58'; import * as Som from './som.js?v=58'; import * as Guia from './guia.js?v=58';
+import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=58';
 /* global blobDe, S, entrar, lerBlob, lerDados, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 18, motorDe = async v => !v || [9, 10, 11, 12, 13, 14, 15, 16, 17, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -60,7 +60,9 @@ function caixa(key) {
 const daCaixa = (key, antes = '') => { const c = caixa(key); return c ? el('p', { class: 'caixa' }, antes + c) : null; };
 /** Toda imagem de detalhe na janela ganha a origem embaixo, à esquerda. */
 function rotula(d) { for (const im of d.querySelectorAll('img[data-peca]')) { const f = im.closest('.foto2') ?? im; if (im.closest('button') || f.nextSibling?.className === 'caixa') continue; const c = daCaixa(im.dataset.peca); if (c) f.after(c); } }
-new MutationObserver(() => rotula($('#dlg'))).observe($('#dlg'), { childList: true });
+/** O X do canto, no celular: faz o mesmo que o botão de fechar da janela. Onde é preciso decidir (`data-decide`) e não há esse botão, não aparece. */
+function poeX(d) { const f = d.querySelector(':scope>.fecha,:scope>.sai'); if (d.querySelector(':scope>.xis') || (!f && d.querySelector('[data-decide]'))) return; d.prepend(el('button', { type: 'button', class: 'xis', 'aria-label': tx('Fechar'), onclick: () => f ? f.click() : d.close() }, icone('xis'))); }
+new MutationObserver(() => { rotula($('#dlg')); poeX($('#dlg')); }).observe($('#dlg'), { childList: true });
 const tileDe = p => Object.entries(P.J.tiles).find(([ab]) => { const c = centro(...xy(ab)); return c === p || vizinhos(c).includes(p); })?.[1];
 
 // ---------- partida aberta ----------
@@ -200,7 +202,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 const trocaMapa = () => { modo = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** Toda partida abre em 3D, que só é baixado nessa hora. Se o aparelho não conseguir, ficam as fotos até o app ser reaberto. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=57').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=58').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
@@ -353,12 +355,19 @@ function fichaInimigo(f, naLuta) {
 }
 /** Quanto custa entrar em `p` agora: com os efeitos do turno, se é a sua vez; senão, o custo do terreno nesta Rodada. null: não dá. */
 function custoAgora(p) { const h = P.J.mapa[p], J = P.J; if (minhaVez() && P.T && P.H === EU()) return P.custo(p); return h.local === 'city' ? J.cityFechada ? null : 2 : h.custo ?? J.custos[h.terreno]?.[J.noite ? 'night' : 'day'] ?? null; }
-/** Terreno e custo de movimento, o que mais importa: vêm sempre no alto. */
-function tituloEspaco(p) { const h = P.J.mapa[p], c = custoAgora(p); return el('header', { class: 'terr' }, el('i', { style: `background:${TERRENO[h.terreno] ?? '#888'}` }), el('h2', {}, nm(`terreno:${h.terreno}`)), el('span', { class: `custo${c === null ? ' nao' : ''}` }, icone('bota'), EU().pos === p ? tx('Você está aqui') : c === null ? tx('Não dá para entrar') : tx`Movimento ${c}`)); }
+/** O caminho mais barato do seu herói até `p`, ou null. Partidas em motores antigos não têm essa conta. */
+const rotaAte = p => P.fim || EU().fora || !P.rota ? null : P.rota(p, EU());
+/** Que luta esse caminho causa, em palavras. */
+function lutaDaRota(r) {
+  if (!r?.luta) return r?.rival ? [el('p', { class: 'lutaRota' }, tx`${r.rival} está aqui. Dá para passar, mas terminar o movimento neste espaço é atacar.`)] : []; const nomes = r.prov.map(q => nm(P.J.mapa[q].inimigos[0].key)).join(', ');
+  return [el('p', { class: 'lutaRota' }, r.meio ? tx('Só dá para chegar lutando antes, no caminho.') : r.assalto ? r.rival ? tx`${r.rival} está aí: entrar é atacar, e a luta começa na hora.` : tx`Assalto: a luta começa ao entrar${r.prov.length ? tx(', e um inimigo do caminho também vem') : ''}.` : tx`Andar até aqui provoca: ${nomes}.`, r.calma !== null ? ' ' + tx`Sem luta, custa ${r.calma}.` : '')];
+}
+/** Terreno e custo de movimento, o que mais importa: vêm sempre no alto. Ao lado, quanto o seu herói gasta para chegar, com as espadas se isso causa luta. */
+function tituloEspaco(p, r) { const h = P.J.mapa[p], c = custoAgora(p); return el('header', { class: 'terr' }, el('i', { style: `background:${TERRENO[h.terreno] ?? '#888'}` }), el('h2', {}, nm(`terreno:${h.terreno}`)), el('span', { class: `custo${c === null ? ' nao' : ''}` }, icone('bota'), EU().pos === p ? tx('Você está aqui') : c === null ? tx('Não dá para entrar') : tx`Movimento ${c}`), r ? el('span', { class: 'rota', title: tx('Movimento que o seu herói gasta daqui até lá, pelo caminho mais barato') }, icone('rota'), tx`Até aqui: ${r.custo}`, r.luta ? el('b', { class: 'luta', role: 'img', 'aria-label': tx('Causa luta') }, icone('espadas')) : null) : EU().pos !== p && c !== null && P.rota && !P.fim ? el('span', { class: 'rota' }, icone('rota'), tx('Sem caminho')) : null); }
 function abreEspaco(p, ops) { mostra(false, ...dentroDoEspaco(p, ops)); }
 /** Tudo o que há em um espaço. Com `espia`, sem botões: é a prévia de quem passa o mouse. */
 function dentroDoEspaco(p, ops, espia) {
-  const h = P.J.mapa[p], l = [tituloEspaco(p)], alc = espia ? null : previaMapa(), direto = ops.some(([o]) => o.tipo === 'mover'); if (alc) { const b = botaoIr(alc, p); if (b && (!direto || alc.livres.has(p) || alc.lutas.has(p))) { l.push(b); ops = ops.filter(([o]) => o.tipo !== 'mover' || (alc.livres.has(p) && alc.livres.get(p).de !== EU().pos)); } } for (const [o, i] of ops) l.push(el('button', { class: 'pri', onclick: () => responde(i) }, o.texto));
+  const h = P.J.mapa[p], r = rotaAte(p), l = [tituloEspaco(p, r)], alc = espia ? null : previaMapa(), direto = ops.some(([o]) => o.tipo === 'mover'); if (alc) { const b = botaoIr(alc, p); if (b && (!direto || alc.livres.has(p) || alc.lutas.has(p))) { l.push(b); ops = ops.filter(([o]) => o.tipo !== 'mover' || (alc.livres.has(p) && alc.livres.get(p).de !== EU().pos)); } } for (const [o, i] of ops) l.push(el('button', { class: 'pri', onclick: () => responde(i) }, o.texto));
   const aqui = P.J.herois.filter(x => x.pos === p && x !== EU()); if (aqui.length) l.push(el('p', {}, tx`Aqui: ${aqui.map(x => `${x.nome} (${dono(P.J.herois.indexOf(x))})`).join(', ')}.`));
   if (volk()?.pos === p) l.push(...painelVolkare());
   if (h.lider && h.guardado) l.push(...painelLider(P.liderDe(h))); if (P.J.ap) l.push(...avisosApoc(p, h)); if (P.J.qt && h.destruido) l.push(el('h2', {}, tx`${P.site(h.destruido)} (destruído)`), el('p', {}, tx('Volkare destruiu esta city: agora é um espaço comum.')));
@@ -374,21 +383,27 @@ function dentroDoEspaco(p, ops, espia) {
     if (h.ruina) l.push(...h.ruina.visivel ? [ampliavel(foto(h.ruina.key, 'm'), 'ficha ruina'), ...texto(h.ruina.key)] : [ampliavel(foto('verso:ruina', 'm'), 'ficha ruina'), el('p', {}, tx('O token ainda está virado para baixo.'))]);
     if (h.local !== 'ruined_city') l.push(...texto(key)); }
   if (P.J.muros?.some(m => m.split('|').includes(p))) l.push(el('h2', {}, nm('local:walls')), el('p', {}, tx('Há uma muralha na borda deste espaço.')), ...texto('local:walls'));
-  const cs = P.J.custos[h.terreno], regra = cs?.day != null && cs.day === cs.night && custoAgora(p) === cs.day ? [] : texto(`terreno:${h.terreno}`).filter(x => x.tagName !== 'H3'); for (const x of regra) x.classList.add('regraTerr'); l.splice(1, 0, ...regra); const tl = tileDe(p); if (tl) l.push(daCaixa(tl, `${tx('Peça do mapa')}: `)); return l.filter(Boolean);
+  const cs = P.J.custos[h.terreno], regra = cs?.day != null && cs.day === cs.night && custoAgora(p) === cs.day ? [] : texto(`terreno:${h.terreno}`).filter(x => x.tagName !== 'H3'); for (const x of regra) x.classList.add('regraTerr'); l.splice(1, 0, ...(alc?.livres.has(p) || alc?.lutas.has(p) ? [] : lutaDaRota(r)), ...regra); const tl = tileDe(p); if (tl) l.push(daCaixa(tl, `${tx('Peça do mapa')}: `)); return l.filter(Boolean);
 }
-// Com o mouse parado sobre um espaço, a mesma ficha aparece ao lado, sem clicar. Some ao sair, arrastar ou girar a roda.
+// Com o mouse parado sobre um espaço, a mesma ficha aparece ao lado, sem clicar. Some ao sair ou arrastar. Se ela não cabe inteira, a roda do mouse rola a ficha; se cabe, aproxima o mapa, como sempre.
 {
   const m = $('#mapa'), e = $('#espia'); let em = null, relogio = 0, x = 0, y = 0; const some = () => { clearTimeout(relogio); em = null; e.hidden = true; }; let mostrado = null;
   const mostraEspia = p => {
-    if (!ON || !P?.J.mapa[p] || document.querySelector('dialog[open]') || !$('#vitrine').hidden || document.querySelector('#palco:not([hidden])')) return some(); mostrado = p; troca(e, dentroDoEspaco(p, [], true)); e.hidden = false; poe(p); };
+    if (!ON || !P?.J.mapa[p] || document.querySelector('dialog[open]') || !$('#vitrine').hidden || document.querySelector('#palco:not([hidden])')) return some(); mostrado = p; troca(e, dentroDoEspaco(p, [], true)); e.dataset.mais = tx('Role para ver mais'); e.hidden = false; e.scrollTop = 0; poe(p); };
   const poe = p => {
+    e.classList.remove('rola', 'mais'); e.classList.toggle('rola', sobra() > 4); // mede sem o aviso, que também ocupa lugar
     const c = e.parentElement.getBoundingClientRect(), [a, b] = em3d() ? M3.onde(p) : [x, y], w = e.offsetWidth, h = e.offsetHeight, vao = 64;
-    e.style.left = `${a - c.left + vao + w < c.width - 8 ? a - c.left + vao : Math.max(8, a - c.left - vao - w)}px`; e.style.top = `${Math.max(8, Math.min(c.height - h - 34, b - c.top - h / 3))}px`; e.classList.toggle('mais', e.scrollHeight > e.clientHeight + 4);
+    e.style.left = `${a - c.left + vao + w < c.width - 8 ? a - c.left + vao : Math.max(8, a - c.left - vao - w)}px`; e.style.top = `${Math.max(8, Math.min(c.height - h - 34, b - c.top - h / 3))}px`; dobra();
   };
+  const sobra = () => e.scrollHeight - e.clientHeight, dobra = () => e.classList.toggle('mais', e.classList.contains('rola') && sobra() - e.scrollTop > 4); let zoom = 0;
+  m.addEventListener('wheel', v => {
+    if (e.hidden || !e.classList.contains('rola') || v.ctrlKey || v.timeStamp - zoom < 350) { zoom = v.timeStamp; some(); return; }
+    v.preventDefault(); v.stopImmediatePropagation(); e.scrollTop += v.deltaY * [1, 32, e.clientHeight][v.deltaMode]; dobra();
+  }, { capture: true, passive: false });
   m.addEventListener('pointermove', v => {
     if (v.pointerType !== 'mouse') return; if (v.buttons) return some(); x = v.clientX; y = v.clientY; const p = em3d() ? v.target === M3.tela ? M3.acha(x, y) : null : v.target.closest?.('[data-p]')?.dataset.p; if (p === em) return; em = p ?? null; clearTimeout(relogio); if (!p || !P?.J.mapa[p]) { relogio = setTimeout(() => { e.hidden = true; }, 80); return; } relogio = setTimeout(() => mostraEspia(p), e.hidden ? 320 : 110);
   });
-  for (const t of ['pointerleave', 'pointerdown', 'wheel']) m.addEventListener(t, some, { passive: true }); addEventListener('keydown', some); new ResizeObserver(() => { if (!e.hidden && P?.J.mapa[mostrado]) poe(mostrado); }).observe(e); // as fotos chegam depois e mudam a altura
+  for (const t of ['pointerleave', 'pointerdown']) m.addEventListener(t, some, { passive: true }); addEventListener('keydown', some); new ResizeObserver(() => { if (!e.hidden && P?.J.mapa[mostrado]) poe(mostrado); }).observe(e); // as fotos chegam depois e mudam a altura
 }
 // Posições medidas na foto do quadro, em % da largura e da altura.
 const REP_XY = [[59.5, 6.1], [64, 7.7], [68.5, 9.1], [73.1, 10.5], [77.8, 12.1], [82.3, 14.2], [86.5, 17], [91.1, 22.9], [93.9, 30.8], [95, 36.8], [94.7, 42.5], [93.8, 48.6], [93.3, 54.7], [92.9, 60.7], [92.7, 66.4]], FIM_LINHA = [335, 369, 401, 432, 466, 498, 531, 564, 597, 630], INI_LINHA = [0, 3, 8, 15, 24, 35, 48, 63, 80, 99, 120];
@@ -516,7 +531,7 @@ const ROSTO = { arythea: [60, 19], goldyx: [73, 22], krang: [67, 24], norowas: [
 const ICONE_P = { pBaralho: 'baralho', pDescarte: 'descarte', pJogo: 'jogo' };
 /** Mesa e Diário abrem como folhas por cima da partida; elas se atualizam sozinhas se algo mudar. */
 function folha(id) { const d = $(`#${id}`); if (!d.open) d.showModal(); d.scrollTop = 0; }
-for (const d of document.querySelectorAll('.folha')) { d.querySelector('.fecha').onclick = () => d.close(); d.addEventListener('click', e => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); }); }
+for (const d of document.querySelectorAll('.folha')) { d.querySelector('.fecha').onclick = () => d.close(); poeX(d); d.addEventListener('click', e => { const r = d.getBoundingClientRect(); if (e.target === d && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)) d.close(); }); }
 /** Os gestos da mão. A carta erguida usa a foto grande, para dar para ler; ao voltar, a leve. */
 const arrumaMao = mao($('#mao'), { som: () => Som.toca('passa'), grande(b, sim) { const im = b.querySelector('img'), k = b.dataset.carta; b.dataset.g = sim ? '1' : ''; const p = figura(k); if (p) urlImagem(p, sim ? 'm' : 'p').then(u => { if (!!b.dataset.g === sim && im.src !== u) im.src = u; }, () => {}); } });
 const Vitrine = vitrine({ trilho: $('#trilho'), painel: $('#vitrine'), folha: $('#mesa>div') });
@@ -538,7 +553,7 @@ function textoDaQf(key) {
 const avisoNoite = () => P.C && !P.C.duelo && P.noite && !P.J.noite && !P.usavel('gold') ? tx('Aqui valem as regras da noite: mana dourada não funciona, e mana preta funciona.') + (P.C.units === 'none' ? ' ' + tx('As Units não lutam.') : '') : null;
 function abreCarta(key, ops) {
   const d = $('#dlg'); d.classList.remove('largo'); troca(d, foto(key, 'm'), key === 'wound' ? el('h2', {}, nome('wound', 'Wound')) : null, key !== 'wound' && P.def(key).type !== 'skill' ? titulo(key) : null, key !== 'wound' && minhaVez() && P.semEfeito(key) ? el('p', { class: 'errada' }, tx('Nesta luta, o que esta carta faz com um inimigo não funciona: todos resistem à cor dela ou têm Arcane Immunity.')) : null, key !== 'wound' && P.def(key).type !== 'skill' && minhaVez() && avisoNoite() ? el('p', { class: 'peq' }, `🌙 ${avisoNoite()}`) : null, ...ops.map(([o, i]) => el('button', { class: o.tipo === 'lado' ? '' : 'pri', onclick: () => responde(i) }, o.tipo === 'lado' ? o.texto.replace(/^.*: /, tx('De lado: ')) : o.texto, o.detalhe ? el('small', { style: o.tipo === 'lado' ? '' : 'color:inherit' }, o.detalhe) : null)),
-    ops.length || P.def(key).type === 'skill' ? null : el('p', { class: 'peq' }, tx('Não dá para jogar esta carta agora.')), ...(P.def(key).type === 'skill' ? [titulo(key), el('p', { class: 'peq' }, USO[P.def(key).usage] ?? '')] : []), ...(ops.length && !ehQf(key) && textoCompleto(key).length ? [el('details', {}, el('summary', {}, tx('Texto completo')), ...textoCompleto(key))] : textoCompleto(key)), el('button', { onclick: () => d.close() }, tx('Fechar'))); d.showModal();
+    ops.length || P.def(key).type === 'skill' ? null : el('p', { class: 'peq' }, tx('Não dá para jogar esta carta agora.')), ...(P.def(key).type === 'skill' ? [titulo(key), el('p', { class: 'peq' }, USO[P.def(key).usage] ?? '')] : []), ...(ops.length && !ehQf(key) && textoCompleto(key).length ? [el('details', {}, el('summary', {}, tx('Texto completo')), ...textoCompleto(key))] : textoCompleto(key)), el('button', { class: 'sai', onclick: () => d.close() }, tx('Fechar'))); d.showModal();
 }
 /** Barra de quanto já foi acumulado contra o que é preciso. */
 function barra(nome, r) {
@@ -655,7 +670,7 @@ function abreVolta() {
   mostra(false, el('h2', {}, tx('Voltar jogadas')), l.length ? el('p', { class: 'peq' }, tx('Toque em uma jogada para desfazer ela e tudo o que veio depois.')) : el('p', {}, tx('Nada para desfazer agora.')),
     ...l.map((p, i) => [p, ini + i]).reverse().map(([p, n], i) => el('button', { class: 'passo' }, nome(p), el('small', {}, i ? tx`Desfaz ${i + 1} escolhas` : tx('Desfaz só a última')))).map((b, i) => { b.onclick = () => volta(P.respostas.length - 1 - i); return b; }), porque ? el('p', { class: 'peq' }, porque) : null);
 }
-function abreEscolha(o, i) { const d = $('#dlg'), pt = textoCompleto(o.carta); d.classList.remove('largo'); troca(d, foto(o.carta, 'm'), titulo(o.carta), o.nota ? el('p', {}, o.nota) : null, el('button', { class: 'pri', onclick: () => responde(i) }, o.faz ?? o.texto, o.detalhe && !pt.length ? el('small', { style: 'color:inherit' }, o.detalhe) : null), ...pt, el('button', { onclick: () => d.close() }, tx('Voltar'))); if (!d.open) d.showModal(); }
+function abreEscolha(o, i) { const d = $('#dlg'), pt = textoCompleto(o.carta); d.classList.remove('largo'); troca(d, foto(o.carta, 'm'), titulo(o.carta), o.nota ? el('p', {}, o.nota) : null, el('button', { class: 'pri', onclick: () => responde(i) }, o.faz ?? o.texto, o.detalhe && !pt.length ? el('small', { style: 'color:inherit' }, o.detalhe) : null), ...pt, el('button', { class: 'sai', onclick: () => d.close() }, tx('Voltar'))); if (!d.open) d.showModal(); }
 function fim() {
   const F = P.fim, tab = l => el('table', { class: 'pts' }, l.map(([a, b]) => el('tr', {}, el('td', {}, a), el('td', {}, String(b)))));
   $('#pergunta').textContent = F.placar ? !F.vencedores.length ? tx('Fim da partida. Ninguém venceu') : tx`Fim da partida. ${F.vencedores.length > 1 ? tx('Vitória dividida') : tx('Venceu')}: ${F.vencedores.map(dono).join(tx(' e '))}` : F.vitoria ? tx`Objetivo cumprido! ${F.total} pontos` : tx`Fim da partida: ${F.total} pontos`;
@@ -672,7 +687,7 @@ function ajustes() {
 Som.prepara(() => !!ON);
 function menu() {
   const d = $('#dlg'); d.classList.remove('largo'); troca(d, el('h2', {}, tx('Partida')), botoesIdioma(), el('h3', {}, tx('Mapa')), el('div', { class: 'lado' }, el('button', { id: 'bGira', onclick() { d.close(); camera('gira'); } }, tx('Girar')), modo === '3d' && em3d() ? el('button', { id: 'bInclina', onclick() { d.close(); camera('inclina'); } }, tx('Inclinar')) : null, el('button', { id: 'troca', onclick() { d.close(); trocaMapa(); } }, tx`Ver ${NOME_MODO[proximo()]}`)), ...ajustes(), el('p', { class: 'peq' }, tx`${ON.d.jogadores.map((j, i) => `${nomeDe(j.login)}: ${P.J.herois[i].nome}`).join(' · ')}. Fica guardada online: dá para continuar em outro aparelho com o mesmo login.`), el('button', { onclick() { d.close(); sai(); } }, tx('Voltar às partidas')), el('button', { id: 'bRelata', onclick: () => relata() }, tx('Relatar, sugerir ou elogiar')),
-    ON.d.estado === 'jogando' ? el('button', { id: 'bDesiste', onclick: () => { d.close(); desiste(); } }, tx('Desistir da partida')) : el('button', { onclick: () => mostraResumo() }, tx('Resumo da partida')), el('button', { onclick: () => { location.href = '../'; } }, tx('Ir para o catálogo')), el('p', { class: 'peq' }, `v${VERSAO}`), el('button', { onclick: () => d.close() }, tx('Fechar'))); d.showModal();
+    ON.d.estado === 'jogando' ? el('button', { id: 'bDesiste', onclick: () => { d.close(); desiste(); } }, tx('Desistir da partida')) : el('button', { onclick: () => mostraResumo() }, tx('Resumo da partida')), el('button', { onclick: () => { location.href = '../'; } }, tx('Ir para o catálogo')), el('p', { class: 'peq' }, `v${VERSAO}`), el('button', { class: 'sai', onclick: () => d.close() }, tx('Fechar'))); d.showModal();
 }
 /** Desistir acaba a partida e conta como derrota. Não tem volta, então pergunta antes. */
 async function desiste() {

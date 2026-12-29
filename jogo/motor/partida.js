@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=57';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=57';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=57';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=57'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=57'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=57'; import { APOC, METODOS_APOC } from './apocalipse.js?v=57'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=57';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=57'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=57'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=57';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=57'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=57';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=57';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=58';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=58';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=58';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=58'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=58'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=58'; import { APOC, METODOS_APOC } from './apocalipse.js?v=58'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=58';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=58'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=58'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=58';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=58'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=58';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=58';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -19,6 +19,7 @@ Object.assign(FEITOS, NOVOS);
 class Fim extends Error {}
 
 const CQ = 'conquer_and_hold';
+const barato = (m, p, x) => { if (!(m.get(p)?.custo <= x.custo)) m.set(p, x); };
 export class Partida {
   constructor(dados, config, respostas = []) {
     this.dados = dados; this.config = { cenario: 'first_reconnaissance', heroi: 'goldyx', semente: 1, ...config }; this.config.herois ??= [this.config.heroi];
@@ -454,18 +455,33 @@ export class Partida {
    * Em `lutas` o movimento termina ali (assalto ou inimigo provocado); `passagem` = ocupado por outro herói, não dá para parar.
    */
   alcance() {
-    const T = this.T, ini = this.H.pos, livres = new Map(), lutas = new Map(), exploras = new Map(), aberto = new Map([[ini, { custo: 0, de: null }]]);
-    if (this.C || !T.podeMover || T.agiu || T.conjunto || T.labirinto) return { livres, lutas, exploras };
-    const melhor = (m, p, x) => { if (!(m.get(p)?.custo <= x.custo)) m.set(p, x); };
+    const T = this.T, exploras = new Map(); if (this.C || !T.podeMover || T.agiu || T.conjunto || T.labirinto) return { livres: new Map(), lutas: new Map(), exploras };
+    return { ...this.varre(T.move, (p, x) => { for (const [a, b] of this.explorar(p, T.move - x.custo)) barato(exploras, centro(a, b), { custo: x.custo + this.custoExplora(), de: p }); }), exploras };
+  }
+  /** Todos os espaços a até `max` de Move de onde o herói está. `ve(p, x)` é chamado em cada espaço livre. Com `fura`, a luta não para o caminho: só fica anotada em `luta`. */
+  varre(max, ve = () => {}, fura = false) {
+    const ini = this.H.pos, livres = new Map(), lutas = new Map(), aberto = new Map([[ini, { custo: 0, de: null }]]);
     while (aberto.size) {
-      const [p, x] = [...aberto].reduce((a, b) => b[1].custo < a[1].custo ? b : a); aberto.delete(p); livres.set(p, x);
-      for (const [a, b] of this.explorar(p, T.move - x.custo)) melhor(exploras, centro(a, b), { custo: x.custo + this.custoExplora(), de: p });
+      const [p, x] = [...aberto].reduce((a, b) => b[1].custo < a[1].custo ? b : a); aberto.delete(p); livres.set(p, x); ve(p, x);
       for (const v of this.noAlcance(p)) {
-        const c = this.custo(v, p); if (c === null || x.custo + c > T.move) continue; const prov = this.provoca(p, v), passagem = this.ocupado(v), n = { custo: x.custo + c, de: p, passagem }; if (passagem && this.J.pvp) n.rival = this.rivalEm(v)?.nome;
-        if (this.fortificado(v) || prov.length) { if (!(passagem && prov.length)) melhor(lutas, v, { ...n, assalto: this.fortificado(v), prov }); } else if (!livres.has(v)) melhor(aberto, v, n);
+        const c = this.custo(v, p); if (c === null || x.custo + c > max) continue; const prov = this.provoca(p, v), passagem = this.ocupado(v), n = { custo: x.custo + c, de: p, passagem }; if (passagem && this.J.pvp) n.rival = this.rivalEm(v)?.nome; if (fura) n.luta = !!x.luta || this.fortificado(v) || !!prov.length;
+        if (!fura && (this.fortificado(v) || prov.length)) { if (!(passagem && prov.length)) barato(lutas, v, { ...n, assalto: this.fortificado(v), prov }); } else if (!livres.has(v)) barato(aberto, v, n);
       }
     }
-    livres.delete(ini); return { livres, lutas, exploras };
+    livres.delete(ini); return { livres, lutas };
+  }
+  /**
+   * Quanto custa levar o herói `H` até `p` pelo caminho mais barato, mesmo sem ter o Move agora e sem mexer em nada. null: não há caminho.
+   * `luta`: chegar assim causa combate (`assalto`, ou `prov` com quem é provocado). `calma`: quanto custa o caminho sem luta, quando é outro. `meio`: não há como chegar sem lutar antes, no caminho.
+   * Fora da vez de `H`, vale o custo desta Rodada, sem os efeitos do turno de ninguém.
+   */
+  rota(p, H = this.H) {
+    const eu = this.H, T = this.T; if (H !== eu || !T) { this.H = H; this.T = this.novoTurno(); }
+    try {
+      if (p === H.pos || !this.J.mapa[p]) return null; const { livres, lutas } = this.varre(Infinity), a = livres.get(p), b = lutas.get(p);
+      if (b && !(a?.custo <= b.custo)) return { custo: b.custo, luta: true, assalto: b.assalto, prov: b.prov, rival: b.rival, calma: a?.custo ?? null }; if (a) return { custo: a.custo, luta: false, prov: [], rival: a.rival, passagem: a.passagem, calma: null };
+      const c = this.varre(Infinity, undefined, true).livres.get(p); return c ? { custo: c.custo, luta: true, meio: true, prov: [], calma: null } : null;
+    } finally { this.H = eu; this.T = T; }
   }
   *explora(a, b, custo = this.custoExplora()) {
     const J = this.J, l = J.baralhoTiles.length ? J.baralhoTiles : J.reserva; this.excesso = l === J.reserva && !J.virados; const inf = J.explInflu ? Math.min(this.T.influence, custo) : 0; this.T.influence -= inf; this.T.move -= custo - inf; const vk = J.virados && k(a, b), key = vk ? J.virados[vk] : J.tz ? this.tiraTile(l, a, b) : l.shift(); if (vk) delete J.virados[vk]; this.T.explorou = true; const giro = this.config.cenario === 'fractured_lands' ? yield* this.orienta(key, centro(a, b)) : 0; this.explorador = this.eu; this.poeTile(key, a, b, giro); this.explorador = null; this.trava(tx('um tile foi revelado')); this.diz(tx`Explorou: ${this.nm(key)}`); if (J.ba) yield* this.poeSegredos(); this.fama(J.fameExplorar + +(J.tz?.cen === 'lost_relic' && ['core_city', 'volkares_camp'].includes(this.def(key).group))); yield* this.revelaVizinhos();
