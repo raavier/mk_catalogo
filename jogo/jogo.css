@@ -150,7 +150,6 @@ body:has(#vInicio:not([hidden]) #miolo) #versao{pointer-events:auto;cursor:point
 @media(min-width:900px) and (min-height:561px){#topo{font-size:19px;gap:14px;padding-inline:18px}#topo button{gap:18px}#topo .ic{width:20px;height:20px}#topo #bCenario{font-size:28px}.extenso{display:inline!important}#cam [data-c]:not([hidden]){display:grid}#unidades{display:block;padding:8px 18px 12px 8px}#unidades h2{font-size:23px;margin:0 0 6px}#unidades>div{display:flex;gap:10px;overflow-x:auto}#unidades figure{flex:none;width:92px;margin:0;font-size:12px;line-height:1.2}#unidades button{min-height:0;border:0;background:none}#unidades img{display:block;width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:6px}}
 @media(min-width:600px) and (max-height:560px){#luta .deNoite{display:none}.ini>img{width:50px;height:50px}#fases{margin:0 0 6px}#vJogo{--w:88px;--alto:88px}#topo{padding-block:2px}#topo button{min-height:40px}#topo .medalhao2{width:38px;height:38px}#barra button{min-height:42px}#barra button span{display:none}#lateral{grid-auto-flow:column}#jogadas,#cam{grid-auto-flow:column}}
 /* Com o painel alto, o mapa fica baixo no celular: os botões vão em duas colunas, e a mana deixa lugar para eles. */
-@media(max-width:899px) and (orientation:portrait){#vJogo:has(#baixo.alto) #jogadas{grid-auto-flow:column}#vJogo:has(#baixo.alto) #cam{justify-items:end}#vJogo:has(#baixo.alto) #recursos{right:114px}}
 #dlg .foto2.ruina:not(.g) img{max-width:190px}
 
 /* Mana com a arte das peças: seis cores lado a lado em cada arquivo, na ordem de --n. */
@@ -191,9 +190,20 @@ body:has(#vInicio:not([hidden]) #miolo) #versao{pointer-events:auto;cursor:point
 @media(hover:hover) and (pointer:fine){#luta{scrollbar-width:thin;scrollbar-color:var(--a) transparent}}
 @media(min-width:900px) and (min-height:561px){#luta,#luta.so{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;overflow:visible}#luta:not(.so) .ini{padding:7px 10px;gap:10px}#luta:not(.so) .ini>img{width:54px;height:54px}#luta:not(.so) .ini>div>b{font-size:19px}#luta .juntos{width:auto;align-self:auto}#luta .morto{order:1}}
 /* v60: no celular, a escolha de Tática usa botões baixos (o número da carta e o nome), e o painel alto pode ser recolhido para ver o mapa. */
-.rec{display:contents}#bVeMapa{display:none}@media(max-width:899px),(max-height:560px){.tat .num{display:none}}
+.rec{display:contents}#lateral #bVeMapa,#bAbre{display:none}@media(max-width:899px),(max-height:560px){.tat .num{display:none}}
 @media(max-width:899px),(max-height:560px){#ops>button.tat{flex:1 1 calc(50% - 4px);min-width:0;max-width:calc(50% - 4px);min-height:46px;padding:0 8px 0 0;flex-direction:row;gap:9px;overflow:hidden;font-size:14.500px;text-align:left}.tat .rec{display:block;position:relative;flex:none;width:42px;height:46px;overflow:hidden}#ops .tat .rec img{position:absolute;width:125px;max-width:none;left:-42px;top:-52px;margin:0}}
-@media(max-width:899px) and (orientation:portrait){#bVeMapa{display:block;min-height:36px;padding:3px 14px;border-radius:18px;border-color:var(--a);color:var(--a);background:none;font-size:14px;font-weight:700;white-space:nowrap}#fimPerto{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}#baixo.recolhe :is(#ops,#origem,#novas){display:none!important}}
 @media(max-width:379px),(max-height:560px){#ops>button.tat{gap:6px;padding-right:3px;font-size:13px}#ops .tat .rec{width:38px}#ops .tat .rec img{left:-44px}}
 @media(max-height:700px){#ops:has(>.tat){gap:6px}#ops>button.tat{min-height:42px}#ops .tat .rec{height:42px}#ops:has(>.tat)>#bSorteia{min-height:40px}}
-@media(min-height:701px){#vJogo:has(#ops>.tat) #bVeMapa{display:none}}@media(max-width:379px){#vJogo:has(#ops>.tat) #pergunta.grande{font-size:23px}}
+/* v61: no celular em pé, Voltar, menu, mana e mapa estão sempre à vista. O painel mede a altura dentro do espaço do mapa e nunca entra na faixa de cima (--reserva). Quando ele cobre o mapa, "Ver o mapa" toma o lugar do botão de centralizar. */
+@media(max-width:899px) and (min-height:561px),(max-width:599px){#vJogo{--reserva:112px}#topo,#mapaBox,#baixo,#mao,#barra{grid-column:1}#topo{grid-row:1}#mapaBox{grid-row:2}#mao{grid-row:4}#barra{grid-row:5}
+#baixo{grid-row:2/4;min-height:var(--pn);max-height:min(max(46dvh,var(--pn)),100% - var(--reserva))}#baixo.luta{max-height:min(52dvh,100% - var(--reserva))}#baixo.alto{max-height:min(64dvh,100% - var(--reserva))}
+#lateral{justify-items:end}#jogadas{grid-auto-flow:column}#recursos{right:114px}#lateral #bVeMapa{width:auto;padding:0 15px;border-radius:22px;border-color:var(--a);color:var(--a);background:color-mix(in srgb,var(--p) 94%,transparent);font-size:14px;font-weight:700;white-space:nowrap}
+.cobre #lateral #bVeMapa{display:grid}.cobre #cam{display:none}#baixo.recolhe :is(#ops,#origem,#novas,#luta,#todos,#fases,#feito,#sit){display:none!important}#baixo.recolhe #bAbre{display:block;width:100%;min-height:50px;font-size:17px}}
+@media(max-height:700px) and (max-width:899px){#vJogo{--reserva:102px}}
+@media(max-width:359px){#vJogo:has(#sCristais):has(#sManas){--reserva:130px}}
+@media(min-width:600px) and (max-height:560px){#recursos{right:152px}}
+#sFonte{max-width:100%;box-sizing:border-box}#sFonte span{flex:0 1 38px;min-width:0}
+@media(max-width:480px){#dlg table{font-size:13px}#dlg table :is(td,th){padding-inline:2px;overflow-wrap:anywhere}}
+/* No celular, o botão principal fica preso no pé do painel: os blocos do painel viram linhas de uma lista só, e ele não some quando o resto precisa rolar. */
+@media(max-width:899px),(max-height:560px){#baixo:not(.recolhe):has(#ops>.pri){display:flex;flex-flow:row wrap;align-content:flex-start;gap:0 8px}#baixo:not(.recolhe):has(#ops>.pri)>:not([hidden],#painel){flex:0 0 100%;min-width:0;box-sizing:border-box}#baixo:not(.recolhe):has(#ops>.pri) :is(#painel,#ops){display:contents}#baixo:not(.recolhe):has(#ops>.pri) #painel>:not([hidden],#ops,#bAbre){flex:0 0 100%;box-sizing:border-box}
+#baixo:not(.recolhe) #ops:has(>.pri)>*{margin-bottom:8px;box-sizing:border-box}#baixo:not(.recolhe) #ops>.pri{flex:1 0 100%}#baixo:not(.recolhe) #ops>.pri:not(:has(~.pri)){position:sticky;bottom:0;z-index:3;order:9;margin-bottom:0;box-shadow:0 0 0 8px var(--f)}#baixo:not(.recolhe) #ops:has(>.pri)>:is(p,h3,.tira,table,details[open]){flex-basis:100%}}

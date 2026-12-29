@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=60';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=60'; import { gira } from './motor/quests.js?v=60';
+import * as T from './vendor/three.js?v=61';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=61'; import { gira } from './motor/quests.js?v=61';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 /** Heróis sem figura nos modelos: a peça com o retrato de cada um (12 lados, fundo transparente), que fica em pé no lugar dela. */
@@ -113,11 +113,12 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
   }
   const fundoD = (w, h) => uma(`bandeja:${w}`, () => { const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = w * 2; c.height = h * 2; x.fillStyle = '#0c0d11c0'; x.strokeStyle = '#ffffff30'; x.lineWidth = 2; x.beginPath(); x.roundRect(2, 2, w * 2 - 4, h * 2 - 4, 22); x.fill(); x.stroke(); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return new T.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); });
   /** Monta a bandeja e os dados rolados; `de` é quando os do meio entram. Os que mudaram rolam. */
+  let ultimoD = null; // o que está na mesa e o tamanho da tela em que foi montado
   function pintaDados(E, de) {
-    for (const g of mesaD) cenaD.remove(g); mesaD = []; mao = null; const l = E.J.fonte, A = E.antes, w = alvo.clientWidth, h = alvo.clientHeight; if (!w) return; if (l.length) {
-      const W = l.length * PASSO + 12, H = 46, x0 = 8 - w / 2, y0 = h / 2 - 8 - H / 2, b = new T.Mesh(uma('chapa', () => new T.PlaneGeometry(1, 1)), fundoD(W, H)); b.scale.set(W, H, 1); b.position.set(x0 + W / 2, y0, -18); cenaD.add(b); mesaD.push(b); mao = { w: W + 8, h: H + 8 };
+    for (const g of mesaD) cenaD.remove(g); mesaD = []; mao = null; const l = E.J.fonte, A = E.antes, w = alvo.clientWidth, h = alvo.clientHeight; if (!w) return; ultimoD = { E, w, h }; if (l.length) {
+      const W = alvo.parentElement?.querySelector('#sFonte')?.offsetWidth || l.length * PASSO + 12, passo = (W - 12) / l.length, H = 46, x0 = 8 - w / 2, y0 = h / 2 - 8 - H / 2, b = new T.Mesh(uma('chapa', () => new T.PlaneGeometry(1, 1)), fundoD(W, H)); b.scale.set(W, H, 1); b.position.set(x0 + W / 2, y0, -18); cenaD.add(b); mesaD.push(b); mao = { w: W + 8, h: H + 8 };
       l.forEach((d, i) => {
-        const x = x0 + 6 + PASSO * (i + .5), a = A?.fonte?.find(o => o.id === d.id), g = dado(d.cor, d.usado ? LADO * .74 : LADO, x, y0, d.usado); if (!A?.fonte) return; const rolou = !a || d.n > a.n;
+        const x = x0 + 6 + passo * (i + .5), a = A?.fonte?.find(o => o.id === d.id), g = dado(d.cor, d.usado ? LADO * .74 : LADO, x, y0, d.usado); if (!A?.fonte) return; const rolou = !a || d.n > a.n;
         if (rolou) cena1(90 * i, 1000, v => { rola(g, i, a?.cor, v, a ? 0 : -90, 7); g.scale.setScalar(g.userData.lado * (1 + .3 * Math.sin(Math.PI * v))); }); else if (a.cor !== d.cor) cena1(0, 500, v => g.userData.m.quaternion.slerpQuaternions(giroDe(a.cor), giroDe(d.cor), suave(v))); else if (!!a.usado !== !!d.usado) cena1(0, 420, v => { const e = suave(v); g.scale.setScalar(mistura(a.usado ? LADO * .74 : LADO, g.userData.lado, e)); g.position.y = y0 + 14 * Math.sin(Math.PI * e); });
       }); }
     const novos = A?.rolagens === undefined ? [] : (E.rolagens ?? []).slice(A.rolagens).slice(-6), L = Math.min(58, (w - 40) / Math.max(1, novos.length) / 1.35);
@@ -129,7 +130,7 @@ export function cria(alvo, { fotoTile, fotoFicha, fotoVerso, terreno, ficha }) {
     const L = Math.max(2 * (Math.hypot(w, h) + Math.hypot(x, y)), hex * 22) * (1 + 3 * (1 - escuro)); veu.scale.set(L, L, 1); veu.position.set(x, y, -200); veu.material.opacity = Math.min(1, escuro * 1.6);
   }
   function desenhaDados() {
-    if (!mesaD.length && !escuro) return; const w = alvo.clientWidth, h = alvo.clientHeight, d = 2600; if (!w || !h) return; olhoD.fov = Math.atan(h / 2 / d) * 360 / Math.PI; olhoD.aspect = w / h; olhoD.near = d - 400; olhoD.far = d + 400; olhoD.position.set(0, 0, d); olhoD.updateProjectionMatrix(); poeVeu(w, h);
+    if (!mesaD.length && !escuro) return; const w = alvo.clientWidth, h = alvo.clientHeight, d = 2600; if (!w || !h) return; if (ultimoD && (ultimoD.w !== w || ultimoD.h !== h)) pintaDados({ ...ultimoD.E, antes: undefined }, 0); olhoD.fov = Math.atan(h / 2 / d) * 360 / Math.PI; olhoD.aspect = w / h; olhoD.near = d - 400; olhoD.far = d + 400; olhoD.position.set(0, 0, d); olhoD.updateProjectionMatrix(); poeVeu(w, h);
     R.autoClear = false; R.clearDepth(); R.render(cenaD, olhoD); R.autoClear = true;
   }
 

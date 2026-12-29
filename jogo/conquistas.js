@@ -1,5 +1,5 @@
 // Conquistas: a lista, o que se tira de cada partida e a conta de quem ganhou o quê. Só contas; a tela está em jogo.js e a gravação em conquistas/<apelido>.
-import { HEROIS } from './motor/expansoes.js?v=60'; import { feridasDe, zonasDe } from './resumo.js?v=60'; import { tx } from './idioma.js?v=60';
+import { HEROIS } from './motor/expansoes.js?v=61'; import { feridasDe, zonasDe } from './resumo.js?v=61'; import { tx } from './idioma.js?v=61';
 const v = f => x => x.venceu && f(x), distintos = (l, f) => new Set(l.map(f)).size;
 /** Quantas semanas seguidas, no melhor trecho. */
 const seguidas = l => { let m = 0, n = 0, a = null; for (const s of [...new Set(l)].sort((x, y) => x - y)) { n = s === a + 1 ? n + 1 : 1; a = s; m = Math.max(m, n); } return m; };
