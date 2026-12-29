@@ -1,5 +1,5 @@
 // Shades of Tezla: líderes de facção, Necropolis, Graveyard, Hidden Valley, cities em ruínas, Ambush, Pursuit e começar no Level 3.
-import { tx } from '../idioma.js?v=61'; import { centro, distancia, vizinhos } from './mapa.js?v=61'; import { BASICAS, COR_M } from './efeitos.js?v=61'; import { LINHAS_FAME } from './contas.js?v=61';
+import { tx } from '../idioma.js?v=62'; import { centro, distancia, vizinhos } from './mapa.js?v=62'; import { BASICAS, COR_M } from './efeitos.js?v=62'; import { LINHAS_FAME } from './contas.js?v=62';
 export const TEZLA = ['life_and_death', 'realm_of_the_dead', 'hidden_valley', 'lost_relic'];
 /** Regras opcionais do mesmo manual, que valem em qualquer cenário. */
 export const VARIANTES = ['emboscada', 'perseguicao', 'nivel3', 'cavalos', 'quests', 'quests_fas', 'duelo'];
@@ -165,12 +165,12 @@ export const METODOS_TEZLA = {
     const [A, U, S, R] = [[J.baralhoAcoes, nivel + 2], [J.baralhoUnits.regular, nivel + 1], [J.baralhoSpells, nivel], [J.baralhoArtefatos, nivel - 1]].map(([b, n]) => { const l = b.splice(0, n); volta.push([b, l]); return l; }), tira = (l, x) => l.splice(l.indexOf(x), 1), leva = (l, x) => { tira(l, x); H.deck.push(this.nova(x)); this.diz(tx`Ficou com ${this.nm(x)}`); };
     this.trava(); for (let n = Math.floor((nivel - 1) / 2); n > 0; n--) leva(A, (yield* this.escolhe(tx('Fique com uma Advanced Action de graça'), A.map(x => ({ texto: this.nm(x), carta: x, v: x })))).v);
     for (let I = 6 * nivel; ;) {
-      const ops = [], põe = (custo, texto, faz, x) => { if (I >= custo) ops.push({ tipo: 'compra', texto: `${texto} (${custo})`, custo, faz, ...x }); };
+      const ops = [], põe = (custo, texto, compra, x) => { if (I >= custo) ops.push({ tipo: 'compra', texto: `${texto} (${custo})`, custo, compra, ...x }); };
       for (const x of new Set(A)) põe(6, tx`Aprender ${this.nm(x)}`, function* () { leva(A, x); }, { carta: x });
       for (const x of new Set(S)) { const c = this.def(x).color[0]; põe(9, tx`Aprender ${this.nm(x)}`, function* () { leva(S, x); }, { carta: x }); if (H.cristais[c]) põe(7, tx`Aprender ${this.nm(x)} com 1 cristal ${COR_M[c]}`, function* () { H.cristais[c]--; leva(S, x); }, { carta: x }); }
       for (const x of new Set(U)) { const r = this.def(x).recruit, cs = BASICAS.filter(c => H.cristais[c]); if (H.units.length < this.comandos() && (!r.mana || cs.length)) põe(r.influence, tx`Recrutar ${this.nm(x)}`, function* () { let marca; if (r.mana) { marca = yield* this.escolheCor(tx('Pagar mana de qual cor?'), cs); H.cristais[marca]--; } tira(U, x); H.units.push({ ...this.nova(x), gasta: false, feridas: 0, lealdade: false, ...(marca ? { marca } : {}) }); this.marco('recrutou', 1, H); this.diz(tx`Recrutou ${this.nm(x)}`); }, { carta: x }); }
       for (const x of new Set(R)) põe(12, tx`Comprar ${this.nm(x)}`, function* () { leva(R, x); }, { carta: x }); for (const c of BASICAS) if (H.cristais[c] < 3) põe(3, tx`Comprar 1 cristal ${COR_M[c]}`, function* () { this.cristal(c); });
-      if (!ops.length) { if (I) this.fama(1); break; } const o = yield* this.escolhe(tx`Monte o seu herói. Influence para gastar: ${I}`, [...ops, { texto: I ? tx('Terminar: o que sobra vale Fame +1') : tx('Terminar'), fim: true, confirma: 1 }]); if (o.fim) { if (I) this.fama(1); break; } yield* o.faz.call(this); I -= o.custo;
+      if (!ops.length) { if (I) this.fama(1); break; } const o = yield* this.escolhe(tx`Monte o seu herói. Influence para gastar: ${I}`, [...ops, { texto: I ? tx('Terminar: o que sobra vale Fame +1') : tx('Terminar'), fim: true, confirma: 1 }]); if (o.fim) { if (I) this.fama(1); break; } yield* o.compra.call(this); I -= o.custo;
     }
     this.embaralha(H.deck);
   },

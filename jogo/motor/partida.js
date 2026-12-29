@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=61';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=61';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=61';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=61'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=61'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=61'; import { APOC, METODOS_APOC } from './apocalipse.js?v=61'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=61';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=61'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=61'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=61';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=61'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=61';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=61';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=62';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=62';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=62';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=62'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=62'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=62'; import { APOC, METODOS_APOC } from './apocalipse.js?v=62'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=62';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=62'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=62'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=62';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=62'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=62';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=62';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -670,7 +670,7 @@ export class Partida {
     const J = this.J, H = this.H, T = this.T, campo = modo ? null : this.campoPerto(), h = modo ? { local: modo } : campo && !this.habitado(J.mapa[H.pos]) ? campo : this.comoCity(J.mapa[H.pos]); T.podeMover = false; T.move = 0; T.agiu = true; T.interagindo = modo !== 'magical_glade'; T.recrutando = true; T.repBonus = T.interagindo ? this.repInfluencia() : 0; T.influence = T.repBonus + (h.local === 'city' ? this.meusEscudos(h) : 0) + (campo ? this.meusEscudos(campo) : 0);
     const onde = modo === 'quest' ? tx('Quest') : SITE[h.local]; this.diz(tx`Interagiu em ${onde}`); if (J.qf && !modo) yield* this.chegaQf(h);
     for (;;) {
-      const ops = [], I = T.influence, põe = (texto, custo, exec, x) => { if (I >= custo) ops.push({ tipo: 'compra', texto: `${texto} (${custo})`, ...x, faz: exec }); };
+      const ops = [], I = T.influence, põe = (texto, custo, exec, x) => { if (I >= custo) ops.push({ tipo: 'compra', texto: `${texto} (${custo})`, ...x, compra: exec }); };
       for (const x of modo === 'quest' ? [] : new Set(J.ofertaUnits)) { const d = this.def(x); if (d.type !== 'unit') { if (h.local === 'monastery') põe(tx`Aprender ${this.nm(x)}`, 6, function* () { J.ofertaUnits.splice(J.ofertaUnits.indexOf(x), 1); H.deck.unshift(this.nova(x)); return true; }, { carta: x }); continue; }
         if (modo === 'magical_glade' && x !== 'magic_familiars') continue; const preco = this.precoUnit(x, h) ?? (campo && h !== campo ? this.precoUnit(x, campo) : null); if (preco === null) continue; põe(tx`Recrutar ${this.nm(x)}`, preco, function* () { return yield* this.recruta(x); }, { carta: x, recruta: 1 });
         for (const ds of T.descontos) põe(tx`Recrutar ${this.nm(x)} com desconto de ${ds.n}`, Math.max(0, preco - ds.n), function* () { return yield* this.recruta(x, false, ds); }, { carta: x, recruta: 1 });
@@ -682,11 +682,11 @@ export class Partida {
         if (c === 'green') { for (const x of J.ofertaAcoes) põe(tx`Aprender ${this.nm(x)}`, 6, function* () { this.tiraOferta('acao', x); H.deck.unshift(this.nova(x)); this.trava(); return true; }, { carta: x }); if (J.baralhoAcoes.length) põe(tx('Advanced Action do topo do baralho'), 6, function* () { H.deck.unshift(this.nova(J.baralhoAcoes.shift())); this.trava(); return true; }); }
         if (c === 'white' && J.baralhoUnits.elite.length) põe(tx('Pôr mais 1 Elite Unit na oferta'), 2, function* () { this.poeUnit('elite'); this.trava(); return true; }); }
       if (campo && J.baralhoUnits.regular.length) põe(tx('Pôr mais 1 Regular Unit na oferta'), 1, function* () { this.poeUnit('regular'); this.trava(); return true; });
-      if (h.local === 'oasis') { põe(tx('Comprar 1 cristal'), 4, function* () { this.cristal(yield* this.escolheCor(tx('Qual cristal?'), BASICAS)); return true; }); for (const x of BASICAS) if (H.cristais[x]) ops.push({ tipo: 'compra', texto: tx`Vender 1 cristal ${COR_M[x]}: Influence +2 (0)`, ganho: 2, faz: function* () { H.cristais[x]--; return true; } }); }
-      if (J.qt && !modo) this.opsQuatro(põe, h); if (T.interagindo) for (const x of new Set(this.vendaveis())) { ops.push({ tipo: 'ficha', ficha: x, texto: tx`Entregar ${this.nm(x)}: Influence +3 (0)`, ganho: 3, faz: function* () { H.faccao.splice(H.faccao.indexOf(x), 1); return true; } }, { tipo: 'ficha', ficha: x, texto: tx`Entregar ${this.nm(x)}: Fame +1 (0)`, faz: function* () { H.faccao.splice(H.faccao.indexOf(x), 1); this.fama(1); return true; } }); }
+      if (h.local === 'oasis') { põe(tx('Comprar 1 cristal'), 4, function* () { this.cristal(yield* this.escolheCor(tx('Qual cristal?'), BASICAS)); return true; }); for (const x of BASICAS) if (H.cristais[x]) ops.push({ tipo: 'compra', texto: tx`Vender 1 cristal ${COR_M[x]}: Influence +2 (0)`, ganho: 2, compra: function* () { H.cristais[x]--; return true; } }); }
+      if (J.qt && !modo) this.opsQuatro(põe, h); if (T.interagindo) for (const x of new Set(this.vendaveis())) { ops.push({ tipo: 'ficha', ficha: x, texto: tx`Entregar ${this.nm(x)}: Influence +3 (0)`, ganho: 3, compra: function* () { H.faccao.splice(H.faccao.indexOf(x), 1); return true; } }, { tipo: 'ficha', ficha: x, texto: tx`Entregar ${this.nm(x)}: Fame +1 (0)`, compra: function* () { H.faccao.splice(H.faccao.indexOf(x), 1); this.fama(1); return true; } }); }
       if (J.q && (!modo || modo === 'quest')) this.opsQuest(põe); if (J.fa && !modo) this.opsFas(põe, h); if (J.qf && !modo) this.opsQf(põe, h);
       const o = yield* this.janela(tx`Interação em ${onde}. Influence: ${I}`, [...ops, { texto: tx('Terminar a interação'), fim: true }]); if (T.qfFecha) { T.qfFecha = false; break; } if (!o) continue; if (o.fim) break;
-      const n = Number(/\((\d+)\)$/.exec(o.texto)[1]), antes = T.influence; if (yield* o.faz.call(this)) { T.influence = antes - n + (o.ganho ?? 0) - (T.descontado ?? 0); T.descontado = 0; if (o.recruta && modo === 'village') break; }
+      const n = Number(/\((\d+)\)$/.exec(o.texto)[1]), antes = T.influence; if (yield* o.compra.call(this)) { T.influence = antes - n + (o.ganho ?? 0) - (T.descontado ?? 0); T.descontado = 0; if (o.recruta && modo === 'village') break; }
     }
     T.interagindo = false; T.recrutando = false; T.influence = 0; T.compraExtra = [];
   }

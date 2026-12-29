@@ -4,6 +4,7 @@ function confere(p) {
   for (const H of p.J.herois) confereHeroi(p, H); const J = p.J, h = J.herois;
   if (J.round) assert.equal(J.fonte.length + h.filter(x => x.dadoGuardado).length + h.filter(x => x.dadoTomado).length, J.nDados, 'dados da Source'); assert.ok(p.T.move >= 0, 'Move negativo');
   if (p.pedido) assert.equal(p.pedido.quem, p.eu, 'quem responde');
+  for (const o of p.pedido?.opcoes ?? []) for (const c of ['texto', 'detalhe', 'nota', 'faz']) if (o[c] != null) assert.ok(typeof o[c] === 'string' && !/function|undefined|\[object/.test(o[c]), `${c} da opção não é texto: ${o[c]}`); // a tela mostra estes campos
 }
 function confereHeroi(p, H) {
   for (const c in H.cristais) assert.ok(H.cristais[c] >= 0 && H.cristais[c] <= 3, `cristais ${c}: ${H.cristais[c]}`);

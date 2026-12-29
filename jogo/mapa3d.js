@@ -1,6 +1,6 @@
 // Mapa em 3D. Só desenha: o que cada espaço significa e o que o toque faz vem pronto de jogo.js (a mesma leitura dos outros mapas).
-import * as T from './vendor/three.js?v=61';
-import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=61'; import { gira } from './motor/quests.js?v=61';
+import * as T from './vendor/three.js?v=62';
+import { DIR, centro, k, vizinhos, xy } from './motor/mapa.js?v=62'; import { gira } from './motor/quests.js?v=62';
 /* global blobDe */
 const RQ = Math.sqrt(3), ALTO = .16, FOV = 32, pos = p => { const [q, r] = xy(p); return [RQ * (q + r / 2), 1.5 * r]; };
 /** Heróis sem figura nos modelos: a peça com o retrato de cada um (12 lados, fundo transparente), que fica em pé no lugar dela. */

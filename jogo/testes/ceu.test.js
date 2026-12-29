@@ -1,6 +1,6 @@
 // O céu e a troca de dia para noite, e o aviso de mana dos Magic Familiars.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs'; import vm from 'node:vm';
-import { roda, terra } from '../ceu.js'; import { faltaMana } from '../motor/aviso.js?v=61'; import { Partida } from '../motor/partida.js?v=61'; import { dados } from './dados.js';
+import { roda, terra } from '../ceu.js'; import { faltaMana } from '../motor/aviso.js?v=62'; import { Partida } from '../motor/partida.js?v=62'; import { dados } from './dados.js';
 const raiz = f => readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8');
 function fase(hora) { const classes = new Set(), giros = []; const x = { Event: class {}, dispatchEvent() {}, document: { querySelector: () => null, documentElement: { classList: { toggle: (c, s) => s ? classes.add(c) : classes.delete(c) }, style: { setProperty: (n, v) => giros.push(v) } } }, Date: class { getHours() { return hora.h; } } }; vm.runInNewContext(raiz('fase.js'), x); return { F: x.Fase, classes, giros }; }
 test('fora da partida vale o relógio, dentro vale o que a partida diz, e a roda só anda para um lado', () => {
