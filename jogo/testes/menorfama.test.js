@@ -1,6 +1,6 @@
 // Regras 19: sozinho, o herói sempre conta como o de menor Fame (Motivation e Regenerate).
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { marcos } from '../relato.js?v=65'; import { dados } from './dados.js';
+import { Partida } from '../motor/partida.js'; import { marcos } from '../relato.js?v=66'; import { dados } from './dados.js';
 const skills = dados.cartas.filter(c => /least_fame/.test(JSON.stringify(c.estrutura ?? {}))).map(c => c.key);
 /** Usa a skill numa partida nova e devolve o que mudou. `fame` é o Fame de cada herói; com um só, é solo. */
 function usa(key, config, fame = [20], paga = 'blue', mostra = false) {

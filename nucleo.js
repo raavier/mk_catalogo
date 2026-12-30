@@ -78,8 +78,9 @@ const urls=new Map(),espera=[];let ativos=0;
 function vez(){if(ativos<8)return ativos++,Promise.resolve();return new Promise(r=>espera.push(r)).then(()=>{ativos++})}
 async function blobDe(nome){const c=await caches.open('mk_img'),chave=location.origin+'/_mk/'+nome;let r=await c.match(chave);if(r)return r.blob();
  await vez();try{r=await gh('/contents/img/'+nome,{cru:true});const b=new Blob([await r.arrayBuffer()],{type:'image/webp'});await c.put(chave,new Response(b)).catch(()=>{});return b}finally{ativos--;espera.shift()?.()}}
-function urlImagem(i,t){if(i.pronta)return Promise.resolve(i.pronta);const k=i.id+t;if(!urls.has(k)){const p=(async()=>{
-  if(!i.f)return URL.createObjectURL(await blobDe(`${i.id}_${t}.webp`));
+/** O jogo pode ter a mesma peça com o texto em outro idioma: `prefixoImagem` diz qual arquivo usar. Se ele não vier, fica o original. */
+function urlImagem(i,t){if(i.pronta)return Promise.resolve(i.pronta);const pre=i.f?'':globalThis.prefixoImagem?.(i.id)??'',k=pre+i.id+t;if(!urls.has(k)){const p=(async()=>{
+  if(!i.f){const n=`${i.id}_${t}.webp`;return URL.createObjectURL(await(pre?blobDe(pre+n).catch(e=>e.cod===404?blobDe(n):Promise.reject(e)):blobDe(n)))}
   const bm=await createImageBitmap(await blobDe(`${i.raiz}_m.webp`)),[x,y,w,h]=i.f,cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(w*bm.width));cv.height=Math.max(1,Math.round(h*bm.height));
   cv.getContext('2d').drawImage(bm,x*bm.width,y*bm.height,w*bm.width,h*bm.height,0,0,cv.width,cv.height);return URL.createObjectURL(await new Promise(r=>cv.toBlob(r,'image/png')))})();
   p.catch(()=>urls.delete(k));urls.set(k,p)}return urls.get(k)}

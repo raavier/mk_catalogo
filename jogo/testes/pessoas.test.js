@@ -1,5 +1,5 @@
 // As contas do resumo no painel Pessoas.
-import test from 'node:test'; import assert from 'node:assert/strict'; import { DIA, insights, novasContas } from '../pessoas.js?v=65';
+import test from 'node:test'; import assert from 'node:assert/strict'; import { DIA, insights, novasContas } from '../pessoas.js?v=66';
 const agora = new Date(2026, 11, 30, 15).getTime(), ha = n => agora - n * DIA, pessoa = (apelido, entrou, estado = 'aprovado') => ({ uid: 'u' + apelido, apelido, quando: new Date(ha(entrou)).toISOString(), estado });
 const jogo = (estado, ts, quem, cenario = 'solo_blitz', mais = {}) => ({ estado, ts: ha(ts), d: { config: { cenario }, jogadores: quem.map(([login, heroi]) => ({ login, heroi })), ...mais } });
 const caso = () => insights({ agora, pessoas: [pessoa('ana', 30), pessoa('bia', 20), pessoa('leo', 40), pessoa('nova', 0.2), pessoa('eva', 9), pessoa('fora', 30, 'recusado'), pessoa('nada', 12)],
