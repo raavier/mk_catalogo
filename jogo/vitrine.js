@@ -1,5 +1,5 @@
 // A Mesa em partes. No computador, um trilho de ícones à esquerda do mapa: passar o mouse espia, clicar deixa aberto. No celular, as mesmas partes viram abas da janela Mesa.
-import { icone } from './icones.js?v=63';
+import { icone } from './icones.js?v=64';
 const el = (t, a = {}, ...f) => { const e = document.createElement(t); for (const [k, v] of Object.entries(a)) k.startsWith('on') ? e[k] = v : v != null && v !== false && e.setAttribute(k, v); e.append(...f.flat().filter(x => x != null)); return e; };
 /** A parte que abre primeiro: a última vista, se ainda existe; senão, a primeira que tem algo. */
 export const escolhe = (l, ultima) => (l.find(s => s.id === ultima) ?? l.find(s => s.n) ?? l[0])?.id ?? null;

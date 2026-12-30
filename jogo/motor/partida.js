@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=63';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=63';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=63';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=63'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=63'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=63'; import { APOC, METODOS_APOC } from './apocalipse.js?v=63'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=63';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=63'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=63'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=63';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=63'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=63';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=63';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=64';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=64';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=64';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=64'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=64'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=64'; import { APOC, METODOS_APOC } from './apocalipse.js?v=64'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=64';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=64'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=64'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=64';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=64'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=64';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=64';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -309,7 +309,9 @@ export class Partida {
   /** Regras 15 em diante: um efeito sobre inimigo não é oferecido quando todos resistem a ele. Antes, dava para jogar Chill à toa contra quem tem Ice Resistance. */
   semInimigo(e, c) { return this.config.v >= 15 && SOBRE_INIMIGO.includes(e.target) && this.semAlvo(e, c); }
   /** Para a tela avisar: nesta luta, o que a carta faz com um inimigo não pega em nenhum deles. */
-  semEfeito(key) { const d = this.def(key), v = l => l.some(e => SOBRE_INIMIGO.includes(e.target) || (e.options ?? []).some(v) || (Array.isArray(e.effects) && v(e.effects))); return !!this.C && !this.C.duelo && this.vivos().length > 0 && (d.modes ?? []).some(m => v(m.effects ?? [])) && this.semAlvo({}, { cores: Array.isArray(d.color) ? d.color : [] }); }
+  semEfeito(key) { const d = this.def(key); return !!this.C && !this.C.duelo && this.vivos().length > 0 && this.miraInimigo(key) && this.semAlvo({}, { cores: Array.isArray(d.color) ? d.color : [] }); }
+  /** A carta faz alguma coisa com um inimigo, além de atacar ou bloquear? */
+  miraInimigo(key) { const v = l => l.some(e => SOBRE_INIMIGO.includes(e.target) || (e.options ?? []).some(v) || (Array.isArray(e.effects) && v(e.effects))); return (this.def(key).modes ?? []).some(m => v(m.effects ?? [])); }
   /** Os modos da carta que serviriam agora, mas falta mana: [{ nome, texto }], para a janela da carta dizer o motivo. */
   semMana(key) {
     const d = this.def(key), x = this.H.mao.find(x => x.key === key), T = this.T; if (!x) return [];
@@ -362,7 +364,7 @@ export class Partida {
   texto(key, i, m) { if (idioma()) return textoCarta(key, i, this.C_.get(key).modos[i] ?? { texto: m.text }); const f = this.C_.get(key).modos[i]?.frases?.filter(x => !x.startsWith('Custo')); return f?.join(' ') ?? m.text; }
   /** Joga uma carta da mão pelo modo `i`. `custo`: troca o preço em mana; `ignora`: paga e não aplica o efeito. */
   *jogaCarta(x, i, m, c, custo, ignora) {
-    const T = this.T, H = this.H, d = this.def(x.key); if (custo) { yield* this.pagar(custo); c.pagou = custo[0]; } else c.pagou = yield* this.pagaCusto(m);
+    c.modoUsado = i; const T = this.T, H = this.H, d = this.def(x.key); if (custo) { yield* this.pagar(custo); c.pagou = custo[0]; } else c.pagou = yield* this.pagaCusto(m);
     this.tira('mao', x.id); const salva = m.cost === 'throw_away_this' && d.type === 'artifact' && this.J.qf && H.qx.cachoeira; if (salva) { H.qx.cachoeira = false; this.diz(tx`${this.nm('qf:c17')}: ${this.nome(x)} fica com você`); } if (m.cost !== 'throw_away_this' || salva) H.jogo.push(x); T.jogou = true; T.magias.push({ tipo: d.type, forte: m.mode === 'strong', p: H.pos, key: x.key }); if (m.timing === 'as_action') { T.agiu = true; T.move = 0; } this.contaSpell(x.key); if (this.C) this.C.comecou = true; this.diz(tx`Jogou ${this.nm(x.key, i)}${m.mode === 'strong' ? tx(' (forte)') : ''}`); if (!ignora) yield* this.fazer(m.effects, c); if (m.timing === 'as_action') T.podeMover = false;
   }
   jogadas() {
@@ -526,7 +528,21 @@ export class Partida {
   vivos() { return !this.C ? [] : this.C.inimigos.filter(i => !i.derrotado); }
   camadas(i) { return +i.hab.includes('fortified') + +i.local + +!!i.muro; }
   imune(i, c) { return (c?.cores ?? []).some(x => (x === 'red' && i.res.includes('fire')) || (x === 'blue' && i.res.includes('ice'))); }
-  armor(i, n, min) { i.armor = Math.min(i.armor, Math.max(min, i.armor + n)) + Math.max(0, n); }
+  armor(i, n, min, c) { const antes = i.armor; i.armor = Math.min(i.armor, Math.max(min, i.armor + n)) + Math.max(0, n); this.anotaArmor(i, this.deOnde(c), i.armor - antes); }
+  /** Nome da peça de onde vem o efeito `c`, com o lado da carta que foi usado. */
+  deOnde(c) { const k = c?.carta?.key ?? c?.skill?.key ?? c?.unit?.key ?? this.vindo; return k && this.C_.has(k) ? this.nm(k, c?.carta ? c.modoUsado : undefined) : null; }
+  /** Só para a tela: guarda no inimigo quem mudou a Armor dele, e quanto. Não muda regra nenhuma. */
+  anotaArmor(i, de, n) { if (!n || !de) return; const l = i.contas ??= [], x = l.find(x => x[0] === de); if (x) x[1] += n; else l.push([de, n]); }
+  /** A conta da Armor de um inimigo na luta: { ficha, partes: [[de onde, quanto]] }, ou null se nada mudou. */
+  contaArmor(i) {
+    if (i.ficha == null) return null; const partes = (i.contas ?? []).filter(x => x[1]), resto = i.armor - i.ficha - partes.reduce((n, x) => n + x[1], 0);
+    if (resto) partes.push([tx('outros efeitos'), resto]); return partes.length ? { ficha: i.ficha, partes } : null;
+  }
+  /** Só para a tela: um efeito em todos os inimigos não pegou neste, e por quê. */
+  anotaResistiu(i, c) { const de = this.deOnde(c); if (de && !(i.resistiu ??= []).some(x => x[0] === de)) i.resistiu.push([de, this.porQueResiste(i, c)]); }
+  porQueResiste(i, c) { return this.nm(`habilidade:${this.arcano(i) ? 'arcane_immunity' : (c?.cores ?? []).includes('red') && i.res.includes('fire') ? 'fire_resistance' : 'ice_resistance'}`); }
+  /** Quem não sente o que esta carta faz com inimigos, quando ela pega em algum outro: [[nome, por quê]]. */
+  resistem(key) { const d = this.def(key), c = { cores: Array.isArray(d.color) ? d.color : [] }; return !this.C || this.C.duelo || !this.miraInimigo(key) || this.semEfeito(key) ? [] : this.vivos().filter(i => !i.armadilha && (this.imune(i, c) || this.arcano(i))).map(i => [i.nome, this.porQueResiste(i, c)]); }
   *alvos(t, c, noAtaque) {
     if (t === 'same_enemy') return c.alvo ? [c.alvo] : []; if (t === 'enemy_blocked_by_this') return c.bloqueou && !c.bloqueou.derrotado && !this.imune(c.bloqueou, c) && !this.arcano(c.bloqueou) ? [c.bloqueou] : [];
     let l = this.vivos().filter(i => !this.imune(i, c) && (noAtaque || !this.arcano(i)) && !this.proibe(i, c)); if (t === 'all_enemies') return l; if (t === 'other_enemies' || t === 'another_enemy') l = l.filter(i => i !== c.alvo); if (t === 'other_enemies') return l;
@@ -538,7 +554,7 @@ export class Partida {
   monta(f, o) {
     const d = this.def(f.key), hab = Object.keys(d.abilities ?? {}), b = o.city ? this.def(`city:${o.city}`).defense[o.city] : {}; let armor = d.armor + (b.armor ?? 0);
     const ataques = d.attacks.map(a => a.summon ? { invoca: a.summon } : { value: a.value + (b.attack?.[a.element] ?? 0), element: a.element, hab: [...hab, ...(b.physical_gains && a.element === 'physical' ? [b.physical_gains] : [])] });
-    return this.ajustaInimigo({ id: f.id, f, key: f.key, nome: this.nm(f.key), armor, fame: d.fame, hab, res: [...(d.resistances ?? [])], ataques, local: !!o.fortificado, errante: o.errante ?? null, derrotado: false }, f, d, o);
+    return this.ajustaInimigo({ id: f.id, f, key: f.key, nome: this.nm(f.key), armor, ficha: d.armor, contas: b.armor ? [[this.site('city'), b.armor]] : [], fame: d.fame, hab, res: [...(d.resistances ?? [])], ataques, local: !!o.fortificado, errante: o.errante ?? null, derrotado: false }, f, d, o);
   }
   derrota(i) {
     if (i.unidade) return this.abateUnit(i); if (i.derrotado || i.intocavel) return; i.derrotado = true; this.T.abates.push({ nome: i.nome, cor: i.f.cor ?? null, errante: !!i.errante, fame: this.C?.semFama ? 0 : i.fame, luta: this.C }); this.T.derrotados++; this.abateu(i.f.cor); this.diz(tx`Derrotou ${i.nome}`); this.fama(i.fame); if (i.cavaleiro) { this.caiuCavaleiro(i); this.C.derrotadosFase.push(i); return; } if (this.J.qf && i.f.cor && !i.poupado) this.J.qf.ultima = { key: i.f.key, cor: i.f.cor }; this.devolve(i.f); if (i.montaria) { i.montaria.cavalo = null; this.espolio(i); return; }
@@ -625,11 +641,11 @@ export class Partida {
         const us = forcada ? [forcada] : H.units.filter(u => ((!u.feridas && !poupadas.has(u)) || u === this.T.martir) && this.podeUnit(u) && !(this.regra(u, 'damage_needs_influence') && !C.pagos.includes(u.id))); if (!us.length) break;
         const u = forcada ?? (yield* this.escolhe(tx`${this.nomeAtaque(o)}: restam ${resta} de dano`, [{ texto: tx`O herói recebe (${Math.ceil(resta / this.nv.armor)} Wounds)`, v: null }, ...us.map(u => ({ texto: tx`${this.nomeUnit(u)} (Armor ${armorDe(u)}) recebe`, v: u }))])).v; if (!u) break;
         const r = danoUnit(at, { armor: armorDe(u), resistances: psi && this.resUnit(u).length >= 3 ? ['psychic'] : this.resUnit(u) }, resta); resta = r.resta; forcada = null; o.i.unitUsada = true; if (u.quest) this.T.resgatou = true;
-        if (r.resultado !== 'unharmed' && this.fortitude(u) && (yield* this.escolhe(tx`Virar ${this.nome(u.banner)} para ignorar o Wound de ${this.nomeUnit(u)}?`, [{ texto: tx('Sim'), v: 1 }, { texto: tx('Não'), v: 0 }])).v) { u.banner.virado = true; r.resultado = 'unharmed'; } if (vampiro && r.resultado !== 'unharmed') o.i.armor++; this.diz(`${this.nm(u.key)}: ${{ unharmed: tx('absorveu o dano'), wounded: 'ferida', two_wounds: tx('2 Wounds'), destroyed: tx('destruída') }[r.resultado]}`);
+        if (r.resultado !== 'unharmed' && this.fortitude(u) && (yield* this.escolhe(tx`Virar ${this.nome(u.banner)} para ignorar o Wound de ${this.nomeUnit(u)}?`, [{ texto: tx('Sim'), v: 1 }, { texto: tx('Não'), v: 0 }])).v) { u.banner.virado = true; r.resultado = 'unharmed'; } if (vampiro && r.resultado !== 'unharmed') { o.i.armor++; this.anotaArmor(o.i, this.nm('habilidade:vampiric'), 1); } this.diz(`${this.nm(u.key)}: ${{ unharmed: tx('absorveu o dano'), wounded: 'ferida', two_wounds: tx('2 Wounds'), destroyed: tx('destruída') }[r.resultado]}`);
         if (r.resultado === 'unharmed') poupadas.add(u); else if (r.resultado === 'destroyed') this.perdeUnit(u); else u.feridas += r.resultado === 'two_wounds' ? 2 : 1; if (u === this.T.martir) { this.T.martir = null; this.perdeUnit(u); this.diz(tx`${this.nm(u.key)} se sacrificou`); }
       }
       if (resta > 0) {
-        const n = yield* this.defende(o, resta); if (!n) continue; o.i.feriu = (o.i.feriu ?? 0) + n; if (vampiro) o.i.armor += n; this.diz(tx`${n} Wound(s) na mão`); yield* this.ferir(n); if (h.includes('poison')) for (let i = 0; i < n; i++) { const w = this.ferida(); H.descarte.push(w); this.T.feridas.push(w.id); }
+        const n = yield* this.defende(o, resta); if (!n) continue; o.i.feriu = (o.i.feriu ?? 0) + n; if (vampiro) { o.i.armor += n; this.anotaArmor(o.i, this.nm('habilidade:vampiric'), n); } this.diz(tx`${n} Wound(s) na mão`); yield* this.ferir(n); if (h.includes('poison')) for (let i = 0; i < n; i++) { const w = this.ferida(); H.descarte.push(w); this.T.feridas.push(w.id); }
         const ko = C.feridas >= this.nv.hand_limit; if (ko && !C.ko) { C.ko = true; this.diz(tx('Knock-out')); } if ((h.includes('paralyze') && !(this.J.qf && this.imuneQf(o))) || ko) { H.descarte.push(...H.mao.filter(x => x.key !== 'wound')); H.mao = H.mao.filter(x => x.key === 'wound'); }
       }
     }

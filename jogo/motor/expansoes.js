@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=63';
-import { danoTotal } from './contas.js?v=63';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=63';
-import { nome, tx } from '../idioma.js?v=63'; import { gira } from './quests.js?v=63';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=64';
+import { danoTotal } from './contas.js?v=64';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=64';
+import { nome, tx } from '../idioma.js?v=64'; import { gira } from './quests.js?v=64';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
@@ -44,7 +44,7 @@ export const NOVOS = {
   *redirect_damage(e, c) { if (c.ataque) c.ataque.primeiro = c.unit; },
   *set_stat(e, c) { this.T.doenca = c; if (this.C.fase === 'attack') this.adoece(); },
   *excess_block_reduces_armor(e, c) { (c.aoBloquear ??= []).push({ do: 'excesso', minimum: e.minimum }); },
-  *excesso(e, c) { for (const i of yield* this.alvos('enemy_blocked_by_this', c)) this.armor(i, -(c.sobra ?? 0), e.minimum); },
+  *excesso(e, c) { for (const i of yield* this.alvos('enemy_blocked_by_this', c)) this.armor(i, -(c.sobra ?? 0), e.minimum, c); },
   *copy_enemy_attack(e, c) {
     const i = c.alvo, l = i?.ataques.filter(a => !a.invoca) ?? []; if (!l.length) return; const a = (yield* this.escolhe(tx('Copiar qual ataque?'), l.map(a => ({ texto: this.nomeAtaque({ i, a }), v: a })))).v;
     yield* this.naFaseDeAtaque({ do: 'ataque_pronto', value: a.value, element: a.element, nao: i }, c);
@@ -162,9 +162,9 @@ export const METODOS = {
   /** Tira pontos de um ataque; chegando a 0, ele conta como bloqueado. */
   *enfraquece({ i, a }, n) { a.value = Math.max(0, a.value - n); if (!a.value) { a.bloqueado = true; this.diz(tx`${a.nome ?? i.nome}: ataque reduzido a 0`); this.bloqueou(i); } },
   bloqueou(i) { if (i.derrotado || !i.ataques.every(a => a.bloqueado)) return; this.T.bloqueados++; if (i.destruir) this.derrota(i); },
-  impede(i) { for (const a of i.ataques) a.fora = true; if (i.provocado) { i.armor += i.provocado; i.provocado = 0; } },
-  baixaArmor(i) { if (i.baixo) i.armor = Math.max(1, i.armor - i.baixo); i.baixo = 0; },
-  adoece() { const c = this.T.doenca; for (const i of this.vivos()) if (i.ataques.length && i.ataques.every(a => a.bloqueado) && !this.arcano(i) && !this.imune(i, c)) { i.armor = Math.min(i.armor, 1); i.baixo = 0; } },
+  impede(i) { for (const a of i.ataques) a.fora = true; if (i.provocado) { i.armor += i.provocado; this.anotaArmor(i, tx('ataque impedido'), i.provocado); i.provocado = 0; } },
+  baixaArmor(i) { if (i.baixo) { const antes = i.armor; i.armor = Math.max(1, i.armor - i.baixo); this.anotaArmor(i, tx('ataques bloqueados'), i.armor - antes); } i.baixo = 0; },
+  adoece() { const c = this.T.doenca; for (const i of this.vivos()) if (i.ataques.length && i.ataques.every(a => a.bloqueado) && !this.arcano(i) && !this.imune(i, c)) { this.anotaArmor(i, this.deOnde(c), Math.min(i.armor, 1) - i.armor); i.armor = Math.min(i.armor, 1); i.baixo = 0; } },
   /** Começo da fase de Attack: Elusive bloqueado mostra o Armor menor, e entram os Ataques que esperavam. */
   comecaAtaque() {
     for (const i of this.vivos()) if (i.baixo && i.ataques.every(a => a.bloqueado)) this.baixaArmor(i); if (this.T.doenca) this.adoece();
@@ -220,8 +220,8 @@ export const METODOS = {
   },
   /** O que os símbolos das expansões mudam num inimigo que entra em combate. */
   ajustaInimigo(i, f, d, o) {
-    const b = i.armor - d.armor; if (d.armor_elusive) { i.armor = d.armor_elusive + b; i.baixo = d.armor_elusive - d.armor; } if (d.abilities?.defend) i.defende = d.abilities.defend; if (o.muro) i.muro = true; if (i.hab.includes('unfortified')) { i.local = false; i.muro = false; }
-    if (f.posse) { const [, , armor, attack, fame, psi] = POSSES.find(x => x[0] === f.posse); i.armor = Math.max(1, i.armor + armor); i.fame = Math.max(0, i.fame + fame); const a = i.ataques[0]; if (a.invoca) a.mais = attack; else a.value = Math.max(0, a.value + attack); if (psi) i.ataques.push({ value: psi, element: 'psychic', hab: [], nome: `${i.nome}, ${tx('mente')}` }); }
+    const b = i.armor - d.armor; if (d.armor_elusive) { i.armor = d.armor_elusive + b; i.ficha = d.armor_elusive; i.baixo = d.armor_elusive - d.armor; } if (d.abilities?.defend) i.defende = d.abilities.defend; if (o.muro) i.muro = true; if (i.hab.includes('unfortified')) { i.local = false; i.muro = false; }
+    if (f.posse) { const [, , armor, attack, fame, psi] = POSSES.find(x => x[0] === f.posse); const antes = i.armor; i.armor = Math.max(1, i.armor + armor); this.anotaArmor(i, tx('possuído'), i.armor - antes); i.fame = Math.max(0, i.fame + fame); const a = i.ataques[0]; if (a.invoca) a.mais = attack; else a.value = Math.max(0, a.value + attack); if (psi) i.ataques.push({ value: psi, element: 'psychic', hab: [], nome: `${i.nome}, ${tx('mente')}` }); }
     i.res0 = [...i.res]; return i;
   },
   pegaPosse() { const J = this.J; if (!J.pilhaPosse?.length) J.pilhaPosse = this.embaralha(POSSES.flatMap(x => Array(x[1]).fill(x[0]))); return J.pilhaPosse.shift(); },

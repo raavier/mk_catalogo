@@ -1,9 +1,9 @@
 // Quests do Apocalypse Dragon: as 30 cartas, a oferta, os pagamentos fora de combate, e os cenários For the Council e The Fractured Lands.
 // Aqui só há números e o que cada etapa pede; nomes, imagens e textos das cartas vêm do repositório privado.
-import { DIR, k, vizinhos, xy } from './mapa.js?v=63';
-import { BASICAS, COR_M } from './efeitos.js?v=63';
-import { FACCOES } from './expansoes.js?v=63';
-import { nome, tx } from '../idioma.js?v=63';
+import { DIR, k, vizinhos, xy } from './mapa.js?v=64';
+import { BASICAS, COR_M } from './efeitos.js?v=64';
+import { FACCOES } from './expansoes.js?v=64';
+import { nome, tx } from '../idioma.js?v=64';
 
 export const QUESTS_CEN = ['for_the_council', 'fractured_lands'];
 const TODAS = ['red', 'blue', 'white', 'green', 'gold', 'black'], GIRO = ['E', 'NE', 'NW', 'W', 'SW', 'SE'];
@@ -306,7 +306,7 @@ export const METODOS_QUEST = {
   /** Antes de todo combate: Guard Duty cobra Block 2, e a maldição fortalece os inimigos. */
   *antesDaLuta(inimigos, units) {
     const G = this.J.q.oferta.find(Q => Q.n === 2 && Q.dono === this.eu && Q.passo === 1); if (G && !(this.podeJuntar('block', 2) && (yield* this.junta(tx`${this.nomeQuest(2)}: proteger o mercador`, { block: 2 }, units)))) this.falhaQuest(G);
-    if (this.maldito()) { this.diz(tx('A maldição fortalece os inimigos')); for (const i of inimigos) if (!i.controle && !i.armadilha) { i.armor++; if (i.baixo) i.baixo++; this.enfurece(i, 1); } }
+    if (this.maldito()) { this.diz(tx('A maldição fortalece os inimigos')); for (const i of inimigos) if (!i.controle && !i.armadilha) { i.armor++; this.anotaArmor(i, tx('maldição'), 1); if (i.baixo) i.baixo++; this.enfurece(i, 1); } }
   },
   /** The Fog, etapa 1: um ataque psíquico, como em combate, mas sem gastar a ação. */
   *nevoa() {

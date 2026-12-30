@@ -1,6 +1,6 @@
 // Relatos da versão 43: carta sem efeito, nome de inimigo confundido com Unit e recompensa que ora fica, ora volta.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { citadas } from '../citadas.js?v=63'; import { PACOTES } from '../motor/expansoes.js'; import { dados } from './dados.js'; import { robo } from './joga.js';
+import { Partida } from '../motor/partida.js'; import { citadas } from '../citadas.js?v=64'; import { PACOTES } from '../motor/expansoes.js'; import { dados } from './dados.js'; import { robo } from './joga.js';
 /** Uma luta contra `inimigos`, na fase `fase`, com estas cartas na mão. */
 function luta(v, inimigos, mao, fase = 'ranged') {
   const p = new Partida(dados, { cenario: 'solo_conquest', herois: ['norowas'], semente: 5, v }); while (!/^Seu turno/.test(p.pedido.texto)) p.responder(p.pedido.opcoes.length - 1);

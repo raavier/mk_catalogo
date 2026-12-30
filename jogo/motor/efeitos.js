@@ -1,6 +1,6 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=63';
-import { idioma, tabela, tx } from '../idioma.js?v=63';
+import { distancia, vizinhos } from './mapa.js?v=64';
+import { idioma, tabela, tx } from '../idioma.js?v=64';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 const CORES = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR = tabela(CORES);
@@ -138,9 +138,10 @@ export const FEITOS = {
     if (e.target === 'enemy_blocked_by_this' && !c.bloqueou) { (c.aoBloquear ??= []).push(e); return; }
     if (e.target === 'other_own_units') { this.T.bonusUnits.push({ ...e, menos: c.unit }); return; }
     if (e.target === 'all_own_units' || e.target === 'attached_unit') { if (e.target === 'all_own_units') this.T.bonusUnits.push(e); return; }
-    for (const i of yield* this.alvos(e.target, c, c.unit?.key === 'shocktroops')) if (e.stats.includes('armor') && !this.arcano(i)) { const antes = i.armor; this.armor(i, e.amount_if_fortified !== undefined && this.camadas(i) ? e.amount_if_fortified : e.amount, e.minimum ?? 1); if (i.provocado === 0) i.provocado = antes - i.armor; }
+    const l = yield* this.alvos(e.target, c, c.unit?.key === 'shocktroops'); if (e.stats.includes('armor') && ['all_enemies', 'other_enemies'].includes(e.target)) for (const i of this.vivos()) if (!i.armadilha && i !== c.alvo && (this.imune(i, c) || this.arcano(i))) this.anotaResistiu(i, c);
+    for (const i of l) if (e.stats.includes('armor') && !this.arcano(i)) { const antes = i.armor; this.armor(i, e.amount_if_fortified !== undefined && this.camadas(i) ? e.amount_if_fortified : e.amount, e.minimum ?? 1, c); if (i.provocado === 0) i.provocado = antes - i.armor; }
   },
-  *armor_per_resistance(e, c) { for (const i of yield* this.alvos('chosen_enemy', c)) this.armor(i, e.amount * i.res.length, e.minimum); },
+  *armor_per_resistance(e, c) { for (const i of yield* this.alvos('chosen_enemy', c)) this.armor(i, e.amount * i.res.length, e.minimum, c); },
   *lose_resistance(e, c) { for (const i of yield* this.alvos(e.target, c)) i.res = e.element === 'all' ? [] : i.res.filter(x => x !== e.element); },
   *lose_fortification(e, c) { for (const i of yield* this.alvos(e.target, c)) { i.hab = i.hab.filter(x => x !== 'fortified'); i.local = false; i.muro = false; } },
   *ignore_site_fortifications() { if (this.C.duelo) this.C.semForte = true; for (const i of this.vivos()) if (!this.arcano(i)) i.local = false; },

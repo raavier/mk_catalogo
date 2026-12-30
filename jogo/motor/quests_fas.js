@@ -1,6 +1,6 @@
 // Quests feitas por fãs: quatro baralhos de cartas compradas em villages, monasteries e cities, que ficam na mão até serem cumpridas. Nada disto é oficial.
-import { DIR, centro, k, vizinhos, xy } from './mapa.js?v=63'; import { BASICAS, COR_M, golpe } from './efeitos.js?v=63'; import { gira } from './quests.js?v=63'; import { TEXTOS_QF } from './quests_fas_textos.js?v=63';
-import { idioma, nome, tx } from '../idioma.js?v=63';
+import { DIR, centro, k, vizinhos, xy } from './mapa.js?v=64'; import { BASICAS, COR_M, golpe } from './efeitos.js?v=64'; import { gira } from './quests.js?v=64'; import { TEXTOS_QF } from './quests_fas_textos.js?v=64';
+import { idioma, nome, tx } from '../idioma.js?v=64';
 const soma = l => l.reduce((a, b) => a + b, 0), TODAS = [...BASICAS, 'gold', 'black'], CUSTO = { village: 2, monastery: 3, city: 5 }, LETRA = { v: 'village', m: 'monastery', c: 'city', u: 'unique' }, AGUA = ['lake', 'ocean'], RECRUTA = { swordsmen: 'utem_swordsmen', crossbowmen: 'utem_crossbowmen', guardsmen: 'utem_guardsmen', golems: 'guardian_golems', thugs: 'thugs', shocktroops: 'shocktroops' };
 export const ehQf = key => key.startsWith('qf:');
 /** As cartas, no formato das outras, para o motor e para a tela. */
@@ -276,7 +276,7 @@ export const METODOS_QF = {
     this.trava(); const sobrou = yield* this.combate({ inimigos: l, units: o.units ?? 'all', noturno: !!o.noite, quest: { exato: o.exato } }); for (const i of sobrou) { if (o.exato) i.f.falsa = false; this.devolve(i.f); } return sobrou.length ? null : l;
   },
   /** Versão morta-viva: metade de tudo, para cima, e nada de especial. Quem invoca ataca com 5. */
-  mortoVivo(i) { const m = n => Math.ceil(n / 2); i.armor = m(i.armor - (i.baixo ?? 0)); delete i.baixo; delete i.defende; i.fame = m(i.fame); i.hab = []; i.res = []; i.res0 = []; i.ataques = i.ataques.some(a => a.invoca) ? [{ value: 5, element: 'physical', hab: [] }] : i.ataques.map(a => ({ value: m(a.value), element: 'physical', hab: [] })); i.nome = tx`${i.nome} (morto-vivo)`; return i; },
+  mortoVivo(i) { const m = n => Math.ceil(n / 2); i.armor = m(i.armor - (i.baixo ?? 0)); delete i.ficha; delete i.baixo; delete i.defende; i.fame = m(i.fame); i.hab = []; i.res = []; i.res0 = []; i.ataques = i.ataques.some(a => a.invoca) ? [{ value: 5, element: 'physical', hab: [] }] : i.ataques.map(a => ({ value: m(a.value), element: 'physical', hab: [] })); i.nome = tx`${i.nome} (morto-vivo)`; return i; },
   /** Luta para domar: só serve a soma exata. Procura o conjunto de ataques que dá certo. */
   exataQf(i, fase, partes) { const n = Math.min(partes.length, 10); for (let m = (1 << n) - 1; m > 0; m--) { const l = partes.filter((_, j) => j < n && m >> j & 1), r = this.contaAtaque([i], fase, l); if (r.total === r.needed) return { ...r, l: partes.flatMap((_, j) => j < n && m >> j & 1 ? [j] : []) }; } return null; },
   /** Uma ficha de inimigo vira Unit de Level II: só Attack X ou Block X. */
