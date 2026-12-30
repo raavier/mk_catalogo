@@ -1,9 +1,9 @@
 // Quests do Apocalypse Dragon: as 30 cartas, a oferta, os pagamentos fora de combate, e os cenários For the Council e The Fractured Lands.
 // Aqui só há números e o que cada etapa pede; nomes, imagens e textos das cartas vêm do repositório privado.
-import { DIR, k, vizinhos, xy } from './mapa.js?v=66';
-import { BASICAS, COR_M } from './efeitos.js?v=66';
-import { FACCOES } from './expansoes.js?v=66';
-import { nome, tx } from '../idioma.js?v=66';
+import { DIR, k, vizinhos, xy } from './mapa.js?v=67';
+import { BASICAS, COR_M } from './efeitos.js?v=67';
+import { FACCOES } from './expansoes.js?v=67';
+import { nome, tx } from '../idioma.js?v=67';
 
 export const QUESTS_CEN = ['for_the_council', 'fractured_lands'];
 const TODAS = ['red', 'blue', 'white', 'green', 'gold', 'black'], GIRO = ['E', 'NE', 'NW', 'W', 'SW', 'SE'];
