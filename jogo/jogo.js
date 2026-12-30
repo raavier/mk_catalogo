@@ -1,12 +1,12 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { BASE, RESUMO_BASE } from './motor/base.js?v=64'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=64';
-import { avisoFim, faltaMana } from './motor/aviso.js?v=64'; import { ceu } from './ceu.js?v=64'; import { icone } from './icones.js?v=64';
-import { arruma, brilho, fasesDe } from './painel.js?v=64'; import { mao } from './mao.js?v=64'; import { vitrine } from './vitrine.js?v=64';
-import { Partida } from './motor/partida.js?v=64';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=64'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=64'; import { SETAS } from './motor/volkare.js?v=64'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=64'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=64'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=64'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=64'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=64'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=64';
-import { NOVIDADES } from './novidades.js?v=64'; import { ensaia, percorre } from './ensaio.js?v=64'; import { citadas as citadasEm } from './citadas.js?v=64'; import { COR, COR_M, golpe } from './motor/efeitos.js?v=64';
-import * as O from './online.js?v=64'; import * as Placar from './placar.js?v=64'; import * as Relato from './relato.js?v=64'; import * as Resumo from './resumo.js?v=64'; import * as Desafio from './desafio.js?v=64'; import * as Conquistas from './conquistas.js?v=64'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=64'; import * as Som from './som.js?v=64'; import * as Guia from './guia.js?v=64';
-import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=64';
+import { BASE, RESUMO_BASE } from './motor/base.js?v=65'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=65';
+import { avisoFim, faltaMana } from './motor/aviso.js?v=65'; import { ceu } from './ceu.js?v=65'; import { icone } from './icones.js?v=65';
+import { arruma, brilho, fasesDe } from './painel.js?v=65'; import { mao } from './mao.js?v=65'; import { vitrine } from './vitrine.js?v=65';
+import { Partida } from './motor/partida.js?v=65';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=65'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=65'; import { SETAS } from './motor/volkare.js?v=65'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=65'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=65'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=65'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=65'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=65'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=65';
+import { NOVIDADES } from './novidades.js?v=65'; import { ensaia, percorre } from './ensaio.js?v=65'; import { citadas as citadasEm } from './citadas.js?v=65'; import { COR, COR_M, golpe } from './motor/efeitos.js?v=65';
+import * as O from './online.js?v=65'; import * as Placar from './placar.js?v=65'; import * as Relato from './relato.js?v=65'; import * as Resumo from './resumo.js?v=65'; import * as Desafio from './desafio.js?v=65'; import * as Conquistas from './conquistas.js?v=65'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=65'; import * as Som from './som.js?v=65'; import * as Guia from './guia.js?v=65';
+import { faltas, frase, idioma, nome, nomeEn, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=65';
 /* global blobDe, S, entrar, lerBlob, lerDados, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 19, motorDe = async v => !v || [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -202,7 +202,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 const trocaMapa = () => { modo = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** Toda partida abre em 3D, que só é baixado nessa hora. Se o aparelho não conseguir, ficam as fotos até o app ser reaberto. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=64').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=65').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
@@ -1071,4 +1071,4 @@ async function comeca() {
 }
 addEventListener('hashchange', async () => { const id = /^#p\/([a-z0-9]+)$/.exec(location.hash)?.[1]; if (!S || !dados || !id || id === ON?.id) return; try { if (ON) await envia(); await abre(id); } catch (e) { avisaErro(e); } });
 usaIdioma(localStorage.getItem(IDIOMA) === 'en' ? 'en' : 'pt'); traduzPagina(); globalThis.faltasDeTexto = faltas;
-globalThis.traduz = tx; $('#vLogin').prepend(ceu(true)); Conta.abre(comeca); addEventListener('mk_instalar', () => { if (emLobby && !ON) lobby(true); });
+globalThis.traduz = tx; globalThis.nomePeca = nm; $('#vLogin').prepend(ceu(true)); Conta.abre(comeca); addEventListener('mk_instalar', () => { if (emLobby && !ON) lobby(true); });

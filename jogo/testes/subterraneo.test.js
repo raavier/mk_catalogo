@@ -1,6 +1,6 @@
 // Regras 18: Underground Attack ignora a fortificação do local, e não só as muralhas do mapa.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Partida } from '../motor/partida.js'; import { marcos } from '../relato.js?v=64'; import { dados } from './dados.js';
+import { Partida } from '../motor/partida.js'; import { marcos } from '../relato.js?v=65'; import { dados } from './dados.js';
 /** Assalto a um keep, com `inimigos` na guarnição, por Underground Attack ou a pé. Devolve a partida na primeira janela da luta. */
 function assalto(config, inimigos, { direto = true, muro = false } = {}) {
   const p = new Partida(dados, { cenario: 'solo_conquest', herois: ['norowas'], semente: 5, ...config }); while (!/^Seu turno/.test(p.pedido.texto)) p.responder(p.pedido.opcoes.length - 1);
