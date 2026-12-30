@@ -1,11 +1,11 @@
 // Uma partida, de 1 a 4 jogadores. O estado é só { config, respostas }: refazer as respostas refaz a partida inteira.
-import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=62';
-import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=62';
-import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=62';
-import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=62'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=62'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=62'; import { APOC, METODOS_APOC } from './apocalipse.js?v=62'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=62';
-import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=62'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=62'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=62';
-import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=62'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=62';
-import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=62';
+import { atacar, bloquear, danoTotal, danoUnit, level, reputation, ataqueFraco } from './contas.js?v=63';
+import { DIR, centro, k, tilesVizinhos, vizinhos, xy } from './mapa.js?v=63';
+import { BASICAS, COR, COR_M, FEITOS, golpe } from './efeitos.js?v=63';
+import { FACCOES, HEROIS, METODOS, NOVOS, PACOTES } from './expansoes.js?v=63'; import { METODOS_VOLKARE, VOLKARE } from './volkare.js?v=63'; import { METODOS_TEZLA, TEZLA, VARIANTES } from './tezla.js?v=63'; import { APOC, METODOS_APOC } from './apocalipse.js?v=63'; import { METODOS_QUEST, QUESTS_CEN, gira } from './quests.js?v=63';
+import { CARTAS_FAS, EXIGE, FAS, METODOS_FAS } from './fas.js?v=63'; import { CARTAS_QF, METODOS_QF, ehQf } from './quests_fas.js?v=63'; import { GUERRA, METODOS_QUATRO } from './quatro.js?v=63';
+import { BASE, METODOS_BASE, TITULOS_BASE } from './base.js?v=63'; import { COM_DUELO, METODOS_DUELO } from './duelo.js?v=63';
+import { idioma, nome, tabela, textoCarta, tx } from '../idioma.js?v=63';
 
 // Cópias de cada Unit no baralho (numeração impressa nas cartas e tabela do mod).
 export const COPIAS = { peasants: 3, catapults: 3, altem_guardians: 3, northern_monks: 1, savage_monks: 1, red_cape_monks: 1, heroes_blue: 1, heroes_red: 1, heroes_green: 1, heroes_white: 1 };
@@ -45,7 +45,7 @@ export class Partida {
   limiteDe(e = this.passos.at(-1)?.quem) { let n = this.respostas.length; while (n > this.limite && this.passos[n - 1].quem === e) n--; return n; }
   podeDesfazer(e) { return this.respostas.length > this.limiteDe(e); }
   /** Volta a partida para quando só existiam as primeiras `n` respostas. */
-  voltar(n, e) { if (!(n >= this.limiteDe(e) && n < this.respostas.length)) return false; for (const k of ['v13', 'v18']) if (this.config[k] > n) this.config[k] = n; this.reinicia(this.respostas.slice(0, n)); return true; }
+  voltar(n, e) { if (!(n >= this.limiteDe(e) && n < this.respostas.length)) return false; for (const k of ['v13', 'v18', 'v19']) if (this.config[k] > n) this.config[k] = n; this.reinicia(this.respostas.slice(0, n)); return true; }
   desfazer(e) { return this.voltar(this.respostas.length - 1, e); }
   salvar() { return { config: this.config, respostas: [...this.respostas] }; }
   /** Algo novo apareceu: as respostas dadas até aqui não voltam mais. */
@@ -86,6 +86,8 @@ export class Partida {
   get novo() { return this.config.v >= 10; }
   /** Os pontos de Heal que sobram ficam guardados até o próximo combate ou o fim do turno. Partida mais antiga passa a valer da resposta `config.v13` em diante. */
   get guardaCura() { return this.config.v >= 13 || this.respostas.length >= (this.config.v13 ?? Infinity); }
+  /** Sozinho, o herói sempre conta como o de menor Fame: Motivation dá a mana (ou o Fame) e Regenerate compra a carta. Partida solo mais antiga passa a valer da resposta `config.v19` em diante. */
+  get menorFame() { return this.varios ? this.outros.every(h => h.fame > this.H.fame) : this.config.v >= 19 || this.respostas.length >= (this.config.v19 ?? Infinity); }
   /** Underground Attack também ignora a fortificação do local, e não só as muralhas. Partida solo mais antiga passa a valer da resposta `config.v18` em diante. */
   get ignoraLocal() { return this.config.v >= 18 || this.respostas.length >= (this.config.v18 ?? Infinity); }
   site(x) { return SITE[x]; }
@@ -120,7 +122,7 @@ export class Partida {
   condicao(x, c) {
     switch (x) {
       case 'used_in_interaction': return this.T.interagindo; case 'not_in_combat': return !this.C; case 'is_night': return this.noite; case 'is_day': return !this.noite;
-      case 'in_forest': return this.J.mapa[this.H.pos].terreno === 'forest'; case 'readied_a_unit': return !!c.prontaUnit; case 'least_fame_not_tied': return this.varios && this.outros.every(h => h.fame > this.H.fame);
+      case 'in_forest': return this.J.mapa[this.H.pos].terreno === 'forest'; case 'readied_a_unit': return !!c.prontaUnit; case 'least_fame_not_tied': return this.menorFame;
       case 'deck_not_empty': return this.H.deck.length > 0; case 'two_cards_in_hand': return this.H.mao.length >= 2;
       case 'no_wound_to_hand_this_combat': return !this.C?.feridas; case 'no_unit_recruited': return !this.T.recrutouPagando; case 'end_turn_in_hills': return this.J.mapa[this.H.pos].terreno === 'hills'; case 'end_turn_in_mountains': return this.J.mapa[this.H.pos].terreno === 'mountain';
       case 'paid_red_or_least_fame': case 'paid_green_or_least_fame': return c.cor === x.split('_')[1] || this.condicao('least_fame_not_tied', c); case 'at_magical_glade': return this.clareira(this.J.mapa[this.H.pos]); case 'at_fortified_site': return FORTES.includes(this.J.mapa[this.H.pos].local);
@@ -308,6 +310,32 @@ export class Partida {
   semInimigo(e, c) { return this.config.v >= 15 && SOBRE_INIMIGO.includes(e.target) && this.semAlvo(e, c); }
   /** Para a tela avisar: nesta luta, o que a carta faz com um inimigo não pega em nenhum deles. */
   semEfeito(key) { const d = this.def(key), v = l => l.some(e => SOBRE_INIMIGO.includes(e.target) || (e.options ?? []).some(v) || (Array.isArray(e.effects) && v(e.effects))); return !!this.C && !this.C.duelo && this.vivos().length > 0 && (d.modes ?? []).some(m => v(m.effects ?? [])) && this.semAlvo({}, { cores: Array.isArray(d.color) ? d.color : [] }); }
+  /** Os modos da carta que serviriam agora, mas falta mana: [{ nome, texto }], para a janela da carta dizer o motivo. */
+  semMana(key) {
+    const d = this.def(key), x = this.H.mao.find(x => x.key === key), T = this.T; if (!x) return [];
+    return (d.modes ?? []).flatMap((m, i) => {
+      const cs = this.custoModo(m); if (m.attach_to || !cs?.length || !this.naHora(m) || this.pagaModo(m) || !this.util(m.effects, { carta: x, cores: Array.isArray(d.color) ? d.color : [] })) return [];
+      const falta = [...new Set(cs)].filter(c => !this.podePagar([c])), noDado = c => this.J.fonte.some(f => !f.usado && this.usavel(f.cor) && this.serve({ cor: f.cor }, c)), t = [tx`custa mana ${cs.map(c => COR[c]).join(' + ')}.`];
+      if (falta.includes('black') && !this.usavel('black')) t.push(tx('Mana preta só funciona à noite.')); const f = falta.filter(c => c !== 'black' || this.usavel(c)); if (f.length) t.push(tx`Falta a ${f.map(c => COR[c]).join(' + ')}.`);
+      if (T.usouDado && !T.dados && f.some(noDado)) t.push(tx('Você já usou o dado da Source neste turno.')); if (!falta.length && T.dados === 1 && cs.every(noDado)) t.push(tx('As duas estão só nos dados da Source, e você usa 1 dado por turno.'));
+      return [{ nome: `${this.nm(key, i)}${m.name ? '' : m.mode === 'strong' ? tx(' (forte)') : ''}`, texto: t.join(' ') }];
+    });
+  }
+  /** Para onde um movimento direto pode ir agora. `livres` são os destinos sem olhar o Move que falta pagar. */
+  destinosDiretos(e) {
+    const livre = p => this.J.mapa[p] && !(e.forbidden ?? []).includes(this.J.mapa[p].terreno), ini = this.H.pos, d = { [ini]: 0 }, fila = [ini];
+    while (fila.length) { const p = fila.shift(); if (d[p] < e.spaces) for (const v of vizinhos(p)) if (!(v in d) && livre(v)) { d[v] = d[p] + 1; fila.push(v); } }
+    const custo = p => (e.cost_per_space ?? 0) * d[p] + (e.cost_total ?? 0), assalto = e.end === 'fortified_site_or_player';
+    const livres = Object.keys(d).filter(p => p !== ini && (assalto ? this.J.pvp && this.ocupado(p) ? !!this.rivalEm(p) : this.fortificado(p) : this.seguro(p)));
+    return { ini, custo, assalto, livres, l: livres.filter(p => custo(p) <= this.T.move) };
+  }
+  /** Aviso para a janela da carta quando o movimento direto dela não tem aonde chegar. A carta continua podendo ser jogada: a regra deixa. */
+  semDestino(key, modo) {
+    const acha = o => Array.isArray(o) ? o.flatMap(acha) : o && typeof o === 'object' ? o.do === 'direct_move' ? [o] : Object.values(o).flatMap(acha) : [];
+    const es = acha((this.def(key).modes ?? []).find(m => m.mode === modo)?.effects), ds = es.map(e => this.destinosDiretos(e)); if (!es.length || ds.some(d => d.l.length)) return null;
+    if (ds.some(d => d.livres.length)) return tx('Falta Move para esta carta levar você a algum lugar. Jogue Move antes.'); const n = Math.max(...es.map(e => e.spaces)), agua = es[0].forbidden ? ' ' + tx('Este movimento não entra em swamp nem lake, e também não passa por eles.') : '';
+    return (ds[0].assalto ? tx`Agora não há local fortificado para atacar a até ${n} espaços.` : tx`Agora não há espaço seguro para onde ir a até ${n} espaços.`) + agua;
+  }
   /** Ataques com Cumbersome ainda abertos: Move jogado na fase de Block tira pontos deles. */
   lentos() { return this.C?.fase === 'block' ? this.ataquesAbertos().filter(o => this.abil(o.a).includes('cumbersome')) : []; }
   usosDeLado() { const F = this.C?.fase, T = this.T; return [(this.C ? this.lentos().length > 0 : T.podeMover) && 'move', (this.C ? this.influenciaNaLuta() : this.podeInfluencia) && 'influence', F === 'attack' && 'attack', F === 'block' && 'block'].filter(Boolean); }

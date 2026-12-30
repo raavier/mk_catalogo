@@ -1,6 +1,6 @@
 // Interpretador dos efeitos: um caso por verbo ("do") do vocabulário do catálogo.
-import { distancia, vizinhos } from './mapa.js?v=62';
-import { idioma, tabela, tx } from '../idioma.js?v=62';
+import { distancia, vizinhos } from './mapa.js?v=63';
+import { idioma, tabela, tx } from '../idioma.js?v=63';
 export const BASICAS = ['red', 'blue', 'white', 'green'];
 const CORES = { red: 'vermelha', blue: 'azul', white: 'branca', green: 'verde', gold: 'dourada', black: 'preta' };
 export const COR = tabela(CORES);
@@ -129,11 +129,8 @@ export const FEITOS = {
   *no_provoke() { this.T.naoProvoca = true; },
   *reveal_as_day() { this.T.revelaComoDia = true; yield* this.revelaVizinhos(); },
   *direct_move(e) {
-    const livre = p => this.J.mapa[p] && !(e.forbidden ?? []).includes(this.J.mapa[p].terreno), ini = this.H.pos, d = { [ini]: 0 }, fila = [ini];
-    while (fila.length) { const p = fila.shift(); if (d[p] < e.spaces) for (const v of vizinhos(p)) if (!(v in d) && livre(v)) { d[v] = d[p] + 1; fila.push(v); } }
-    const custo = p => (e.cost_per_space ?? 0) * d[p] + (e.cost_total ?? 0), assalto = e.end === 'fortified_site_or_player';
-    const l = Object.keys(d).filter(p => p !== ini && custo(p) <= this.T.move && (assalto ? this.J.pvp && this.ocupado(p) ? !!this.rivalEm(p) : this.fortificado(p) : this.seguro(p)));
-    if (!l.length) return; const p = (yield* this.escolhe(tx('Mover direto para onde?'), [...l.map(p => ({ texto: this.nomeEspaco(p), espaco: p, v: p })), { texto: tx('Não mover'), v: null }])).v; if (!p) return;
+    const { ini, custo, assalto, l } = this.destinosDiretos(e);
+    if (!l.length) { this.diz(tx('O movimento direto não tinha aonde chegar')); return; } const p = (yield* this.escolhe(tx('Mover direto para onde?'), [...l.map(p => ({ texto: this.nomeEspaco(p), espaco: p, v: p })), { texto: tx('Não mover'), v: null }])).v; if (!p) return;
     this.T.move -= custo(p); if (assalto) { this.T.assaltoDireto = ini; } yield* this.entra(p, !assalto);
   },
   *start_assault() { if (this.T.assaltoDireto) this.T.assaltar = true; },

@@ -7,7 +7,7 @@ const tenta = f => { try { return f(); } catch (e) { return `erro: ${e.message}`
 /** O que dá para comparar entre duas montagens da mesma partida, em qualquer língua. */
 export const marca = P => tenta(() => ({ round: P.J.round, noite: P.J.noite, quem: P.pedido?.quem ?? null, opcoes: P.pedido?.opcoes.length ?? 0, luta: !!P.C, fim: !!P.fim, herois: P.J.herois.map(h => ({ pos: h.pos, fame: h.fame, rep: h.reputation, mao: h.mao.map(c => c.key).sort(), deck: h.deck.length, descarte: h.descarte.length, units: h.units.map(u => u.key) })) }));
 /** De que resposta em diante valem as regras que entraram numa partida já começada. */
-export const marcos = P => Object.fromEntries(['v13', 'v18'].filter(k => P?.config[k] != null).map(k => [k, P.config[k]]));
+export const marcos = P => Object.fromEntries(['v13', 'v18', 'v19'].filter(k => P?.config[k] != null).map(k => [k, P.config[k]]));
 /** `d` = o documento da partida; `P` = o motor, ou null se ela nem abriu. */
 export function retrato(d, P, { eu = null, respostas = P?.respostas, enviadas = null, aparelho = {} } = {}) {
   return { partida: d.id, modo: d.modo, vagas: d.vagas, estado: d.estado, dados: d.dados, jogadores: d.jogadores, config: { ...d.config, ...marcos(P) }, respostas: [...respostas], enviadas, eu,

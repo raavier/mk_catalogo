@@ -1,8 +1,8 @@
 // Expansões: o que só existe em The Lost Legion, Krang, Shades of Tezla e Apocalypse Dragon. Cada pacote de config.extras entra em qualquer cenário.
-import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=62';
-import { danoTotal } from './contas.js?v=62';
-import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=62';
-import { nome, tx } from '../idioma.js?v=62'; import { gira } from './quests.js?v=62';
+import { DIR, centro, distancia, k, vizinhos, xy } from './mapa.js?v=63';
+import { danoTotal } from './contas.js?v=63';
+import { BASICAS, COR_M, FEITOS, golpe } from './efeitos.js?v=63';
+import { nome, tx } from '../idioma.js?v=63'; import { gira } from './quests.js?v=63';
 
 export const PACOTES = ['cartas', 'units', 'inimigos', 'tiles', 'tezla', 'dragao', 'acampamento'];
 export const HEROIS = ['arythea', 'tovak', 'norowas', 'goldyx', 'wolfhawk', 'krang', 'braevalar'];
@@ -377,7 +377,7 @@ export const METODOS = {
     const lista = l => this.frase(l, c); switch (e.do) {
       case 'reduce_one_attack': return tx`ataque inimigo −${e.amount}`; case 'reduce_two_attacks': return tx`dois ataques inimigos −${e.amount}`; case 'increase_one_attack': return tx`ataque inimigo +${e.amount}`; case 'modify': return e.stats.includes('armor') && typeof e.amount === 'number' && e.amount < 0 ? tx`Armor do inimigo ${e.amount}` : e.target === 'other_own_units' ? tx`Attack +${e.amount} nas outras Units` : null;
       case 'remove_enemy_ability': return tx('ignorar uma habilidade'); case 'remove_attack_element': return tx('tirar o elemento de um ataque'); case 'boost_attack_card': return tx`Attack +${e.amount} em uma carta`; case 'multi_block': return `${e.count}× ${golpe('block', e.element)} ${e.amount}`; case 'split_attack': return `${e.count}× ${golpe(e.kind, e.element)} ${e.amount}`; case 'add_to_block': return tx`Bloqueio +${e.amount}`;
-      case 'if': return e.condition === 'no_unit_recruited' ? tx('Influence 3 (sem recrutar)') : ['at_magical_glade', 'at_fortified_site'].includes(e.condition) ? lista(this.condicao(e.condition, c) ? e.effects : e.otherwise) : null; case 'flip_this_token': return tx('virar o token'); case 'ignore_reputation': return tx('ignorar a Reputation'); case 'throw_away_wounds': return tx('jogar fora Wound');
+      case 'if': if (e.condition === 'least_fame_not_tied') return this.menorFame ? lista(e.effects) : ''; return e.condition === 'no_unit_recruited' ? tx('Influence 3 (sem recrutar)') : ['at_magical_glade', 'at_fortified_site'].includes(e.condition) ? lista(this.condicao(e.condition, c) ? e.effects : e.otherwise) : null; case 'flip_this_token': return tx('virar o token'); case 'ignore_reputation': return tx('ignorar a Reputation'); case 'throw_away_wounds': return tx('jogar fora Wound');
       case 'keep_enemy_token': return tx('guardar um inimigo derrotado'); case 'use_kept_token': return tx('usar um inimigo guardado'); case 'chaos_advance': return c?.skill?.cor ? lista(this.proximoCaos(c.skill, e).effects) : null; case 'recruit_discount': return tx`desconto de ${e.amount} em uma Unit`; case 'pay_card_or_crystal_then': return tx`descartar carta ou cristal: ${lista(e.effects)}`;
       case 'enemy_does_not_attack': return this.semAlvo(e, c) ? e.target === 'unfortified_enemy' ? tx('um inimigo não ataca (SEM EFEITO agora: não vale contra fortificado)') : tx('um inimigo não ataca (SEM EFEITO agora: nenhum pode ser alvo)') : tx('um inimigo não ataca'); case 'destroy': return tx('destruir'); case 'lose_fortification': return tx('tirar a fortificação'); case 'lose_resistance': return tx('tirar as resistências'); case 'gain_cumbersome': return this.nomeHab('cumbersome'); case 'peek_token': return tx('espiar uma ficha'); case 'gain_cristal': return null; case 'shapeshift': return tx('mudar o efeito de uma carta');
       case 'direct_move': return tx`mover direto até ${e.spaces} espaços`; case 'choose_color': return lista(e.effects); case 'when': return e.event === 'target_blocked' ? tx('destruir o inimigo se for bloqueado') : null; case 'redirect_damage': return tx('o dano vai primeiro para esta Unit'); case 'allow_terrain': return tx`entrar em ${nome(`terreno:${e.terrain}`, e.terrain)} por ${e.cost}`; default: return this.fraseFas(e, c);
