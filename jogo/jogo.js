@@ -1,12 +1,12 @@
 // Tela do jogo. As regras estão em motor/ e a gravação das partidas em online.js; aqui só se mostra o pedido atual e se devolve a opção escolhida.
-import { BASE, RESUMO_BASE } from './motor/base.js?v=67'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=67';
-import { avisoFim, faltaMana } from './motor/aviso.js?v=67'; import { ceu } from './ceu.js?v=67'; import { icone } from './icones.js?v=67';
-import { arruma, brilho, fasesDe } from './painel.js?v=67'; import { mao } from './mao.js?v=67'; import { vitrine } from './vitrine.js?v=67';
-import { Partida } from './motor/partida.js?v=67';
-import { centro, vizinhos, xy } from './motor/mapa.js?v=67'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=67'; import { SETAS } from './motor/volkare.js?v=67'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=67'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=67'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=67'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=67'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=67'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=67';
-import { NOVIDADES } from './novidades.js?v=67'; import { ensaia, percorre } from './ensaio.js?v=67'; import { citadas as citadasEm } from './citadas.js?v=67'; import { COR, COR_M, golpe } from './motor/efeitos.js?v=67';
-import * as O from './online.js?v=67'; import * as Placar from './placar.js?v=67'; import * as Relato from './relato.js?v=67'; import * as Resumo from './resumo.js?v=67'; import * as Desafio from './desafio.js?v=67'; import * as Conquistas from './conquistas.js?v=67'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=67'; import * as Som from './som.js?v=67'; import * as Guia from './guia.js?v=67';
-import { faltas, frase, idioma, nome, nomeEn, prefixoImagem, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=67';
+import { BASE, RESUMO_BASE } from './motor/base.js?v=68'; import { COMO_DUELO, COM_DUELO } from './motor/duelo.js?v=68';
+import { avisoFim, faltaMana } from './motor/aviso.js?v=68'; import { ceu } from './ceu.js?v=68'; import { icone } from './icones.js?v=68';
+import { arruma, brilho, fasesDe } from './painel.js?v=68'; import { mao } from './mao.js?v=68'; import { vitrine } from './vitrine.js?v=68';
+import { Partida } from './motor/partida.js?v=68';
+import { centro, vizinhos, xy } from './motor/mapa.js?v=68'; import { HEROIS, PACOTES, POSSES } from './motor/expansoes.js?v=68'; import { SETAS } from './motor/volkare.js?v=68'; import { LIDERES, TEZLA, VARIANTES } from './motor/tezla.js?v=68'; import { APOC, CABECAS, CAVALEIROS, CONTROLE, LINHAS, QUATRO, RESUMO_FURIA } from './motor/apocalipse.js?v=68'; import { QUESTS, QUESTS_CEN, etapas } from './motor/quests.js?v=68'; import { AUTOR, CARTAS_FAS, EXIGE, FAS, FEITO_POR_FAS, HEROIS_FAS, RESUMO, SEM_DISPUTA } from './motor/fas.js?v=68'; import { GUERRA, NIVEIS_GUERRA } from './motor/quatro.js?v=68'; import { CARTAS_QF, QF, ehQf, textoQf, tipoQf } from './motor/quests_fas.js?v=68';
+import { NOVIDADES } from './novidades.js?v=68'; import { ensaia, percorre } from './ensaio.js?v=68'; import { citadas as citadasEm } from './citadas.js?v=68'; import { COR, COR_M, golpe } from './motor/efeitos.js?v=68';
+import * as O from './online.js?v=68'; import * as Placar from './placar.js?v=68'; import * as Relato from './relato.js?v=68'; import * as Resumo from './resumo.js?v=68'; import * as Desafio from './desafio.js?v=68'; import * as Conquistas from './conquistas.js?v=68'; import { frase1, lances, palco, retratoDe, RITMOS } from './cena.js?v=68'; import * as Som from './som.js?v=68'; import * as Guia from './guia.js?v=68';
+import { faltas, frase, idioma, nome, nomeEn, prefixoImagem, tabela, temFrase, textoCarta, tx, usaIdioma } from './idioma.js?v=68';
 /* global blobDe, S, entrar, lerBlob, lerDados, urlImagem */
 // Versão das regras. Se uma mudança no motor alterar partidas em andamento: copie motor/ para motores/<versão antiga>/ e some 1 aqui.
 const REGRAS = 19, motorDe = async v => !v || [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, REGRAS].includes(v) ? Partida : (await import(`./motores/${v}/partida.js`)).Partida;
@@ -202,7 +202,7 @@ const proximo = () => MAPAS[(MAPAS.indexOf(modo) + 1) % MAPAS.length];
 const trocaMapa = () => { modo = proximo(); pintaMapa(); if (em3d()) centraliza(); };
 /** Toda partida abre em 3D, que só é baixado nessa hora. Se o aparelho não conseguir, ficam as fotos até o app ser reaberto. */
 function abre3d() {
-  M3 ??= import('./mapa3d.js?v=67').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
+  M3 ??= import('./mapa3d.js?v=68').then(m => { M3 = globalThis.mapa3d = m.cria($('#mapa'), { fotoTile, fotoFicha: k => urlImagem(figura(k), 'm'), fotoVerso: async core => URL.createObjectURL(await blobDe(`${core ? 656 : 657}_m.webp`)), terreno: TERRENO, ficha: FICHA }); }).catch(e => { console.error(e); M3 = null; sem3d = true; if (modo !== '3d') return; modo = 'fotos'; if (ON) aviso(tx('Este aparelho não conseguiu abrir o mapa em 3D agora. Voltei para as fotos.')); }).then(() => { if (ON) { pintaMapa(); if (em3d()) centraliza(); } });
 }
 let lido = null;
 /** Volkare, enquanto está no mapa, e os espaços dos tiles que começam virados para baixo (Volkare's Quest). */
@@ -895,8 +895,27 @@ function pintaNovidades() { if (novidades.lang !== idioma()) { novidades.lang = 
 $('#versao')?.addEventListener('click', () => { if (!ON && S) abreNovidades(); });
 function tabelaDesafio(l, acabou) {
   if (!l.length) return el('p', {}, acabou ? tx('Ninguém terminou este desafio.') : tx('Ninguém terminou ainda.'));
-  return el('table', { class: 'pts est quadro' }, el('tr', {}, ['', '', tx('Resultado'), tx('Pontos')].map(x => el('th', { scope: 'col' }, x))), Desafio.classifica(l).map(x => el('tr', { class: x.login === S.login ? 'eu' : '' }, el('td', {}, acabou && Desafio.medalhaDe(x) || String(x.lugar)), el('td', {}, el('button', { class: 'lk', 'data-perfil': x.login, onclick: () => perfil(x.login) }, nomeDe(x.login))), el('td', {}, vence(x)), el('td', {}, String(x.pontos)))));
+  return el('table', { class: 'pts est quadro' }, el('tr', {}, ['', '', tx('Resultado'), tx('Pontos')].map(x => el('th', { scope: 'col' }, x))), Desafio.classifica(l).map(x => el('tr', { class: x.login === S.login ? 'eu' : '' }, el('td', {}, acabou && Desafio.medalhaDe(x) || (x.lugar ? String(x.lugar) : '–')), el('td', {}, x.login === Desafio.ROBO ? el('button', { class: 'lk', 'data-robo': x.semana, 'aria-haspopup': 'true' }, icone('robo'), nomeDe(x.login)) : el('button', { class: 'lk', 'data-perfil': x.login, onclick: () => perfil(x.login) }, nomeDe(x.login))), el('td', {}, vence(x)), el('td', {}, String(x.pontos)))));
 }
+// ---------- o robô que treina ----------
+// Passar o mouse mostra a explicação; clicar ou tocar deixa ela aberta. Os números vêm de robo/cavaleiro_bot, gravados pelo treino, e só são lidos quando alguém pergunta.
+const baloes = { el: null, fixo: false, n: null, ts: 0 };
+const milhar = n => n.toLocaleString(idioma() === 'pt' ? 'pt-BR' : 'en-US');
+function textoRobo(semana, r) {
+  return [el('b', {}, tx('Eu sou um robô')), el('p', {}, tx('Não sou uma pessoa: treino todos os dias para, um dia, ser um adversário de vocês.')),
+    r?.partidas ? el('p', {}, r.semana === semana ? tx`Já joguei ${milhar(r.partidas)} partidas de treino e, mesmo assim, ainda só consigo fazer uns ${r.media} pontos neste desafio.` : tx`Já joguei ${milhar(r.partidas)} partidas de treino.`) : null,
+    r?.testes && r.semana === semana ? el('p', {}, r.vitorias ? tx`Nas últimas ${r.testes} partidas de teste, venci ${r.vitorias}.` : tx`Nas últimas ${r.testes} partidas de teste, não venci nenhuma.`) : null,
+    el('p', { class: 'peq' }, tx('Não ocupo lugar na classificação nem ganho medalha.'))];
+}
+function fechaRobo() { baloes.el?.remove(); baloes.el = null; baloes.fixo = false; }
+function abreRobo(b, fixo) {
+  if (baloes.el && baloes.de === b) { baloes.fixo ||= fixo; return; } fechaRobo(); const semana = +b.dataset.robo, e = el('div', { id: 'balaoRobo', role: 'status' }), poe = () => { const a = b.getBoundingClientRect(), h = e.offsetHeight, w = e.offsetWidth; e.style.left = `${Math.max(12, Math.min(innerWidth - w - 12, a.left))}px`; e.style.top = `${a.bottom + h + 14 > innerHeight && a.top - h - 6 > 8 ? a.top - h - 6 : Math.max(8, Math.min(innerHeight - h - 8, a.bottom + 6))}px`; }, pinta = () => { troca(e, ...textoRobo(semana, baloes.n)); poe(); };
+  (b.closest('dialog') ?? document.body).append(e); Object.assign(baloes, { el: e, de: b, fixo, poe }); pinta();
+  if (Date.now() - baloes.ts > 6e5) { baloes.ts = Date.now(); Conta.leDoc(`robo/${Desafio.ROBO}`).then(r => { baloes.n = r; if (e.isConnected && b.isConnected) pinta(); }).catch(x => { baloes.ts = 0; console.warn('robô', x.message); }); }
+}
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const b = e.target.closest?.('[data-robo]'); if (b) abreRobo(b, false); else if (!baloes.fixo && !e.target.closest?.('#balaoRobo')) fechaRobo(); });
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-robo]'); if (!b) { if (!e.target.closest?.('#balaoRobo')) fechaRobo(); } else if (baloes.fixo) fechaRobo(); else abreRobo(b, true); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && baloes.el) { e.preventDefault(); e.stopPropagation(); fechaRobo(); } }, true); addEventListener('scroll', e => { const b = baloes.de; if (!baloes.el || baloes.el.contains(e.target) || !b.isConnected) return; const a = b.getBoundingClientRect(); if (a.bottom < 0 || a.top > innerHeight) fechaRobo(); else baloes.poe(); }, true); // acompanha a lista enquanto ela rola
 /** O desafio de uma semana: as escolhas prontas, o botão de jogar e a classificação. */
 async function abreDesafio(n) {
   const agora = Desafio.semanaDe(Date.now()), f = Desafio.desafio(n), acabou = n < agora, extras = f.extras.map(x => NOME_PACOTE[x]()[0]), quadroEl = el('div', { id: 'quadro' }, el('p', { role: 'status' }, tx('Carregando…'))), jogar = el('div', {});
@@ -904,7 +923,7 @@ async function abreDesafio(n) {
   mostra(false, el('h2', {}, `🏆 ${tx`Desafio da semana ${n}`}`), agora > 1 ? el('div', { class: 'lado' }, el('button', { id: 'dAntes', disabled: n <= 1, onclick: () => abreDesafio(n - 1) }, tx('‹ Semana anterior')), el('button', { id: 'dDepois', disabled: !acabou, onclick: () => abreDesafio(n + 1) }, tx('Próxima semana ›'))) : null,
     el('div', { class: 'quemfoi' }, foto(`heroi:${f.heroi}`), el('div', {}, el('h3', {}, nm(`cenario:${f.cenario}`)), el('p', {}, tx`Solo, com ${nm(`heroi:${f.heroi}`)}`), volk ? el('p', { class: 'peq' }, tx`Volkare: ${volk}`) : null, el('p', { class: 'peq' }, extras.length ? tx`Com ${extras.join(', ')}` : tx('Só o jogo base')))),
     el('p', {}, frase(`${cartas.get(`cenario:${f.cenario}`).estrutura.purpose}.`)), el('p', {}, el('b', {}, acabou ? tx('Este desafio já acabou.') : tx`Vale até ${ate}.`)), jogar,
-    el('details', {}, el('summary', {}, tx('Como funciona')), el('ul', { class: 'peq' }, [tx('O cenário, o herói e as opções são os mesmos para todos. O mapa e as cartas são sorteados em cada partida.'), tx('Pode tentar quantas vezes quiser. Só o seu melhor resultado aparece.'), tx('Vitória vem sempre antes de derrota. Depois, conta quem fez mais pontos.'), tx('Desistir conta como derrota, com os pontos que a partida daria ali.'), tx('Só vale a partida que terminar antes do fim da semana.'), tx('Quando a semana acaba, quem venceu e ficou nos três primeiros lugares ganha medalha no perfil. Empate divide o lugar, e derrota não dá medalha.')].map(x => el('li', {}, x)))),
+    el('details', {}, el('summary', {}, tx('Como funciona')), el('ul', { class: 'peq' }, [tx('O cenário, o herói e as opções são os mesmos para todos. O mapa e as cartas são sorteados em cada partida.'), tx('Pode tentar quantas vezes quiser. Só o seu melhor resultado aparece.'), tx('Vitória vem sempre antes de derrota. Depois, conta quem fez mais pontos.'), tx('Desistir conta como derrota, com os pontos que a partida daria ali.'), tx('Só vale a partida que terminar antes do fim da semana.'), tx('Quando a semana acaba, quem venceu e ficou nos três primeiros lugares ganha medalha no perfil. Empate divide o lugar, e derrota não dá medalha.'), tx('O robô joga para treinar: aparece na classificação, mas não ocupa lugar nem ganha medalha.')].map(x => el('li', {}, x)))),
     el('h3', {}, tx('Classificação')), quadroEl);
   const aqui = () => $('#dlg').open && quadroEl.isConnected, erra = e => aqui() && troca(quadroEl, el('p', { class: 'errada' }, tx(e.message)), el('button', { onclick: () => abreDesafio(n) }, tx('Tentar de novo')));
   try {
@@ -971,7 +990,7 @@ const kSemana = l => `mk_jogo_semana_${l}`, NOME_MEDALHA = { 1: () => tx('Ouro')
 async function avisaSemana() {
   if (!S || document.hidden || Date.now() < olhaSemana) return; const login = S.login, n = Desafio.semanaDe(Date.now()) - 1; if (n < 1 || +(localStorage.getItem(kSemana(login)) ?? 0) >= n || (ON && ON.avisouSemana === n)) return;
   if (!ON && (!emLobby || document.querySelector('dialog[open]'))) return; olhaSemana = Date.now() + 6e4; const q = Desafio.classifica(await quadro(n)), x = q.find(x => x.login === login); if (S?.login !== login) return; if (!x) return localStorage.setItem(kSemana(login), n);
-  const med = Desafio.medalhaDe(x), lugar = tx`${x.lugar}º lugar de ${q.length}`, res = `${vence(x)}, ${quantos(x.pontos)}`; olhaSemana = 0;
+  const med = Desafio.medalhaDe(x), lugar = tx`${x.lugar}º lugar de ${q.filter(y => y.lugar).length}`, res = `${vence(x)}, ${quantos(x.pontos)}`; olhaSemana = 0;
   if (ON) { ON.avisouSemana = n; return notifica(med ?? '🏆', tx`O desafio da semana ${n} acabou`, `${lugar} · ${res}`); } if (!emLobby || document.querySelector('dialog[open]')) return;
   localStorage.setItem(kSemana(login), n); mostra(false, el('div', { id: 'fimSemana' }, el('h2', {}, tx`O desafio da semana ${n} acabou`), el('p', {}, nomeDesafio(Desafio.desafio(n))), el('div', { class: 'medalhao', 'aria-hidden': 'true' }, med ?? '🏆'), el('p', { class: 'total' }, el('b', {}, String(x.pontos)), ` ${Math.abs(x.pontos) === 1 ? tx('ponto') : tx('pontos')}`), el('p', {}, `${vence(x)} · ${lugar}`), med ? el('p', {}, tx`Você ganhou a medalha de ${NOME_MEDALHA[x.lugar]().toLowerCase()}! Ela já está no seu perfil.`) : null, el('button', { onclick: () => abreDesafio(n) }, tx('Ver a classificação')), el('button', { class: 'pri', onclick: () => abreDesafio(n + 1) }, tx('Ver o desafio desta semana'))));
 }

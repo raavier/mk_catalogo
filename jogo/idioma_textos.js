@@ -2229,4 +2229,12 @@ export const TEXTOS = {
   'Para bloquear todos: ': ['Para bloquear todos: ', 'To block them all: '],
   'O que sobra em um não passa para o outro.': ['O que sobra em um não passa para o outro.', 'Extra Block does not carry over to the next.'],
   '{0} bloqueios separados': ['{0} bloqueios separados', '{0} separate blocks'],
+  "Eu sou um robô": ["Eu sou um robô", "I'm a robot"],
+  "Não sou uma pessoa: treino todos os dias para, um dia, ser um adversário de vocês.": ["Não sou uma pessoa: treino todos os dias para, um dia, ser um adversário de vocês.", "I'm not a person: I train every day so that, one day, I can be your opponent."],
+  "Já joguei {0} partidas de treino e, mesmo assim, ainda só consigo fazer uns {1} pontos neste desafio.": ["Já joguei {0} partidas de treino e, mesmo assim, ainda só consigo fazer uns {1} pontos neste desafio.", "I've played {0} training games and still only manage about {1} points in this challenge."],
+  "Já joguei {0} partidas de treino.": ["Já joguei {0} partidas de treino.", "I've played {0} training games."],
+  "Nas últimas {0} partidas de teste, venci {1}.": ["Nas últimas {0} partidas de teste, venci {1}.", "In the last {0} test games, I won {1}."],
+  "Nas últimas {0} partidas de teste, não venci nenhuma.": ["Nas últimas {0} partidas de teste, não venci nenhuma.", "In the last {0} test games, I didn't win any."],
+  "Não ocupo lugar na classificação nem ganho medalha.": ["Não ocupo lugar na classificação nem ganho medalha.", "I don't take a place in the ranking or win medals."],
+  "O robô joga para treinar: aparece na classificação, mas não ocupa lugar nem ganha medalha.": ["O robô joga para treinar: aparece na classificação, mas não ocupa lugar nem ganha medalha.", "The robot plays to train: it shows up in the ranking but doesn't take a place or win medals."],
 };

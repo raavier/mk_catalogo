@@ -107,6 +107,16 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // O robô que treina (cavaleiro_bot): quantas partidas já jogou e como vai no desafio da semana. Só a conta dele grava, e só números.
+    match /robo/{id} {
+      function certo(d) {
+        return d.keys().hasOnly(['partidas', 'semana', 'media', 'testes', 'vitorias', 'ts']) && d.partidas is int && d.semana is int && d.media is int && d.testes is int && d.vitorias is int && d.ts is int;
+      }
+      allow read: if comConta();
+      allow create, update: if id == 'cavaleiro_bot' && comConta() && eu() == id && certo(request.resource.data);
+      allow delete: if admin();
+    }
+
     // Conquistas de cada pessoa (jogo/conquistas.js). Quem tem conta vê as de todos; cada um grava as suas, e nenhuma some.
     match /conquistas/{apelido} {
       function certo(d) {

@@ -1,6 +1,6 @@
 // Desafio da semana: o calendário, quem ganha de quem e as medalhas. Só contas; a tela está em jogo.js e a gravação em desafios/<semana>_<apelido>.
 // Toda semana sai daqui, sem ninguém precisar publicar nada: cenário, opções e herói são os mesmos para todos. O mapa e as cartas são sorteados em cada partida, como em qualquer outra.
-import { HEROIS } from './motor/expansoes.js?v=67';
+import { HEROIS } from './motor/expansoes.js?v=68';
 export const SEMANA = 6048e5, FIM_1 = Date.UTC(2027, 0, 4, 3); // a semana vira na segunda-feira, 0h de Brasília. O mesmo número está em firestore.rules
 export const semanaDe = ts => Math.max(1, Math.floor((ts - FIM_1) / SEMANA) + 2), fimDe = n => FIM_1 + (n - 1) * SEMANA;
 const LISTA = [
@@ -37,8 +37,10 @@ export function melhor(l, n, login) {
 }
 /** O que gravar: `a` = o que já está gravado. Um resultado pior nunca toma o lugar de um melhor. null = nada mudou. */
 export const atualiza = (a, m) => a && compara(a, m) <= 0 ? null : m;
+/** A conta do robô que treina. Ele aparece na classificação, na altura dos pontos dele, mas não ocupa lugar (lugar 0) nem ganha medalha. */
+export const ROBO = 'cavaleiro_bot';
 /** A classificação, com o lugar de cada um. Resultados iguais dividem o lugar. */
-export function classifica(l) { const o = [...l].sort((a, b) => compara(a, b) || a.ts - b.ts); return o.map(x => ({ ...x, lugar: o.findIndex(y => !compara(x, y)) + 1 })); }
+export function classifica(l) { const o = [...l].sort((a, b) => compara(a, b) || a.ts - b.ts), gente = o.filter(x => x.login !== ROBO); return o.map(x => ({ ...x, lugar: x.login === ROBO ? 0 : gente.findIndex(y => !compara(x, y)) + 1 })); }
 export const MEDALHA = { 1: '🥇', 2: '🥈', 3: '🥉' };
 /** A medalha de uma linha da classificação. Derrota não dá medalha. */
 export const medalhaDe = x => x.venceu && MEDALHA[x.lugar] || null;
