@@ -1,7 +1,7 @@
 // O jogo nas duas línguas: a mesma partida, sem texto faltando e sem uma língua dentro da outra.
-import { avisoFim } from '../motor/aviso.js?v=68';
+import { avisoFim } from '../motor/aviso.js?v=69';
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { Partida } from '../motor/partida.js'; import { TEXTOS } from '../idioma_textos.js?v=68'; import { faltas, frase, nome, textoCarta, usaIdioma } from '../idioma.js?v=68'; import { dados } from './dados.js'; import { robo } from './joga.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=68';
+import { Partida } from '../motor/partida.js'; import { TEXTOS } from '../idioma_textos.js?v=69'; import { faltas, frase, nome, textoCarta, usaIdioma } from '../idioma.js?v=69'; import { dados } from './dados.js'; import { robo } from './joga.js'; import { HEROIS, PACOTES } from '../motor/expansoes.js?v=69';
 const I = JSON.parse(readFileSync(process.env.MK_IDIOMAS ?? new URL('../../../mk_catalogo_dados/idiomas.json', import.meta.url), 'utf8'));
 // Palavras do jogo que são só de uma das línguas. Nomes de heróis e "Draconum", "Brutal", "Portal" valem nas duas.
 const SO_EN = /\b(Rounds?|Moves?|Fame|Skills?|Spells?|tiles?|tokens?|Wounds?|Units?|city|cities|[Ll]evels?|[Kk]eep|Influence|Reputation|Block|Attack|Armor|Heal|[Dd]eck|Core|Greatest|Dummy|Artifacts?|Tactics?|offer|[Vv]illage|[Mm]onastery|Source|Ready|Spent|Swift|Poison|Paralyze|Fire|Ice|Cold|Ranged|Siege|Resistance|rampaging|the|The|of|with|your)\b/;
@@ -51,7 +51,7 @@ test('Quests nas duas línguas', () => {
 });
 
 test('Quests de fãs nas duas línguas', async () => {
-  const { CARTAS_QF, textoQf } = await import('../motor/quests_fas.js?v=68'); for (const l of ['pt', 'en']) { usaIdioma(l, I); confere(l, CARTAS_QF.flatMap(c => [nome(c.key, '?'), ...textoQf(c.key)]), 'cartas'); assert.ok(CARTAS_QF.every(c => I.nomes[c.key])); }
+  const { CARTAS_QF, textoQf } = await import('../motor/quests_fas.js?v=69'); for (const l of ['pt', 'en']) { usaIdioma(l, I); confere(l, CARTAS_QF.flatMap(c => [nome(c.key, '?'), ...textoQf(c.key)]), 'cartas'); assert.ok(CARTAS_QF.every(c => I.nomes[c.key])); }
   const vistos = { pt: new Set(), en: new Set() }, cfgs = [['solo_conquest', ['goldyx'], null, []], ['full_conquest', ['krang', 'tovak'], 'competitive', ['quests', ...PACOTES]]];
   for (const [n, [cenario, herois, modo, x]] of cfgs.entries()) for (let s = 1; s <= 2 * +(process.env.PARTIDAS ?? 3); s++) {
     const cfg = { cenario, herois, semente: 170 * n + s, v: 13, treino: s % 2 > 0, extras: [...x, 'quests_fas'], ...(modo ? { modo } : {}) }, monta = () => { const p = Object.create(Partida.prototype), pre = p.preparaQf; p.preparaQf = function () { pre.call(this); const l = Object.values(this.J.qf.baralhos).flat(); for (const H of this.J.herois) { for (let i = 0; i < 20; i++) { const c = Object.assign(this.nova(l[this.sorteia(l.length)]), { onde: H.pos }); if (!H.deck.some(y => y.key === c.key)) H.deck.push(c); } this.embaralha(H.deck); } }; const Q = class extends Partida {}; Q.prototype.preparaQf = p.preparaQf; return new Q(dados, cfg); };
@@ -61,7 +61,7 @@ test('Quests de fãs nas duas línguas', async () => {
 });
 
 test('cenários de objetivo próprio do jogo base nas duas línguas', async () => {
-  const { BASE, RESUMO_BASE } = await import('../motor/base.js?v=68'), vistos = { pt: new Set(), en: new Set() }; for (const l of ['pt', 'en']) { usaIdioma(l, I); confere(l, BASE.flatMap(c => [nome(`cenario:${c}`, '?'), ...RESUMO_BASE[c]()]), 'resumos'); }
+  const { BASE, RESUMO_BASE } = await import('../motor/base.js?v=69'), vistos = { pt: new Set(), en: new Set() }; for (const l of ['pt', 'en']) { usaIdioma(l, I); confere(l, BASE.flatMap(c => [nome(`cenario:${c}`, '?'), ...RESUMO_BASE[c]()]), 'resumos'); }
   for (const [n, cenario] of BASE.entries()) for (let s = 1; s <= +(process.env.PARTIDAS ?? 3); s++) {
     const cfg = { cenario, herois: ['goldyx', 'tovak', 'arythea'].slice(0, 2 + s % 2), modo: 'competitive', semente: 60 * n + s, v: 13, treino: true }; usaIdioma(null); const a = new Partida(dados, cfg); robo(a, s * 7919 + n, 40000);
     for (const l of ['pt', 'en']) { usaIdioma(l, I); const b = new Partida(dados, cfg), v = vistos[l]; for (const r of a.respostas) { v.add(b.pedido.texto); for (const o of b.pedido.opcoes) v.add(o.texto); for (const x of b.progressoBase()) v.add(x); b.responder(r); } assert.equal(b.pedido, null); for (const x of b.log) v.add(x); for (const x of b.fim.placar) for (const [t] of x.pontos) v.add(t); }
@@ -70,14 +70,14 @@ test('cenários de objetivo próprio do jogo base nas duas línguas', async () =
 });
 
 test('cartas em português: cada carta com texto tem a imagem no repositório de dados, e só em português', async () => {
-  const { existsSync } = await import('node:fs'), { prefixoImagem } = await import('../idioma.js?v=68'), T = new Set(['basic_action', 'advanced_action', 'artifact', 'spell', 'unit', 'tactic']);
+  const { existsSync } = await import('node:fs'), { prefixoImagem } = await import('../idioma.js?v=69'), T = new Set(['basic_action', 'advanced_action', 'artifact', 'spell', 'unit', 'tactic']);
   const cs = JSON.parse(readFileSync(process.env.MK_LOGICA ?? new URL('../../../mk_catalogo_dados/logica.json', import.meta.url), 'utf8')).cartas.filter(c => c.grupo === 'Cartas' && T.has(c.estrutura.type)); assert.equal(cs.length, 163);
   usaIdioma('pt', I); for (const c of cs) { const p = prefixoImagem(c.item); assert.ok(p, `sem imagem: ${c.key}`); for (const t of 'mp') assert.ok(existsSync(new URL(`../../../mk_catalogo_dados/img/${p}${c.item}_${t}.webp`, import.meta.url)), `${c.key} ${t}`); }
   assert.equal(prefixoImagem(194), '', 'o Ferimento não tem texto e fica como está'); usaIdioma('en', I); assert.ok(cs.every(c => !prefixoImagem(c.item)));
 });
 
 test('locais e Poderes em português: cada um com a imagem no repositório de dados, menos os que não têm fonte', async () => {
-  const { existsSync } = await import('node:fs'), { prefixoImagem } = await import('../idioma.js?v=68'), ha = f => existsSync(new URL(`../../../mk_catalogo_dados/img/${f}`, import.meta.url));
+  const { existsSync } = await import('node:fs'), { prefixoImagem } = await import('../idioma.js?v=69'), ha = f => existsSync(new URL(`../../../mk_catalogo_dados/img/${f}`, import.meta.url));
   const cs = JSON.parse(readFileSync(process.env.MK_LOGICA ?? new URL('../../../mk_catalogo_dados/logica.json', import.meta.url), 'utf8')).cartas; usaIdioma('pt', I);
   const locais = cs.filter(c => c.key.startsWith('local:') && c.item), sem = locais.filter(c => !prefixoImagem(c.item)).map(c => c.key).sort(); assert.deepEqual(sem, ['local:oasis', 'local:pyramid', 'local:ziggurat']);
   const poderes = cs.filter(c => c.estrutura?.type === 'skill'); assert.equal(poderes.length, 77); assert.deepEqual(poderes.filter(c => !prefixoImagem(`poder_${c.key}`)).map(c => c.key), []);

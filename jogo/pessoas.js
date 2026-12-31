@@ -1,5 +1,5 @@
 // O resumo no topo do painel Pessoas (conta.js), que só quem administra abre. `insights` é só conta, sem tela; `bloco` desenha.
-import { tx } from './idioma.js?v=68';
+import { tx } from './idioma.js?v=69';
 export const DIA = 864e5;
 const meiaNoite = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d; }, soma = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const conta = l => { const m = new Map(); for (const x of l) if (x) m.set(x, (m.get(x) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)); };
