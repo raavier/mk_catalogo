@@ -200,6 +200,20 @@ service cloud.firestore {
       allow delete: if admin();
     }
 
+    // ---- Foguete 4 All (h4all_catalogo): coleções próprias, com o prefixo f4_. O login é o mesmo.
+    // Partidas solo (partidas.js): cada um lê, grava e apaga só as suas. O robô lê, para ajudar numa partida ou achar um erro.
+    match /f4_partidas/{partida} {
+      function certa(d) {
+        return partida.matches('^[a-z0-9]{4,20}$') && d.keys().hasOnly(['login', 'estado', 'ts', 'json']) && d.login == eu()
+          && d.estado in ['jogando', 'fim', 'apagada'] && d.ts is int && d.json is string && d.json.size() < 500000;
+      }
+      allow get: if admin() || robo() || (comConta() && (resource == null || resource.data.login == eu()));
+      allow list: if admin() || robo() || (comConta() && resource.data.login == eu());
+      allow create: if comConta() && certa(request.resource.data);
+      allow update: if comConta() && resource.data.login == eu() && certa(request.resource.data);
+      allow delete: if admin();
+    }
+
     // A chave que lê as imagens e os textos. Ela é só de leitura.
     match /segredos/github {
       allow get: if admin() || comConta();
